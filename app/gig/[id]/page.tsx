@@ -116,8 +116,8 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
       <div className="min-h-screen bg-background text-foreground flex flex-col">
         <Navbar />
         <div className="flex-1 flex flex-col items-center justify-center gap-4">
-          <p className="text-neutral-400 text-sm">Gig not found.</p>
-          <Link href="/marketplace" className="text-primary text-xs underline">Back to Marketplace</Link>
+          <p className="text-stone-600 text-sm">This service is no longer available.</p>
+          <Link href="/marketplace" className="text-primary text-sm underline">Back to marketplace</Link>
         </div>
       </div>
     );
@@ -129,9 +129,10 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
     <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
       <Navbar />
 
-      <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-8">
+      <main className="app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8">
+        <div className="next-step"><strong>What to do here</strong>Read what’s included and check the delivery time. Agree on the work with the service provider before starting.</div>
         {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-[10px] text-neutral-400 mb-6">
+        <div className="flex items-center gap-2 text-sm text-stone-600 mb-6">
           <Link href="/marketplace" className="hover:text-primary transition-colors">Marketplace</Link>
           <span>/</span>
           <span className="text-foreground">{gig.title}</span>
@@ -144,11 +145,11 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
 
             {/* Title & Category */}
             <div className="space-y-3">
-              <span className="bg-primary/20 text-primary border border-primary/30 text-[9px] uppercase font-bold px-2 py-0.5 tracking-wider">
+              <span className="bg-primary/20 text-primary border border-primary/30 text-sm normal-case font-bold px-2 py-0.5 tracking-normal">
                 {gig.category}
               </span>
-              <h1 className="font-serif text-3xl font-bold leading-tight">{gig.title}</h1>
-              <div className="flex items-center gap-4 text-xs text-neutral-400">
+              <h1 className="font-sans text-3xl font-bold leading-tight">{gig.title}</h1>
+              <div className="flex items-center gap-4 text-sm text-stone-600">
                 <div className="flex items-center gap-1">
                   {renderStars(gig.avg_rating)}
                   <span className="ml-1 font-semibold text-foreground">{gig.avg_rating}</span>
@@ -159,12 +160,14 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
               </div>
             </div>
 
+            {gig.image_url && <img className="detail-image" src={gig.image_url} alt={gig.title} />}
+
             {/* Description */}
-            <div className="bg-neutral-900/30 p-6 space-y-3">
-              <span className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold block">
+            <div className="bg-card rounded-2xl border border-border p-6 space-y-3">
+              <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
                 About This Service
               </span>
-              <p className="text-sm text-neutral-300 leading-relaxed whitespace-pre-wrap">
+              <p className="text-sm text-stone-600 leading-relaxed whitespace-pre-wrap">
                 {gig.description || "No description provided yet."}
               </p>
             </div>
@@ -172,12 +175,12 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
             {/* Skills */}
             {gig.skills && gig.skills.length > 0 && (
               <div className="space-y-3">
-                <span className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold block">
-                  Skills & Tools
+                <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
+                  Skills
                 </span>
                 <div className="flex flex-wrap gap-2">
                   {gig.skills.map((skill) => (
-                    <span key={skill} className="bg-neutral-900/30 text-xs px-3 py-1.5 text-neutral-300 font-medium">
+                    <span key={skill} className="bg-card rounded-2xl border border-border text-sm px-3 py-1.5 text-stone-600 font-medium">
                       {skill}
                     </span>
                   ))}
@@ -186,11 +189,11 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
             )}
 
             {/* Delivery Info */}
-            <div className="bg-neutral-900/30 p-6 flex items-center gap-6">
+            <div className="bg-card rounded-2xl border border-border p-6 flex items-center gap-6">
               <div className="flex items-center gap-2">
                 <Clock className="h-4 w-4 text-primary shrink-0" />
                 <div>
-                  <span className="text-[10px] uppercase text-neutral-400 font-bold block">Delivery Time</span>
+                  <span className="text-sm normal-case text-stone-600 font-bold block">Delivery Time</span>
                   <span className="text-sm font-semibold">{gig.delivery_days} days</span>
                 </div>
               </div>
@@ -198,32 +201,32 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
 
             {/* Reviews Section */}
             <div className="space-y-4">
-              <h2 className="font-serif text-xl font-bold">Reviews ({reviews.length})</h2>
+              <h2 className="font-sans text-xl font-bold">Reviews ({reviews.length})</h2>
 
               {reviews.length === 0 ? (
-                <div className="bg-neutral-900/30 p-8 text-center">
-                  <p className="text-xs text-neutral-400">No reviews yet for this artisan.</p>
+                <div className="bg-card rounded-2xl border border-border p-8 text-center">
+                  <p className="text-sm text-stone-600">No customer reviews yet.</p>
                 </div>
               ) : (
                 <div className="space-y-4">
                   {reviews.map((review) => (
-                    <div key={review.id} className="bg-neutral-900/10 hover:bg-neutral-900/30 p-5 space-y-2 transition-all duration-300">
+                    <div key={review.id} className="bg-card rounded-2xl border border-border hover:bg-stone-50 p-5 space-y-2 transition-all duration-300">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <div className="h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center text-primary text-[9px] font-bold uppercase">
+                          <div className="h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center text-primary text-sm font-bold normal-case">
                             {review.reviewer?.full_name?.substring(0, 2) || "?"}
                           </div>
                           <div>
-                            <span className="text-xs font-semibold">{review.reviewer?.full_name}</span>
+                            <span className="text-sm font-semibold">{review.reviewer?.full_name}</span>
                             <div className="flex items-center gap-0.5 mt-0.5">{renderStars(review.rating)}</div>
                           </div>
                         </div>
-                        <span className="text-[9px] text-neutral-500 font-sans">
+                        <span className="text-sm text-stone-600 font-sans">
                           {new Date(review.created_at).toLocaleDateString()}
                         </span>
                       </div>
                       {review.comment && (
-                        <p className="text-xs text-neutral-400 leading-relaxed pl-9">"{review.comment}"</p>
+                        <p className="text-sm text-stone-600 leading-relaxed pl-9">&quot;{review.comment}&quot;</p>
                       )}
                     </div>
                   ))}
@@ -237,16 +240,16 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
             <div className="lg:sticky lg:top-24 space-y-6">
 
               {/* Pricing Card */}
-              <div className="bg-neutral-900/30 p-6 space-y-4">
+              <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold">
+                  <span className="text-sm normal-case tracking-normal text-stone-600 font-bold">
                     Starting Price
                   </span>
-                  <span className="text-2xl font-bold font-serif text-primary">
+                  <span className="text-2xl font-bold font-sans text-primary">
                     ₦{gig.starting_price.toLocaleString()}
                   </span>
                 </div>
-                <div className="text-[10px] text-neutral-500 flex items-center gap-1">
+                <div className="text-sm text-stone-600 flex items-center gap-1">
                   <Clock className="h-3 w-3" />
                   Delivery in {gig.delivery_days} days
                 </div>
@@ -255,36 +258,36 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
                 {!currentUser ? (
                   <Link
                     href="/auth/login"
-                    className="block text-center bg-primary text-primary-foreground text-xs uppercase tracking-wider font-bold px-4 py-3 hover:bg-foreground hover:text-background transition-colors"
+                    className="block text-center bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-4 py-3 hover:bg-foreground hover:text-background transition-colors"
                   >
-                    Sign In to Hire
+                    Sign in to request this service
                   </Link>
                 ) : currentProfile?.role === "client" ? (
                   <button
                     onClick={handleHire}
                     disabled={hiring}
-                    className="w-full bg-primary text-primary-foreground text-xs uppercase tracking-wider font-bold px-4 py-3 hover:bg-foreground hover:text-background transition-colors cursor-pointer disabled:opacity-50"
+                    className="w-full bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-4 py-3 hover:bg-foreground hover:text-background transition-colors cursor-pointer disabled:opacity-50"
                   >
-                    {hiring ? "Creating Order..." : "Hire This Talent"}
+                    {hiring ? "Creating your order…" : "Request this service"}
                   </button>
                 ) : (
-                  <div className="text-center text-[10px] text-neutral-500 py-2">
+                  <div className="text-center text-sm text-stone-600 py-2">
                     Switch to a Client account to hire.
                   </div>
                 )}
               </div>
 
               {/* Artisan Profile Card */}
-              <div className="bg-neutral-900/30 p-6 space-y-4">
-                <span className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold block">
-                  About the Artisan
+              <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
+                <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
+                  About the service provider
                 </span>
 
                 <div className="flex items-center gap-3">
                   {artisan.avatar_url ? (
-                    <img src={artisan.avatar_url} alt={artisan.full_name} className="h-12 w-12 rounded-full object-cover border border-border/40" />
+                    <img src={artisan.avatar_url} alt={artisan.full_name} className="h-12 w-12 rounded-full object-cover border border-border" />
                   ) : (
-                    <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm uppercase">
+                    <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm normal-case">
                       {artisan.full_name?.substring(0, 2)}
                     </div>
                   )}
@@ -293,14 +296,14 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
                       <h3 className="text-sm font-bold">{artisan.full_name}</h3>
                       {artisan.is_verified && <ShieldCheck className="h-3.5 w-3.5 text-primary" />}
                     </div>
-                    <p className="text-[10px] text-neutral-400 flex items-center gap-1 mt-0.5">
+                    <p className="text-sm text-stone-600 flex items-center gap-1 mt-0.5">
                       <MapPin className="h-3 w-3 shrink-0" />
                       {artisan.school || "Nigeria"}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-4 text-[10px] text-neutral-400">
+                <div className="flex items-center gap-4 text-sm text-stone-600">
                   <div className="flex items-center gap-1">
                     {renderStars(artisan.avg_rating)}
                     <span className="font-semibold text-foreground ml-1">{artisan.avg_rating}</span>
@@ -309,7 +312,7 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
                   <span>{artisan.completed_jobs} jobs done</span>
                 </div>
 
-                <span className={`text-[9px] uppercase font-bold px-2 py-0.5 border inline-block ${
+                <span className={`text-sm normal-case font-bold px-2 py-0.5 border inline-block ${
                   artisan.rank === "Gold Pro"
                     ? "bg-amber-500/10 text-amber-600 border-amber-500/20"
                     : artisan.rank === "Silver"
@@ -321,9 +324,9 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
 
                 <Link
                   href={`/profile/${artisan.id}`}
-                  className="block text-center border border-border/30 hover:border-primary text-xs uppercase tracking-wider font-semibold px-4 py-2.5 transition-colors"
+                  className="block text-center border border-border hover:border-primary text-sm normal-case tracking-normal font-semibold px-4 py-2.5 transition-colors"
                 >
-                  View Full Profile
+                  See profile
                 </Link>
               </div>
 

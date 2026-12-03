@@ -107,8 +107,8 @@ export default function ProjectDetailPage(props: { params: Promise<{ id: string 
       <div className="min-h-screen bg-background text-foreground flex flex-col">
         <Navbar />
         <div className="flex-1 flex flex-col items-center justify-center gap-4">
-          <p className="text-neutral-400 text-sm">Project not found.</p>
-          <Link href="/marketplace?tab=exchange" className="text-primary text-xs underline">Back to Exchange</Link>
+          <p className="text-stone-600 text-sm">This job is no longer available.</p>
+          <Link href="/marketplace?tab=exchange" className="text-primary text-sm underline">Back to jobs</Link>
         </div>
       </div>
     );
@@ -123,9 +123,10 @@ export default function ProjectDetailPage(props: { params: Promise<{ id: string 
     <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
       <Navbar />
 
-      <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex items-center gap-2 text-[10px] text-neutral-400 mb-6">
-          <Link href="/marketplace?tab=exchange" className="hover:text-primary transition-colors">The Exchange</Link>
+      <main className="app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8">
+        <div className="next-step"><strong>What to do here</strong>Read what the client needs. Then send your price, how long you need, and how you will help.</div>
+        <div className="flex items-center gap-2 text-sm text-stone-600 mb-6">
+          <Link href="/marketplace?tab=exchange" className="hover:text-primary transition-colors">Available jobs</Link>
           <span>/</span>
           <span className="text-foreground">{project.title}</span>
         </div>
@@ -136,45 +137,45 @@ export default function ProjectDetailPage(props: { params: Promise<{ id: string 
           <div className="lg:col-span-8 space-y-8">
             <div className="space-y-3">
               <div className="flex items-center gap-2">
-                <span className="bg-primary/20 text-primary border border-primary/30 text-[9px] uppercase font-bold px-2 py-0.5 tracking-wider">
+                <span className="bg-primary/20 text-primary border border-primary/30 text-sm normal-case font-bold px-2 py-0.5 tracking-normal">
                   {project.category}
                 </span>
-                <span className={`text-[9px] uppercase font-bold px-2 py-0.5 border ${
+                <span className={`text-sm normal-case font-bold px-2 py-0.5 border ${
                   project.status === "open"
                     ? "bg-green-500/10 text-green-600 border-green-500/20"
-                    : "bg-neutral-500/10 text-neutral-400 border-neutral-500/20"
+                    : "bg-neutral-500/10 text-stone-600 border-neutral-500/20"
                 }`}>
                   {project.status}
                 </span>
               </div>
-              <h1 className="font-serif text-3xl font-bold leading-tight">{project.title}</h1>
+              <h1 className="font-sans text-3xl font-bold leading-tight">{project.title}</h1>
             </div>
 
             {/* Full Description */}
-            <div className="bg-neutral-900/30 p-6 space-y-3">
-              <span className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold block">
+            <div className="bg-card rounded-2xl border border-border p-6 space-y-3">
+              <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
                 Project Brief
               </span>
-              <p className="text-sm text-neutral-300 leading-relaxed whitespace-pre-wrap">
+              <p className="text-sm text-stone-600 leading-relaxed whitespace-pre-wrap">
                 {project.description || "No description provided."}
               </p>
             </div>
 
             {/* Key Details */}
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-              <div className="bg-neutral-900/30 p-5 space-y-1">
+              <div className="bg-card rounded-2xl border border-border p-5 space-y-1">
                 <Wallet className="h-4 w-4 text-primary" />
-                <span className="text-[10px] uppercase text-neutral-400 font-bold block">Budget</span>
-                <span className="text-lg font-bold font-serif">₦{project.budget.toLocaleString()}</span>
+                <span className="text-sm normal-case text-stone-600 font-bold block">Budget</span>
+                <span className="text-lg font-bold font-sans">₦{project.budget.toLocaleString()}</span>
               </div>
-              <div className="bg-neutral-900/30 p-5 space-y-1">
+              <div className="bg-card rounded-2xl border border-border p-5 space-y-1">
                 <Clock className="h-4 w-4 text-primary" />
-                <span className="text-[10px] uppercase text-neutral-400 font-bold block">Deadline</span>
-                <span className="text-lg font-bold font-serif">{project.deadline_days} days</span>
+                <span className="text-sm normal-case text-stone-600 font-bold block">Deadline</span>
+                <span className="text-lg font-bold font-sans">{project.deadline_days} days</span>
               </div>
-              <div className="bg-neutral-900/30 p-5 space-y-1">
+              <div className="bg-card rounded-2xl border border-border p-5 space-y-1">
                 <GraduationCap className="h-4 w-4 text-primary" />
-                <span className="text-[10px] uppercase text-neutral-400 font-bold block">School Limit</span>
+                <span className="text-sm normal-case text-stone-600 font-bold block">School Limit</span>
                 <span className="text-sm font-semibold">{project.school_limit}</span>
               </div>
             </div>
@@ -186,21 +187,21 @@ export default function ProjectDetailPage(props: { params: Promise<{ id: string 
 
               {/* Client Card */}
               {client && (
-                <div className="bg-neutral-900/30 p-6 space-y-4">
-                  <span className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold block">
+                <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
+                  <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
                     Posted By
                   </span>
                   <div className="flex items-center gap-3">
                     {client.avatar_url ? (
-                      <img src={client.avatar_url} alt={client.full_name} className="h-12 w-12 rounded-full object-cover border border-border/40" />
+                      <img src={client.avatar_url} alt={client.full_name} className="h-12 w-12 rounded-full object-cover border border-border" />
                     ) : (
-                      <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm uppercase">
+                      <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm normal-case">
                         {(client.company_name || client.full_name)?.substring(0, 2)}
                       </div>
                     )}
                     <div>
                       <h3 className="text-sm font-bold">{client.company_name || client.full_name}</h3>
-                      <p className="text-[10px] text-neutral-400 mt-0.5">
+                      <p className="text-sm text-stone-600 mt-0.5">
                         <Briefcase className="h-3 w-3 inline mr-1" />
                         Client
                       </p>
@@ -208,7 +209,7 @@ export default function ProjectDetailPage(props: { params: Promise<{ id: string 
                   </div>
                   <Link
                     href={`/profile/${client.id}`}
-                    className="block text-center border border-border/30 hover:border-primary text-xs uppercase tracking-wider font-semibold px-4 py-2.5 transition-colors"
+                    className="block text-center border border-border hover:border-primary text-sm normal-case tracking-normal font-semibold px-4 py-2.5 transition-colors"
                   >
                     View Client Profile
                   </Link>
@@ -217,90 +218,90 @@ export default function ProjectDetailPage(props: { params: Promise<{ id: string 
 
               {/* Proposal Form / Status */}
               {!currentUser ? (
-                <div className="bg-neutral-900/30 p-6 space-y-3">
+                <div className="bg-card rounded-2xl border border-border p-6 space-y-3">
                   <Link
                     href="/auth/login"
-                    className="block text-center bg-primary text-primary-foreground text-xs uppercase tracking-wider font-bold px-4 py-3 hover:bg-foreground hover:text-background transition-colors"
+                    className="block text-center bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-4 py-3 hover:bg-foreground hover:text-background transition-colors"
                   >
-                    Sign In to Submit Proposal
+                    Sign In to Send my offer
                   </Link>
                 </div>
               ) : isOwnProject ? (
-                <div className="bg-neutral-900/30 p-6 text-center space-y-2">
+                <div className="bg-card rounded-2xl border border-border p-6 text-center space-y-2">
                   <Briefcase className="h-6 w-6 text-primary mx-auto" />
-                  <p className="text-xs text-neutral-400">This is your project.</p>
+                  <p className="text-sm text-stone-600">This is your project.</p>
                   <Link
                     href="/dashboard/client"
-                    className="block text-center bg-primary text-primary-foreground text-xs uppercase tracking-wider font-bold px-4 py-2.5 hover:bg-foreground hover:text-background transition-colors"
+                    className="block text-center bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-4 py-2.5 hover:bg-foreground hover:text-background transition-colors"
                   >
-                    View Proposals in Dashboard
+                    See offers in my account
                   </Link>
                 </div>
               ) : !isArtisan ? (
-                <div className="bg-neutral-900/30 p-6 text-center">
-                  <p className="text-xs text-neutral-500">Only artisan accounts can submit proposals.</p>
+                <div className="bg-card rounded-2xl border border-border p-6 text-center">
+                  <p className="text-sm text-stone-600">You need a service account to send an offer.</p>
                 </div>
               ) : alreadyProposed ? (
                 <div className="bg-green-500/5 border border-green-500/20 p-6 text-center space-y-2">
                   <CheckCircle className="h-6 w-6 text-green-500 mx-auto" />
-                  <h4 className="text-xs font-bold text-green-500">Proposal Submitted</h4>
-                  <p className="text-[10px] text-neutral-400">
-                    Your bid is under review by the client. You'll be notified when they respond.
+                  <h4 className="text-sm font-bold text-green-500">Your offer has been sent</h4>
+                  <p className="text-sm text-stone-600">
+                    The client can now review your offer. Check your messages for a reply.
                   </p>
                 </div>
               ) : project.status === "open" ? (
-                <form onSubmit={handleSubmitProposal} className="bg-neutral-900/30 p-6 space-y-4">
-                  <span className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold block">
-                    Submit Your Proposal
+                <form onSubmit={handleSubmitProposal} className="bg-card rounded-2xl border border-border p-6 space-y-4">
+                  <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
+                    Send an offer for this job
                   </span>
 
                   <div className="space-y-1">
-                    <label className="text-[9px] uppercase text-neutral-400 font-bold block">Your Bid Price (₦)</label>
-                    <input
+                    <label className="text-sm normal-case text-stone-600 font-bold block">Your price (₦)</label>
+                    <input aria-label="Your price (₦)"
                       type="text"
                       required
                       value={bidPrice}
                       onChange={(e) => setBidPrice(e.target.value.replace(/[^0-9]/g, ""))}
                       placeholder="e.g. 100000"
-                      className="w-full bg-background border border-border/30 text-xs p-2.5 outline-none focus:border-primary"
+                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[9px] uppercase text-neutral-400 font-bold block">Delivery (Days)</label>
-                    <input
+                    <label className="text-sm normal-case text-stone-600 font-bold block">Delivery (Days)</label>
+                    <input aria-label="Delivery (Days)"
                       type="text"
                       required
                       value={deliveryDays}
                       onChange={(e) => setDeliveryDays(e.target.value.replace(/[^0-9]/g, ""))}
                       placeholder="e.g. 5"
-                      className="w-full bg-background border border-border/30 text-xs p-2.5 outline-none focus:border-primary"
+                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[9px] uppercase text-neutral-400 font-bold block">Cover Letter</label>
-                    <textarea
+                    <label className="text-sm normal-case text-stone-600 font-bold block">How will you help?</label>
+                    <textarea aria-label="How will you help?"
                       required
                       value={coverLetter}
                       onChange={(e) => setCoverLetter(e.target.value)}
-                      placeholder="Explain why you're a great fit for this project..."
-                      className="w-full bg-background border border-border/30 text-xs p-2.5 outline-none focus:border-primary h-28 resize-none"
+                      placeholder="Tell the client what you will do and when you can finish."
+                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary h-28 resize-none"
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full bg-primary text-primary-foreground text-xs uppercase tracking-wider font-bold px-4 py-3 hover:bg-foreground hover:text-background transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                    className="w-full bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-4 py-3 hover:bg-foreground hover:text-background transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                   >
                     {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-                    {submitting ? "Submitting..." : "Submit Proposal"}
+                    {submitting ? "Submitting..." : "Send my offer"}
                   </button>
                 </form>
               ) : (
-                <div className="bg-neutral-900/30 p-6 text-center">
-                  <p className="text-xs text-neutral-500">This project is no longer accepting proposals.</p>
+                <div className="bg-card rounded-2xl border border-border p-6 text-center">
+                  <p className="text-sm text-stone-600">This job is no longer accepting offers.</p>
                 </div>
               )}
 

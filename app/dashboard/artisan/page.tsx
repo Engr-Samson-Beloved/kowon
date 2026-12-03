@@ -2,18 +2,18 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { 
-  TrendingUp, 
-  Layers, 
-  Wallet, 
-  GraduationCap, 
-  Search, 
-  MapPin, 
-  Star, 
-  ChevronRight, 
-  CheckCircle2, 
-  Clock, 
-  Plus, 
+import {
+  TrendingUp,
+  Layers,
+  Wallet,
+  GraduationCap,
+  Search,
+  MapPin,
+  Star,
+  ChevronRight,
+  CheckCircle2,
+  Clock,
+  Plus,
   HelpCircle,
   Percent,
   Sparkles,
@@ -221,7 +221,7 @@ export default function ArtisanDashboard() {
     }
   };
 
-  // ─── Add Gig ───────────────────────────────────────
+  // ─── Add service ───────────────────────────────────────
   const handleAddGig = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newGigTitle || !newGigPrice || !userId) return;
@@ -280,15 +280,6 @@ export default function ArtisanDashboard() {
   };
 
   // ─── Subscription toggle (updates profiles table) ──
-  const handleSubscribe = async () => {
-    if (!userId) return;
-    await supabase
-      .from("profiles")
-      .update({ is_subscribed: true, rank: "Gold Pro" })
-      .eq("id", userId);
-    setUserProfile(prev => prev ? { ...prev, is_subscribed: true, rank: "Gold Pro" } : null);
-  };
-
   const handleCancelSubscription = async () => {
     if (!userId) return;
     await supabase
@@ -306,7 +297,7 @@ export default function ArtisanDashboard() {
         <div className="flex-1 flex items-center justify-center">
           <div className="flex flex-col items-center gap-3">
             <Loader2 className="h-8 w-8 text-primary animate-spin" />
-            <span className="text-xs text-neutral-400 uppercase tracking-wider font-bold">Loading Workspace…</span>
+            <span className="text-sm text-stone-600 normal-case tracking-normal font-bold">Loading your account…</span>
           </div>
         </div>
       </div>
@@ -315,39 +306,41 @@ export default function ArtisanDashboard() {
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
-      
+
       {/* Reusable navbar */}
       <Navbar />
 
       {/* MAIN LAYOUT GRID (Borderless Background Layout) */}
-      <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
-        
+      <main className="app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div className="lg:col-span-12 page-heading"><div><span className="eyebrow">My account</span><h1>My work</h1><p>Manage your services and products, check your jobs, and read offers you have sent.</p></div><Link href="/dashboard/inbox" className="button-secondary">Read my messages</Link></div>
+
+
         {/* Left Columns: Financial & Goals Panel (Spans 4 columns) */}
         <div className="lg:col-span-4 space-y-6">
-          
+
           {/* Profile details overview */}
-          <div className="bg-neutral-900/30 p-6 space-y-4">
+          <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
             <div className="flex items-center gap-4">
-              <label className="cursor-pointer block relative h-14 w-14 rounded-full overflow-hidden border border-border/40 hover:border-primary transition-all duration-300">
+              <label className="cursor-pointer block relative h-14 w-14 rounded-full overflow-hidden border border-border hover:border-primary transition-all duration-300">
                 {isUploading ? (
-                  <div className="h-full w-full bg-neutral-100 dark:bg-neutral-900 flex items-center justify-center">
+                  <div className="h-full w-full bg-neutral-100 flex items-center justify-center">
                     <span className="inline-block h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                   </div>
                 ) : userProfile?.avatar_url ? (
                   <img src={userProfile.avatar_url} alt="Avatar" className="h-full w-full object-cover" />
                 ) : (
-                  <div className="h-full w-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm uppercase">
+                  <div className="h-full w-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm normal-case">
                     {userProfile?.full_name ? userProfile.full_name.split(" ").slice(0, 2).map(n => n[0]).join("") : "SA"}
                   </div>
                 )}
-                <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" disabled={isUploading} />
+                <input aria-label="Upload a photo" type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" disabled={isUploading} />
               </label>
               <div>
                 <h3 className="text-sm font-bold text-foreground">{userProfile?.full_name || "Artisan"}</h3>
-                <p className="text-[10px] text-neutral-400 font-sans">{userProfile?.school || "—"}</p>
+                <p className="text-sm text-stone-600 font-sans">{userProfile?.school || "—"}</p>
                 <div className="flex items-center gap-2 mt-1">
-                  <span className="bg-primary/20 text-primary border border-primary/30 text-[8px] uppercase font-bold px-2 py-0.5 tracking-wider">
-                    Artisan Workspace
+                  <span className="bg-primary/20 text-primary border border-primary/30 text-sm normal-case font-bold px-2 py-0.5 tracking-normal">
+                    My work
                   </span>
                 </div>
               </div>
@@ -355,28 +348,28 @@ export default function ArtisanDashboard() {
           </div>
 
           {/* Income status block */}
-          <div className="bg-neutral-900/30 p-6 space-y-4">
-            <span className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold block">
+          <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
+            <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
               Financial Status
             </span>
-            
+
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
-                <span className="text-[10px] text-neutral-500 uppercase tracking-wider font-semibold">Available</span>
-                <p className="text-xl font-bold text-foreground font-serif">₦{availableEarnings.toLocaleString()}</p>
+                <span className="text-sm text-stone-600 normal-case tracking-normal font-semibold">Available</span>
+                <p className="text-xl font-bold text-foreground font-sans">₦{availableEarnings.toLocaleString()}</p>
               </div>
               <div className="space-y-1">
-                <span className="text-[10px] text-neutral-500 uppercase tracking-wider font-semibold">Locked in Escrow</span>
-                <p className="text-xl font-bold text-primary font-serif">₦{lockedEscrow.toLocaleString()}</p>
+                <span className="text-sm text-stone-600 normal-case tracking-normal font-semibold">Order amount on hold</span>
+                <p className="text-xl font-bold text-primary font-sans">₦{lockedEscrow.toLocaleString()}</p>
               </div>
             </div>
 
-            <div className="border-t border-border/20 pt-4 flex justify-between items-center">
+            <div className="border-t border-border pt-4 flex justify-between items-center">
               <div>
-                <span className="text-[9px] text-neutral-500 uppercase tracking-wider">Total Completed</span>
+                <span className="text-sm text-stone-600 normal-case tracking-normal">Total Completed</span>
                 <p className="text-sm font-semibold">₦{totalCompletedEarnings.toLocaleString()}</p>
               </div>
-              <button className="bg-primary text-primary-foreground text-xs uppercase tracking-wider font-bold px-4 py-2 hover:bg-foreground hover:text-background transition-colors flex items-center gap-1 cursor-pointer">
+              <button className="bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-4 py-2 hover:bg-foreground hover:text-background transition-colors flex items-center gap-1 cursor-pointer">
                 <Wallet className="h-3.5 w-3.5" />
                 Payout
               </button>
@@ -384,42 +377,42 @@ export default function ArtisanDashboard() {
           </div>
 
           {/* Goals Milestone Tracker */}
-          <div className="bg-neutral-900/30 p-6 space-y-6">
+          <div className="bg-card rounded-2xl border border-border p-6 space-y-6">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold">
+              <span className="text-sm normal-case tracking-normal text-stone-600 font-bold">
                 Artisan Goal Tracker
               </span>
-              <button 
+              <button
                 onClick={() => setIsEditingGoal(!isEditingGoal)}
-                className="text-[10px] text-primary uppercase font-bold hover:underline cursor-pointer"
+                className="text-sm text-primary normal-case font-bold hover:underline cursor-pointer"
               >
                 {isEditingGoal ? "Close" : "Edit"}
               </button>
             </div>
 
             {isEditingGoal ? (
-              <div className="space-y-3 p-3 bg-background border border-border/30">
+              <div className="space-y-3 p-3 bg-background border border-border">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase text-neutral-400 font-semibold">Goal Label</label>
-                  <input 
-                    type="text" 
-                    value={goalName} 
+                  <label className="text-sm normal-case text-stone-600 font-semibold">What are you saving for?</label>
+                  <input aria-label="What are you saving for?"
+                    type="text"
+                    value={goalName}
                     onChange={(e) => setGoalName(e.target.value)}
-                    className="w-full bg-background border border-border/30 text-xs p-2 outline-none focus:border-primary"
+                    className="w-full bg-background border border-border text-sm p-2 outline-none focus:border-primary"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase text-neutral-400 font-semibold">Target Budget (₦)</label>
-                  <input 
-                    type="text" 
-                    value={goalTarget} 
+                  <label className="text-sm normal-case text-stone-600 font-semibold">Your budget (₦)</label>
+                  <input aria-label="Your budget (₦)"
+                    type="text"
+                    value={goalTarget}
                     onChange={(e) => setGoalTarget(e.target.value)}
-                    className="w-full bg-background border border-border/30 text-xs p-2 outline-none focus:border-primary"
+                    className="w-full bg-background border border-border text-sm p-2 outline-none focus:border-primary"
                   />
                 </div>
-                <button 
+                <button
                   onClick={() => setIsEditingGoal(false)}
-                  className="bg-primary text-primary-foreground w-full py-1.5 text-xs font-semibold uppercase tracking-wider hover:bg-foreground hover:text-background transition-colors cursor-pointer"
+                  className="bg-primary text-primary-foreground w-full py-1.5 text-sm font-semibold normal-case tracking-normal hover:bg-foreground hover:text-background transition-colors cursor-pointer"
                 >
                   Save Goal
                 </button>
@@ -427,24 +420,24 @@ export default function ArtisanDashboard() {
             ) : (
               <div className="space-y-4">
                 <div>
-                  <h4 className="text-sm font-semibold text-foreground flex items-center gap-1.5 font-serif">
+                  <h4 className="text-sm font-semibold text-foreground flex items-center gap-1.5 font-sans">
                     <Sparkles className="h-4 w-4 text-primary" />
                     Targeting: {goalName}
                   </h4>
-                  <p className="text-[11px] text-neutral-500 mt-1">
+                  <p className="text-sm text-stone-600 mt-1">
                     Goal Target: ₦{parseFloat(goalTarget).toLocaleString()}
                   </p>
                 </div>
 
                 <div className="space-y-1">
-                  <div className="flex justify-between items-center text-xs text-neutral-400">
+                  <div className="flex justify-between items-center text-sm text-stone-600">
                     <span>Progress Tracker</span>
                     <span className="font-semibold text-primary">{progressPercent}%</span>
                   </div>
-                  <div className="h-2 w-full bg-neutral-800 overflow-hidden">
-                    <div 
-                      className="h-full bg-primary transition-all duration-1000 ease-out" 
-                      style={{ width: `${progressPercent}%` }} 
+                  <div className="h-2 w-full bg-stone-100 overflow-hidden">
+                    <div
+                      className="h-full bg-primary transition-all duration-1000 ease-out"
+                      style={{ width: `${progressPercent}%` }}
                     />
                   </div>
                 </div>
@@ -453,14 +446,14 @@ export default function ArtisanDashboard() {
           </div>
 
           {/* Leveling Booster */}
-          <div className="bg-neutral-900/30 p-6 space-y-6">
+          <div className="bg-card rounded-2xl border border-border p-6 space-y-6">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold">
-                Artisan Rank & Booster
+              <span className="text-sm normal-case tracking-normal text-stone-600 font-bold">
+                My profile status
               </span>
-              <span className={`text-[9px] uppercase font-bold px-2 py-0.5 border ${
-                artisanRank === "Gold Pro" 
-                  ? "bg-amber-500/10 text-amber-600 border-amber-500/20 animate-pulse" 
+              <span className={`text-sm normal-case font-bold px-2 py-0.5 border ${
+                artisanRank === "Gold Pro"
+                  ? "bg-amber-500/10 text-amber-600 border-amber-500/20 animate-pulse"
                   : "bg-orange-500/10 text-orange-600 border-orange-500/20"
               }`}>
                 {artisanRank} Badge
@@ -471,8 +464,8 @@ export default function ArtisanDashboard() {
               {artisanRank !== "Gold Pro" ? (
                 <>
                   <div className="space-y-2">
-                    <h4 className="text-xs font-semibold text-neutral-400">Path to Silver Badge:</h4>
-                    <div className="text-[11px] space-y-1 text-neutral-500">
+                    <h4 className="text-sm font-semibold text-stone-600">Path to Silver Badge:</h4>
+                    <div className="text-sm space-y-1 text-stone-600">
                       <div className="flex justify-between">
                         <span>Completed Jobs</span>
                         <span className="font-semibold text-foreground">{userProfile?.completed_jobs ?? 0} / 5</span>
@@ -484,40 +477,34 @@ export default function ArtisanDashboard() {
                     </div>
                   </div>
 
-                  <div className="border-t border-border/20 pt-4 space-y-3">
+                  <div className="border-t border-border pt-4 space-y-3">
                     <div className="bg-primary/5 border border-primary/20 p-4 space-y-2">
-                      <h4 className="text-xs font-bold text-primary flex items-center gap-1.5">
+                      <h4 className="text-sm font-bold text-primary flex items-center gap-1.5">
                         <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                        KÓ WON Elite Upgrade
+                        More tools are on the way
                       </h4>
-                      <p className="text-[10px] text-neutral-500 leading-normal font-light">
-                        Unlock instant **Gold Pro** badge, priority visibility, and commission drop (2% escrow fees instead of 5%) for only ₦1,500/month.
+                      <p className="text-sm text-stone-600 leading-normal font-normal">
+                        Additional business tools and visibility options are planned. Prices and availability will be announced before launch.
                       </p>
                     </div>
-                    <button 
-                      type="button"
-                      onClick={handleSubscribe}
-                      className="w-full bg-primary text-primary-foreground text-xs uppercase tracking-wider font-bold py-2.5 hover:bg-foreground hover:text-background transition-colors cursor-pointer"
-                    >
-                      Subscribe & Boost Rank
-                    </button>
+                    <Link href="/#roadmap" className="button-secondary w-full">See what’s coming</Link>
                   </div>
                 </>
               ) : (
                 <div className="space-y-3">
                   <div className="bg-amber-500/5 border border-amber-500/20 p-4 space-y-2">
-                    <h4 className="text-xs font-bold text-amber-600 flex items-center gap-1.5">
+                    <h4 className="text-sm font-bold text-amber-600 flex items-center gap-1.5">
                       <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                      KÓ WON Elite Active
+                      Gold Pro profile
                     </h4>
-                    <p className="text-[10px] text-neutral-500 leading-normal font-light">
-                      Your portfolio matches Level 3 visibility checks. Client search placement is boosted by 2.5x with lowered escrow processing fees.
+                    <p className="text-sm text-stone-600 leading-normal font-normal">
+                      Your profile has Gold Pro status. You can manage your existing subscription below.
                     </p>
                   </div>
-                  <button 
+                  <button
                     type="button"
                     onClick={handleCancelSubscription}
-                    className="w-full border border-border hover:border-red-500 hover:text-red-500 text-xs uppercase tracking-wider font-semibold py-2.5 transition-colors cursor-pointer"
+                    className="w-full border border-border hover:border-red-500 hover:text-red-500 text-sm normal-case tracking-normal font-semibold py-2.5 transition-colors cursor-pointer"
                   >
                     Cancel Subscription
                   </button>
@@ -528,44 +515,44 @@ export default function ArtisanDashboard() {
 
         </div>
 
-        {/* Right Columns: Active Contracts & Listings (Spans 8 columns) */}
+        {/* Right Columns: Orders & Listings (Spans 8 columns) */}
         <div className="lg:col-span-8 space-y-8">
-          
-          {/* Section A: Active Collaborations */}
+
+          {/* Section A: Current jobs */}
           <div className="space-y-4">
-            <h2 className="font-serif text-2xl font-bold flex items-center gap-2">
+            <h2 className="font-sans text-2xl font-bold flex items-center gap-2">
               <Layers className="h-6 w-6 text-primary shrink-0" />
-              Active Contracts
+              Orders
             </h2>
 
             {orders.length === 0 ? (
-              <div className="bg-neutral-900/30 p-6">
-                <p className="text-xs text-neutral-500 text-center">No active contracts yet. Land your first gig to get started.</p>
+              <div className="bg-card rounded-2xl border border-border p-6">
+                <p className="text-sm text-stone-600 text-center">No active contracts yet. Land your first gig to get started.</p>
               </div>
             ) : (
               orders.filter(o => o.order_status !== "completed").map((order) => (
-                <div key={order.id} className="bg-neutral-900/30 p-6 space-y-4">
+                <div key={order.id} className="bg-card rounded-2xl border border-border p-6 space-y-4">
                   <div className="flex justify-between items-center">
                     <div>
                       <h3 className="text-sm font-semibold text-foreground">{order.title}</h3>
-                      <p className="text-[10px] text-neutral-400 mt-0.5">
+                      <p className="text-sm text-stone-600 mt-0.5">
                         Client: {order.client?.full_name || order.client?.company_name || "—"} • Budget: ₦{order.amount.toLocaleString()}
                       </p>
                     </div>
-                    <span className={`text-[9px] uppercase font-bold px-2 py-0.5 border ${
+                    <span className={`text-sm normal-case font-bold px-2 py-0.5 border ${
                       order.order_status === "delivered"
                         ? "bg-amber-500/10 text-amber-600 border-amber-500/20"
                         : order.order_status === "revision"
                         ? "bg-red-500/10 text-red-600 border-red-500/20"
                         : "bg-primary/10 text-primary border-primary/20"
                     }`}>
-                      {order.order_status === "in_progress" ? "In Progress" 
+                      {order.order_status === "in_progress" ? "In Progress"
                         : order.order_status === "delivered" ? "Review Pending"
                         : order.order_status === "revision" ? "Revision Requested"
                         : order.order_status}
                     </span>
                   </div>
-                  <p className="text-xs text-neutral-500 leading-relaxed font-light">
+                  <p className="text-sm text-stone-600 leading-relaxed font-normal">
                     {order.milestone || "Milestone details will appear here once set by the client."}
                   </p>
                 </div>
@@ -575,42 +562,42 @@ export default function ArtisanDashboard() {
 
           {/* Section B: Listings Tab Navigation */}
           <div className="space-y-6">
-            <div className="flex justify-between items-center border-b border-border/20 pb-2">
-              <div className="flex gap-6 text-xs font-semibold uppercase tracking-wider">
-                <button 
+            <div className="flex justify-between items-center border-b border-border pb-2">
+              <div className="flex gap-6 text-sm font-semibold normal-case tracking-normal">
+                <button
                   onClick={() => setActiveSubTab("showcase")}
-                  className={`pb-2.5 transition-all cursor-pointer ${activeSubTab === "showcase" ? "border-b-2 border-primary text-foreground" : "text-neutral-400 hover:text-foreground"}`}
+                  className={`pb-2.5 transition-all cursor-pointer ${activeSubTab === "showcase" ? "border-b-2 border-primary text-foreground" : "text-stone-600 hover:text-foreground"}`}
                 >
-                  My Gigs (Services)
+                  My services
                 </button>
-                <button 
+                <button
                   onClick={() => setActiveSubTab("products")}
-                  className={`pb-2.5 transition-all cursor-pointer ${activeSubTab === "products" ? "border-b-2 border-primary text-foreground" : "text-neutral-400 hover:text-foreground"}`}
+                  className={`pb-2.5 transition-all cursor-pointer ${activeSubTab === "products" ? "border-b-2 border-primary text-foreground" : "text-stone-600 hover:text-foreground"}`}
                 >
                   My Products (Direct Shop)
                 </button>
-                <button 
+                <button
                   onClick={() => setActiveSubTab("pitches")}
-                  className={`pb-2.5 transition-all cursor-pointer ${activeSubTab === "pitches" ? "border-b-2 border-primary text-foreground" : "text-neutral-400 hover:text-foreground"}`}
+                  className={`pb-2.5 transition-all cursor-pointer ${activeSubTab === "pitches" ? "border-b-2 border-primary text-foreground" : "text-stone-600 hover:text-foreground"}`}
                 >
-                  My Pitches ({pitches.length})
+                  My offers ({pitches.length})
                 </button>
               </div>
-              
+
               {activeSubTab === "showcase" && (
-                <button 
+                <button
                   onClick={() => setIsAddingGig(!isAddingGig)}
-                  className="bg-primary text-primary-foreground text-[10px] uppercase tracking-wider font-bold px-3 py-1.5 hover:bg-foreground hover:text-background transition-colors flex items-center gap-1 cursor-pointer"
+                  className="bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-3 py-1.5 hover:bg-foreground hover:text-background transition-colors flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  Add Gig
+                  Add service
                 </button>
               )}
 
               {activeSubTab === "products" && (
-                <button 
+                <button
                   onClick={() => setIsAddingProduct(!isAddingProduct)}
-                  className="bg-primary text-primary-foreground text-[10px] uppercase tracking-wider font-bold px-3 py-1.5 hover:bg-foreground hover:text-background transition-colors flex items-center gap-1 cursor-pointer"
+                  className="bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-3 py-1.5 hover:bg-foreground hover:text-background transition-colors flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add Product
@@ -618,39 +605,39 @@ export default function ArtisanDashboard() {
               )}
             </div>
 
-            {/* Add Gig form */}
+            {/* Add service form */}
             {isAddingGig && (
-              <form onSubmit={handleAddGig} className="bg-neutral-900/30 p-5 space-y-4 animate-fade-in border border-border/30">
-                <h3 className="text-xs uppercase text-neutral-400 font-bold">List a Custom Service Gig</h3>
+              <form onSubmit={handleAddGig} className="bg-card rounded-2xl border border-border p-5 space-y-4 animate-fade-in">
+                <h3 className="text-sm normal-case text-stone-600 font-bold">Add a service</h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-1">
-                    <label className="text-[9px] uppercase text-neutral-400 font-bold block">Service Title</label>
-                    <input 
-                      type="text" 
-                      placeholder="e.g. Next.js API Integration" 
+                    <label className="text-sm normal-case text-stone-600 font-bold block">Service Title</label>
+                    <input aria-label="Service Title"
+                      type="text"
+                      placeholder="e.g. I will build a website for your shop"
                       required
                       value={newGigTitle}
                       onChange={(e) => setNewGigTitle(e.target.value)}
-                      className="w-full bg-background border border-border/30 text-xs p-2.5 outline-none focus:border-primary"
+                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[9px] uppercase text-neutral-400 font-bold block">Starting Price (₦)</label>
-                    <input 
-                      type="text" 
-                      placeholder="e.g. 35000" 
+                    <label className="text-sm normal-case text-stone-600 font-bold block">Price from (₦)</label>
+                    <input aria-label="Price from (₦)"
+                      type="text"
+                      placeholder="e.g. 35000"
                       required
                       value={newGigPrice}
                       onChange={(e) => setNewGigPrice(e.target.value.replace(/[^0-9]/g, ""))}
-                      className="w-full bg-background border border-border/30 text-xs p-2.5 outline-none focus:border-primary"
+                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[9px] uppercase text-neutral-400 font-bold block">Category</label>
-                    <select 
+                    <label className="text-sm normal-case text-stone-600 font-bold block">Category</label>
+                    <select aria-label="Category"
                       value={newGigCategory}
                       onChange={(e) => setNewGigCategory(e.target.value)}
-                      className="w-full bg-background border border-border/30 text-xs p-2.5 outline-none focus:border-primary h-[38px]"
+                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary h-[38px]"
                     >
                       <option value="Code & Dev">Code & Dev</option>
                       <option value="Fashion & Crafts">Fashion & Crafts</option>
@@ -659,60 +646,60 @@ export default function ArtisanDashboard() {
                     </select>
                   </div>
                 </div>
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   disabled={isSavingGig}
-                  className="bg-primary text-primary-foreground text-xs uppercase tracking-wider font-bold px-6 py-2 hover:bg-foreground hover:text-background transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-2"
+                  className="bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-6 py-2 hover:bg-foreground hover:text-background transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-2"
                 >
                   {isSavingGig && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  Save Service Gig
+                  Save service
                 </button>
               </form>
             )}
 
             {/* Add Product form */}
             {isAddingProduct && (
-              <form onSubmit={handleAddProduct} className="bg-neutral-900/30 p-5 space-y-4 animate-fade-in border border-border/30">
-                <h3 className="text-xs uppercase text-neutral-400 font-bold">List a Product for Direct Sales</h3>
+              <form onSubmit={handleAddProduct} className="bg-card rounded-2xl border border-border p-5 space-y-4 animate-fade-in">
+                <h3 className="text-sm normal-case text-stone-600 font-bold">Add a product</h3>
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div className="space-y-1 md:col-span-2">
-                    <label className="text-[9px] uppercase text-neutral-400 font-bold block">Product Name</label>
-                    <input 
-                      type="text" 
-                      placeholder="e.g. Crocheted Handbag" 
+                    <label className="text-sm normal-case text-stone-600 font-bold block">Product Name</label>
+                    <input aria-label="Product Name"
+                      type="text"
+                      placeholder="e.g. Crocheted Handbag"
                       required
                       value={newProductTitle}
                       onChange={(e) => setNewProductTitle(e.target.value)}
-                      className="w-full bg-background border border-border/30 text-xs p-2.5 outline-none focus:border-primary"
+                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[9px] uppercase text-neutral-400 font-bold block">Price (₦)</label>
-                    <input 
-                      type="text" 
-                      placeholder="e.g. 15000" 
+                    <label className="text-sm normal-case text-stone-600 font-bold block">Price (₦)</label>
+                    <input aria-label="Price (₦)"
+                      type="text"
+                      placeholder="e.g. 15000"
                       required
                       value={newProductPrice}
                       onChange={(e) => setNewProductPrice(e.target.value.replace(/[^0-9]/g, ""))}
-                      className="w-full bg-background border border-border/30 text-xs p-2.5 outline-none focus:border-primary"
+                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[9px] uppercase text-neutral-400 font-bold block">Stock Count</label>
-                    <input 
-                      type="text" 
-                      placeholder="e.g. 3" 
+                    <label className="text-sm normal-case text-stone-600 font-bold block">How many are available?</label>
+                    <input aria-label="How many are available?"
+                      type="text"
+                      placeholder="e.g. 3"
                       required
                       value={newProductStock}
                       onChange={(e) => setNewProductStock(e.target.value.replace(/[^0-9]/g, ""))}
-                      className="w-full bg-background border border-border/30 text-xs p-2.5 outline-none focus:border-primary"
+                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
                     />
                   </div>
                 </div>
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   disabled={isSavingProduct}
-                  className="bg-primary text-primary-foreground text-xs uppercase tracking-wider font-bold px-6 py-2 hover:bg-foreground hover:text-background transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-2"
+                  className="bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-6 py-2 hover:bg-foreground hover:text-background transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-2"
                 >
                   {isSavingProduct && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   Save Product
@@ -724,24 +711,24 @@ export default function ArtisanDashboard() {
             {activeSubTab === "showcase" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {gigs.length === 0 ? (
-                  <div className="col-span-full bg-neutral-900/10 p-8 text-center">
-                    <p className="text-xs text-neutral-500">No gigs listed yet. Click "Add Gig" to create your first service listing.</p>
+                  <div className="col-span-full bg-card rounded-2xl border border-border p-8 text-center">
+                    <p className="text-sm text-stone-600">You haven’t added any services yet. Choose Add service to tell people what you offer.</p>
                   </div>
                 ) : (
                   gigs.map((gig) => {
                     const Icon = categoryIcon(gig.category);
                     return (
-                      <div key={gig.id} className="bg-neutral-900/10 hover:bg-neutral-900/30 p-5 flex flex-col justify-between h-36 transition-all duration-300">
+                      <div key={gig.id} className="bg-card rounded-2xl border border-border hover:bg-stone-50 p-5 flex flex-col justify-between min-h-44 transition-all duration-300">
                         <div>
                           <div className="flex justify-between items-start">
-                            <span className="text-[8px] uppercase tracking-wider text-neutral-500 font-sans">{gig.category}</span>
-                            <span className="text-xs font-bold font-serif text-primary">₦{gig.starting_price.toLocaleString()}</span>
+                            <span className="text-sm normal-case tracking-normal text-stone-600 font-sans">{gig.category}</span>
+                            <span className="text-sm font-bold font-sans text-primary">₦{gig.starting_price.toLocaleString()}</span>
                           </div>
-                          <h4 className="font-serif text-sm font-semibold text-foreground mt-2 leading-snug">{gig.title}</h4>
+                          <h4 className="font-sans text-sm font-semibold text-foreground mt-2 leading-snug">{gig.title}</h4>
                         </div>
-                        <div className="flex justify-between items-center text-[9px] text-neutral-500 border-t border-border/20 pt-2.5 mt-4">
+                        <div className="flex justify-between items-center text-sm text-stone-600 border-t border-border pt-2.5 mt-4">
                           <span>Standard Delivery: {gig.delivery_days} days</span>
-                          <span className="text-primary hover:underline cursor-pointer">Edit Gig</span>
+                          <Link href={`/gig/${gig.id}`} className="text-primary underline underline-offset-4">View service</Link>
                         </div>
                       </div>
                     );
@@ -754,22 +741,22 @@ export default function ArtisanDashboard() {
             {activeSubTab === "products" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {products.length === 0 ? (
-                  <div className="col-span-full bg-neutral-900/10 p-8 text-center">
-                    <p className="text-xs text-neutral-500">No products listed yet. Click "Add Product" to start selling.</p>
+                  <div className="col-span-full bg-card rounded-2xl border border-border p-8 text-center">
+                    <p className="text-sm text-stone-600">You haven’t added any products yet. Choose Add product to create your first listing.</p>
                   </div>
                 ) : (
                   products.map((prod) => (
-                    <div key={prod.id} className="bg-neutral-900/10 hover:bg-neutral-900/30 p-5 flex flex-col justify-between h-36 transition-all duration-300">
+                    <div key={prod.id} className="bg-card rounded-2xl border border-border hover:bg-stone-50 p-5 flex flex-col justify-between min-h-44 transition-all duration-300">
                       <div>
                         <div className="flex justify-between items-start">
-                          <span className="text-[8px] uppercase tracking-wider text-neutral-500 font-sans">{prod.category}</span>
-                          <span className="text-xs font-bold font-serif text-primary">₦{prod.price.toLocaleString()}</span>
+                          <span className="text-sm normal-case tracking-normal text-stone-600 font-sans">{prod.category}</span>
+                          <span className="text-sm font-bold font-sans text-primary">₦{prod.price.toLocaleString()}</span>
                         </div>
-                        <h4 className="font-serif text-sm font-semibold text-foreground mt-2 leading-snug">{prod.title}</h4>
+                        <h4 className="font-sans text-sm font-semibold text-foreground mt-2 leading-snug">{prod.title}</h4>
                       </div>
-                      <div className="flex justify-between items-center text-[9px] text-neutral-500 border-t border-border/20 pt-2.5 mt-4">
-                        <span>Inventory Stock: <strong>{prod.in_stock}</strong></span>
-                        <span className="text-primary hover:underline cursor-pointer">Edit Product</span>
+                      <div className="flex justify-between items-center text-sm text-stone-600 border-t border-border pt-2.5 mt-4">
+                        <span>Available: <strong>{prod.in_stock}</strong></span>
+                        <Link href={`/product/${prod.id}`} className="text-primary underline underline-offset-4">View product</Link>
                       </div>
                     </div>
                   ))
@@ -781,21 +768,21 @@ export default function ArtisanDashboard() {
             {activeSubTab === "pitches" && (
               <div className="space-y-4">
                 {pitches.length === 0 ? (
-                  <div className="bg-neutral-900/10 p-8 text-center">
-                    <p className="text-xs text-neutral-500">No pitches sent yet. Browse open projects and submit your first proposal.</p>
+                  <div className="bg-card rounded-2xl border border-border p-8 text-center">
+                    <p className="text-sm text-stone-600">You haven’t sent any offers yet. Find a job and tell the client how you can help.</p>
                   </div>
                 ) : (
                   pitches.map((pitch) => (
-                    <div key={pitch.id} className="bg-neutral-900/10 hover:bg-neutral-900/30 p-5 flex justify-between items-center transition-all duration-300">
+                    <div key={pitch.id} className="bg-card rounded-2xl border border-border hover:bg-stone-50 p-5 flex justify-between items-center transition-all duration-300">
                       <div>
-                        <h4 className="font-serif text-sm font-semibold text-foreground">{pitch.project?.title || "Untitled Project"}</h4>
-                        <p className="text-[10px] text-neutral-400 mt-1 font-sans">
-                          Client: {pitch.project?.client?.full_name || "—"} • Bid Price: ₦{pitch.bid_price.toLocaleString()} • Pitched: {new Date(pitch.created_at).toLocaleDateString("en-NG", { month: "long", day: "numeric", year: "numeric" })}
+                        <h4 className="font-sans text-sm font-semibold text-foreground">{pitch.project?.title || "Untitled Project"}</h4>
+                        <p className="text-sm text-stone-600 mt-1 font-sans">
+                          Client: {pitch.project?.client?.full_name || "—"} • Your price: ₦{pitch.bid_price.toLocaleString()} • Sent: {new Date(pitch.created_at).toLocaleDateString("en-NG", { month: "long", day: "numeric", year: "numeric" })}
                         </p>
                       </div>
-                      <span className={`text-[9px] uppercase font-bold px-2 py-0.5 shrink-0 border ${
-                        pitch.status === "accepted" 
-                          ? "bg-green-500/10 text-green-600 border-green-500/20" 
+                      <span className={`text-sm normal-case font-bold px-2 py-0.5 shrink-0 border ${
+                        pitch.status === "accepted"
+                          ? "bg-green-500/10 text-green-600 border-green-500/20"
                           : pitch.status === "rejected"
                           ? "bg-red-500/10 text-red-600 border-red-500/20"
                           : "bg-primary/10 text-primary border-primary/20"

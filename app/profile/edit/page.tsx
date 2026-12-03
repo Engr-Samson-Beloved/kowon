@@ -209,30 +209,30 @@ export default function ProfileEditPage() {
     <div className="min-h-screen bg-background text-foreground">
       <Navbar />
 
-      <main className="w-full px-4 sm:px-6 lg:px-8 py-12">
+      <main className="app-container w-full px-4 sm:px-6 lg:px-8 py-12">
         <div className="max-w-2xl mx-auto space-y-8">
           {/* Header */}
           <div>
-            <h1 className="font-serif text-2xl font-bold">Edit Profile</h1>
-            <p className="text-xs text-neutral-400 mt-1">Keep your profile complete to attract more clients.</p>
+            <h1 className="font-sans text-2xl font-bold">Edit Profile</h1>
+            <p className="text-sm text-stone-600 mt-1">Keep your profile complete to attract more clients.</p>
           </div>
 
           {/* Profile Completion */}
-          <div className="bg-neutral-900/30 p-6">
+          <div className="bg-card rounded-2xl border border-border p-6">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold">
+              <span className="text-sm normal-case tracking-normal text-stone-600 font-bold">
                 Profile Completion
               </span>
-              <span className="text-xs font-bold text-primary">{completion}%</span>
+              <span className="text-sm font-bold text-primary">{completion}%</span>
             </div>
-            <div className="w-full h-1.5 bg-neutral-800 overflow-hidden">
+            <div className="w-full h-1.5 bg-stone-100 overflow-hidden">
               <div
                 className="h-full bg-primary transition-all duration-500 ease-out"
                 style={{ width: `${completion}%` }}
               />
             </div>
             {completion < 100 && (
-              <p className="text-[10px] text-neutral-500 mt-2">
+              <p className="text-sm text-stone-600 mt-2">
                 Complete all fields to reach 100% and increase visibility.
               </p>
             )}
@@ -241,7 +241,7 @@ export default function ProfileEditPage() {
           {/* Feedback Banner */}
           {feedback && (
             <div
-              className={`p-4 flex items-center gap-3 text-xs ${
+              className={`p-4 flex items-center gap-3 text-sm ${
                 feedback.type === "success"
                   ? "bg-green-500/10 text-green-400 border border-green-500/20"
                   : "bg-red-500/10 text-red-400 border border-red-500/20"
@@ -257,14 +257,15 @@ export default function ProfileEditPage() {
           )}
 
           {/* Avatar Section */}
-          <div className="bg-neutral-900/30 p-6">
-            <span className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold block mb-4">
+          <div className="bg-card rounded-2xl border border-border p-6">
+            <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block mb-4">
               Profile Photo
             </span>
             <div className="flex items-center gap-6">
               <button
+                aria-label="Change your profile photo"
                 onClick={() => fileInputRef.current?.click()}
-                className="relative h-24 w-24 rounded-full bg-neutral-800 border-2 border-dashed border-border/30 hover:border-primary flex items-center justify-center overflow-hidden group cursor-pointer transition-colors"
+                className="relative h-24 w-24 rounded-full bg-stone-100 border-2 border-dashed border-border hover:border-primary flex items-center justify-center overflow-hidden group cursor-pointer transition-colors"
               >
                 {avatarUrl ? (
                   <img
@@ -273,7 +274,7 @@ export default function ProfileEditPage() {
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <User className="h-8 w-8 text-neutral-500" />
+                  <User className="h-8 w-8 text-stone-600" />
                 )}
                 <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                   {uploading ? (
@@ -283,7 +284,7 @@ export default function ProfileEditPage() {
                   )}
                 </div>
               </button>
-              <input
+              <input aria-label="Upload a photo"
                 ref={fileInputRef}
                 type="file"
                 accept="image/*"
@@ -291,52 +292,52 @@ export default function ProfileEditPage() {
                 onChange={handleAvatarUpload}
               />
               <div>
-                <p className="text-xs font-semibold">Click to upload</p>
-                <p className="text-[10px] text-neutral-500 mt-0.5">JPG, PNG or WebP. Max 2MB.</p>
+                <p className="text-sm font-semibold">Click to upload</p>
+                <p className="text-sm text-stone-600 mt-0.5">JPG, PNG or WebP. Max 2MB.</p>
               </div>
             </div>
           </div>
 
           {/* Basic Information */}
-          <div className="bg-neutral-900/30 p-6 space-y-5">
-            <span className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold block">
+          <div className="bg-card rounded-2xl border border-border p-6 space-y-5">
+            <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
               Basic Information
             </span>
 
             {/* Full Name */}
             <div>
-              <label className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold flex items-center gap-1.5 mb-1.5">
+              <label className="text-sm normal-case tracking-normal text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
                 <User className="h-3 w-3" />
                 Full Name
               </label>
-              <input
+              <input aria-label="Full Name"
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full bg-background border border-border/30 text-xs p-2.5 outline-none focus:border-primary transition-colors"
+                className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary transition-colors"
                 placeholder="Your full name"
               />
             </div>
 
             {/* Bio */}
             <div>
-              <label className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold flex items-center gap-1.5 mb-1.5">
+              <label className="text-sm normal-case tracking-normal text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
                 <FileText className="h-3 w-3" />
                 Bio
               </label>
-              <textarea
+              <textarea aria-label="Bio"
                 value={bio}
                 onChange={(e) => {
                   if (e.target.value.length <= BIO_MAX) setBio(e.target.value);
                 }}
                 rows={4}
-                className="w-full bg-background border border-border/30 text-xs p-2.5 outline-none focus:border-primary transition-colors resize-none"
-                placeholder="Tell clients about yourself, your expertise, and what you bring to the table..."
+                className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary transition-colors resize-none"
+                placeholder="What do you do? What can you help a customer with?"
               />
               <div className="flex justify-end mt-1">
                 <span
-                  className={`text-[10px] ${
-                    bio.length >= BIO_MAX ? "text-red-400" : "text-neutral-500"
+                  className={`text-sm ${
+                    bio.length >= BIO_MAX ? "text-red-400" : "text-stone-600"
                   }`}
                 >
                   {bio.length}/{BIO_MAX}
@@ -346,66 +347,66 @@ export default function ProfileEditPage() {
 
             {/* Phone */}
             <div>
-              <label className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold flex items-center gap-1.5 mb-1.5">
+              <label className="text-sm normal-case tracking-normal text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
                 <Phone className="h-3 w-3" />
                 Phone
               </label>
-              <input
+              <input aria-label="Phone"
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full bg-background border border-border/30 text-xs p-2.5 outline-none focus:border-primary transition-colors"
+                className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary transition-colors"
                 placeholder="+234 800 000 0000"
               />
             </div>
 
             {/* Location */}
             <div>
-              <label className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold flex items-center gap-1.5 mb-1.5">
+              <label className="text-sm normal-case tracking-normal text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
                 <MapPin className="h-3 w-3" />
                 Location
               </label>
-              <input
+              <input aria-label="Location"
                 type="text"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                className="w-full bg-background border border-border/30 text-xs p-2.5 outline-none focus:border-primary transition-colors"
+                className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary transition-colors"
                 placeholder="e.g. Lagos, Nigeria"
               />
             </div>
 
             {/* Portfolio URL */}
             <div>
-              <label className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold flex items-center gap-1.5 mb-1.5">
+              <label className="text-sm normal-case tracking-normal text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
                 <LinkIcon className="h-3 w-3" />
                 Portfolio URL
               </label>
-              <input
+              <input aria-label="Portfolio URL"
                 type="url"
                 value={portfolioUrl}
                 onChange={(e) => setPortfolioUrl(e.target.value)}
-                className="w-full bg-background border border-border/30 text-xs p-2.5 outline-none focus:border-primary transition-colors"
+                className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary transition-colors"
                 placeholder="https://yourportfolio.com"
               />
             </div>
           </div>
 
           {/* Education & Category */}
-          <div className="bg-neutral-900/30 p-6 space-y-5">
-            <span className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold block">
+          <div className="bg-card rounded-2xl border border-border p-6 space-y-5">
+            <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
               Education & Category
             </span>
 
             {/* School */}
             <div>
-              <label className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold flex items-center gap-1.5 mb-1.5">
+              <label className="text-sm normal-case tracking-normal text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
                 <GraduationCap className="h-3 w-3" />
                 School
               </label>
-              <select
+              <select aria-label="School"
                 value={school}
                 onChange={(e) => setSchool(e.target.value)}
-                className="w-full bg-background border border-border/30 text-xs p-2.5 outline-none focus:border-primary transition-colors cursor-pointer appearance-none"
+                className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary transition-colors cursor-pointer appearance-none"
               >
                 <option value="">Select your university</option>
                 {NIGERIAN_UNIVERSITIES.map((uni) => (
@@ -418,14 +419,14 @@ export default function ProfileEditPage() {
 
             {/* Skill Category */}
             <div>
-              <label className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold flex items-center gap-1.5 mb-1.5">
+              <label className="text-sm normal-case tracking-normal text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
                 <Sparkles className="h-3 w-3" />
                 Skill Category
               </label>
-              <select
+              <select aria-label="Skill Category"
                 value={skillCategory}
                 onChange={(e) => setSkillCategory(e.target.value)}
-                className="w-full bg-background border border-border/30 text-xs p-2.5 outline-none focus:border-primary transition-colors cursor-pointer appearance-none"
+                className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary transition-colors cursor-pointer appearance-none"
               >
                 <option value="">Select your primary category</option>
                 {SKILL_CATEGORIES.map((cat) => (
@@ -438,8 +439,8 @@ export default function ProfileEditPage() {
           </div>
 
           {/* Skills */}
-          <div className="bg-neutral-900/30 p-6 space-y-4">
-            <span className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold block">
+          <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
+            <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
               Skills
             </span>
 
@@ -447,10 +448,11 @@ export default function ProfileEditPage() {
               {skills.map((skill) => (
                 <span
                   key={skill}
-                  className="bg-primary/20 text-primary border border-primary/30 text-[9px] uppercase font-bold px-2 py-0.5 flex items-center gap-1.5"
+                  className="bg-primary/20 text-primary border border-primary/30 text-sm normal-case font-bold px-2 py-0.5 flex items-center gap-1.5"
                 >
                   {skill}
                   <button
+                    aria-label={`Remove ${skill}`}
                     onClick={() => handleRemoveSkill(skill)}
                     className="hover:text-red-400 transition-colors cursor-pointer"
                   >
@@ -462,20 +464,20 @@ export default function ProfileEditPage() {
 
             <div className="flex items-center gap-2">
               <div className="relative flex-1">
-                <input
+                <input aria-label="Add a skill"
                   type="text"
                   value={skillInput}
                   onChange={(e) => setSkillInput(e.target.value)}
                   onKeyDown={handleAddSkill}
-                  className="w-full bg-background border border-border/30 text-xs p-2.5 outline-none focus:border-primary transition-colors pr-8"
-                  placeholder="Type a skill and press Enter"
+                  className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary transition-colors pr-20"
+                  placeholder="e.g. tailoring"
                 />
-                <Plus className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-500" />
+                <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 text-sm font-semibold text-primary px-2 min-h-11" onClick={() => { const value = skillInput.trim(); if (value && !skills.includes(value)) setSkills([...skills, value]); setSkillInput(""); }}>Add</button>
               </div>
             </div>
 
-            <p className="text-[10px] text-neutral-500">
-              Add specific skills like "React", "Tailoring", "Photo Editing" etc.
+            <p className="text-sm text-stone-600">
+              Add the skills you offer, such as tailoring, photo editing, or website design.
             </p>
           </div>
 
@@ -483,14 +485,14 @@ export default function ProfileEditPage() {
           <div className="flex items-center justify-between pt-2">
             <button
               onClick={() => router.back()}
-              className="text-xs text-neutral-400 hover:text-foreground transition-colors cursor-pointer"
+              className="text-sm text-stone-600 hover:text-foreground transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               onClick={handleSave}
               disabled={saving}
-              className="bg-primary text-primary-foreground text-xs uppercase tracking-wider font-bold px-4 py-2 hover:bg-foreground hover:text-background transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-4 py-2 hover:bg-foreground hover:text-background transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
               {saving ? (
                 <>

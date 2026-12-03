@@ -33,22 +33,6 @@ height:6px;
 border-radius:50%;
 background:#d9b853;
 flex-shrink:0}
-.landing>header{background:#fbf9f3ed;
-color:var(--ink);
-border-bottom:1px solid #e7e5db;
---foreground:#192b25;
---background:#fbf9f3;
---primary:#806018;
---primary-foreground:#fff;
---border:#dedfd5}
-.landing>header>div{max-width:1240px;
-margin:auto;
-padding-inline:40px;
-height:80px}
-.landing>header nav a{font-size:10px;
-letter-spacing:.03em;
-color:#526059}
-.landing>header button,.landing>header a{border-radius:8px}
 .hero{display:grid;
 grid-template-columns:1.05fr 1fr;
 gap:64px;
@@ -495,8 +479,7 @@ transform:translateY(0) rotate(1deg)}
 @media(min-width:1400px){.hero{padding-block:90px}
 }
 @media(max-width:1000px){.hero{gap:32px}
-.container,.landing>header>div{padding-inline:26px}
-.landing>header nav{gap:14px}
+.container{padding-inline:26px}
 .hero h1{font-size:52px}
 .artCard{min-height:170px}
 .communityArt,.photoArt{min-height:150px}
@@ -505,10 +488,7 @@ transform:translateY(0) rotate(1deg)}
 .heroActions{gap:7px}
 .beliefStrip p{font-size:10px}
 }
-@media(max-width:760px){.container,.landing>header>div{padding-inline:21px}
-.landing>header>div{height:68px}
-.landing>header>div>div:last-child{gap:12px}
-.landing>header>div>div:last-child>div{gap:10px}
+@media(max-width:760px){.container{padding-inline:21px}
 .announcement{font-size:9px}
 .announcement a{margin-left:3px}
 .hero{grid-template-columns:1fr;

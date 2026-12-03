@@ -1,170 +1,41 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import type { User } from "@supabase/supabase-js";
+import { Menu, X, MessageSquare, ArrowUpRight, LogOut, LayoutDashboard } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
-import ThemeToggle from "@/components/theme-toggle";
 import Logo from "@/components/logo";
-import { MessageSquare, LayoutDashboard, Store, ShoppingBag, LogOut } from "lucide-react";
 
-export default function Navbar() {
+function Navigation() {
   const pathname = usePathname();
+  const params = useSearchParams();
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-
-  useEffect(() => {
-    const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      setUser(session?.user ?? null);
-      setLoading(false);
-    };
-    checkSession();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    router.push("/");
-    router.refresh();
-  };
-
-  return (
-    <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border/30 w-full transition-all duration-300">
-      <div className="w-full px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        
-        {/* Left Brand Identity */}
-        <div className="flex items-center gap-8">
-          <Link href="/" className="flex items-center gap-2.5 group">
-            <Logo size={28} className="group-hover:rotate-6 transition-transform duration-300" />
-            <span className="font-serif text-xl font-bold tracking-widest text-foreground">KÓ WON</span>
-          </Link>
-
-          {/* Core Directory Navigation Links */}
-          <nav className="hidden md:flex items-center gap-6">
-            <Link 
-              href="/marketplace?tab=showcase" 
-              className={`text-xs uppercase tracking-wider font-semibold flex items-center gap-1.5 transition-colors duration-300 ${
-                pathname === "/marketplace" && !pathname.includes("tab=exchange")
-                  ? "text-primary" 
-                  : "text-neutral-400 hover:text-foreground"
-              }`}
-            >
-              <Store className="h-3.5 w-3.5" />
-              Find services
-            </Link>
-            <Link 
-              href="/marketplace?tab=products" 
-              className={`text-xs uppercase tracking-wider font-semibold flex items-center gap-1.5 transition-colors duration-300 ${
-                pathname === "/marketplace" && pathname.includes("tab=products")
-                  ? "text-primary" 
-                  : "text-neutral-400 hover:text-foreground"
-              }`}
-            >
-              <ShoppingBag className="h-3.5 w-3.5" />
-              Shop products
-            </Link>
-            <Link 
-              href="/marketplace?tab=exchange" 
-              className={`text-xs uppercase tracking-wider font-semibold flex items-center gap-1.5 transition-colors duration-300 ${
-                pathname === "/marketplace" && pathname.includes("tab=exchange")
-                  ? "text-primary" 
-                  : "text-neutral-400 hover:text-foreground"
-              }`}
-            >
-              <LayoutDashboard className="h-3.5 w-3.5" />
-              Find work
-            </Link>
-          </nav>
-        </div>
-
-        {/* Right Action Panel */}
-        <div className="flex items-center gap-6">
-          {pathname !== "/" && <ThemeToggle />}
-
-          {loading ? (
-            <span className="text-[10px] uppercase font-semibold text-neutral-500 tracking-wider">Loading...</span>
-          ) : user ? (
-            <div className="flex items-center gap-4">
-              {/* Inbox Shortcut */}
-              <Link 
-                href="/dashboard/inbox" 
-                className="text-neutral-400 hover:text-primary transition-colors duration-300 shrink-0 relative"
-                title="Inbox"
-              >
-                <MessageSquare className="h-5 w-5" />
-              </Link>
-
-              {/* Workspace Dashboard direct Link */}
-              <Link 
-                href="/auth/callback" 
-                className="hidden sm:inline-block text-xs uppercase font-bold tracking-wider text-primary border border-primary/20 hover:bg-primary hover:text-primary-foreground px-4 py-2 transition-all duration-300"
-              >
-                Workspace
-              </Link>
-
-              {/* User Dropdown Trigger */}
-              <div className="relative">
-                <button 
-                  onClick={() => setDropdownOpen(!dropdownOpen)}
-                  className="h-8 w-8 rounded-full bg-primary/10 border border-primary/20 hover:border-primary flex items-center justify-center text-primary font-bold text-xs uppercase cursor-pointer transition-all duration-300"
-                >
-                  {user.user_metadata?.full_name?.substring(0, 2) || user.email?.substring(0, 2) || "U"}
-                </button>
-
-                {dropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-48 bg-neutral-900 border border-border/80 shadow-2xl py-1 text-xs animate-fade-in">
-                    <div className="px-4 py-2 border-b border-border/30">
-                      <p className="font-semibold text-foreground truncate">{user.user_metadata?.full_name || "User"}</p>
-                      <p className="text-[10px] text-neutral-500 truncate">{user.email}</p>
-                    </div>
-                    <Link 
-                      href="/auth/callback" 
-                      onClick={() => setDropdownOpen(false)}
-                      className="flex items-center gap-2 px-4 py-2.5 text-neutral-400 hover:bg-neutral-800 hover:text-foreground transition-all"
-                    >
-                      <LayoutDashboard className="h-3.5 w-3.5 text-primary" />
-                      Workspace
-                    </Link>
-                    <button 
-                      onClick={() => {
-                        setDropdownOpen(false);
-                        handleSignOut();
-                      }}
-                      className="w-full flex items-center gap-2 px-4 py-2.5 text-red-400 hover:bg-neutral-800 hover:text-red-300 transition-all text-left cursor-pointer"
-                    >
-                      <LogOut className="h-3.5 w-3.5" />
-                      Sign Out
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="flex items-center gap-4">
-              <Link 
-                href="/auth/login" 
-                className="text-xs uppercase font-semibold tracking-wider hover:text-primary transition-colors"
-              >
-                Sign In
-              </Link>
-              <Link 
-                href="/auth/signup" 
-                className="bg-primary text-primary-foreground font-semibold uppercase text-[10px] tracking-wider px-5 py-2.5 hover:bg-foreground hover:text-background transition-all duration-300"
-              >
-                Get started
-              </Link>
-            </div>
-          )}
-        </div>
-      </div>
-    </header>
-  );
+  const [user, setUser] = useState<User | null>(null);
+  const [open, setOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const account = useRef<HTMLDivElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  useEffect(()=>{
+    let mounted = true;
+    void supabase.auth.getSession().then(({data})=>{if(mounted) setUser(data.session?.user ?? null);});
+    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event, session)=>setUser(session?.user ?? null));
+    return ()=>{mounted=false;subscription.unsubscribe();};
+  },[]);
+  useEffect(()=>{
+    const close = (event: KeyboardEvent) => {if(event.key === "Escape") {setOpen(false);setAccountOpen(false);menuButton.current?.focus();}};
+    const outside = (event: MouseEvent) => {if(account.current && !account.current.contains(event.target as Node))setAccountOpen(false);};
+    document.addEventListener("keydown",close);document.addEventListener("click",outside);
+    return ()=>{document.removeEventListener("keydown",close);document.removeEventListener("click",outside);};
+  },[]);
+  const links = [{tab:"showcase",name:"Find services"},{tab:"products",name:"Buy products"},{tab:"exchange",name:"Find work"}];
+  const close = ()=>{setOpen(false);setAccountOpen(false);};
+  return <header className="site-header"><div className="site-nav app-container">
+    <Link href="/" className="site-brand" aria-label="KÓ WON home" onClick={close}><Logo size={31}/><span>KÓ WON</span></Link>
+    <nav className="desktop-nav" aria-label="Main navigation">{links.map(({tab,name})=><Link key={tab} href={`/marketplace?tab=${tab}`} onClick={close} aria-current={pathname === "/marketplace" && (params.get("tab") || "showcase") === tab ? "page" : undefined}>{name}</Link>)}</nav>
+    <div className="nav-actions">{user ? <><Link href="/dashboard/inbox" className="nav-messages" aria-label="Your messages"><MessageSquare size={20}/></Link><div className="account-menu" ref={account}><button className="account-button" onClick={()=>setAccountOpen(!accountOpen)} aria-expanded={accountOpen} aria-controls="account-links" aria-label="Your account">{user.user_metadata?.full_name?.slice(0,1) || "You"}</button>{accountOpen && <div id="account-links" className="account-links"><Link href="/auth/callback" onClick={close}><LayoutDashboard size={17}/>My account</Link><Link href="/profile/edit" onClick={close}>Edit my profile</Link><button onClick={async()=>{await supabase.auth.signOut();close();router.push("/");router.refresh();}}><LogOut size={17}/>Sign out</button></div>}</div></> : <><Link href="/auth/login" className="nav-signin" onClick={close}>Sign in</Link><Link href="/auth/signup" className="button-primary nav-join" onClick={close}>Get started<ArrowUpRight size={16}/></Link></>}
+    <button ref={menuButton} className="mobile-menu-button" onClick={()=>setOpen(!open)} aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="mobile-navigation">{open ? <X size={23}/> : <Menu size={23}/>}</button></div>
+  </div>{open && <nav id="mobile-navigation" className="mobile-navigation" aria-label="Mobile navigation">{links.map(({tab,name})=><Link key={tab} href={`/marketplace?tab=${tab}`} onClick={close}>{name}<ArrowUpRight size={17}/></Link>)}<Link href={user ? "/auth/callback" : "/auth/signup"} onClick={close}>{user ? "My account" : "Join KÓ WON"}<ArrowUpRight size={17}/></Link></nav>}</header>;
 }
+export default function Navbar() {return <Suspense fallback={<header className="site-header"><div className="app-container site-nav"><Link href="/" className="site-brand">KÓ WON</Link></div></header>}><Navigation/></Suspense>;}

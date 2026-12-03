@@ -96,8 +96,8 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
       <div className="min-h-screen bg-background text-foreground flex flex-col">
         <Navbar />
         <div className="flex-1 flex flex-col items-center justify-center gap-4">
-          <p className="text-neutral-400 text-sm">Product not found.</p>
-          <Link href="/marketplace?tab=products" className="text-primary text-xs underline">Back to Campus Shop</Link>
+          <p className="text-stone-600 text-sm">This product is no longer available.</p>
+          <Link href="/marketplace?tab=products" className="text-primary text-sm underline">Back to products</Link>
         </div>
       </div>
     );
@@ -109,9 +109,10 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
     <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
       <Navbar />
 
-      <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex items-center gap-2 text-[10px] text-neutral-400 mb-6">
-          <Link href="/marketplace?tab=products" className="hover:text-primary transition-colors">Campus Shop</Link>
+      <main className="app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8">
+        <div className="next-step"><strong>What to do here</strong>Check the product details, availability, and seller. Agree on collection or delivery before paying.</div>
+        <div className="flex items-center gap-2 text-sm text-stone-600 mb-6">
+          <Link href="/marketplace?tab=products" className="hover:text-primary transition-colors">Products</Link>
           <span>/</span>
           <span className="text-foreground">{product.title}</span>
         </div>
@@ -121,26 +122,28 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
           {/* LEFT: Product Details */}
           <div className="lg:col-span-8 space-y-8">
             <div className="space-y-3">
-              <span className="bg-primary/20 text-primary border border-primary/30 text-[9px] uppercase font-bold px-2 py-0.5 tracking-wider">
+              <span className="bg-primary/20 text-primary border border-primary/30 text-sm normal-case font-bold px-2 py-0.5 tracking-normal">
                 {product.category}
               </span>
-              <h1 className="font-serif text-3xl font-bold leading-tight">{product.title}</h1>
+              <h1 className="font-sans text-3xl font-bold leading-tight">{product.title}</h1>
             </div>
 
-            <div className="bg-neutral-900/30 p-6 space-y-3">
-              <span className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold block">
-                Product Description
+            {product.image_url && <img className="detail-image" src={product.image_url} alt={product.title} />}
+
+            <div className="bg-card rounded-2xl border border-border p-6 space-y-3">
+              <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
+                About this product
               </span>
-              <p className="text-sm text-neutral-300 leading-relaxed whitespace-pre-wrap">
+              <p className="text-sm text-stone-600 leading-relaxed whitespace-pre-wrap">
                 {product.description || "No description provided yet."}
               </p>
             </div>
 
             {/* Stock Status */}
-            <div className="bg-neutral-900/30 p-6 flex items-center gap-4">
+            <div className="bg-card rounded-2xl border border-border p-6 flex items-center gap-4">
               <ShoppingBag className="h-5 w-5 text-primary shrink-0" />
               <div>
-                <span className="text-[10px] uppercase text-neutral-400 font-bold block">Stock Availability</span>
+                <span className="text-sm normal-case text-stone-600 font-bold block">Availability</span>
                 <div className="flex items-center gap-2 mt-1">
                   {product.in_stock > 0 ? (
                     <>
@@ -158,7 +161,7 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
             </div>
 
             {product.total_sold > 0 && (
-              <p className="text-xs text-neutral-500">{product.total_sold} sold</p>
+              <p className="text-sm text-stone-600">{product.total_sold} sold</p>
             )}
           </div>
 
@@ -167,42 +170,42 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
             <div className="lg:sticky lg:top-24 space-y-6">
 
               {/* Pricing */}
-              <div className="bg-neutral-900/30 p-6 space-y-4">
+              <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold">Price</span>
-                  <span className="text-2xl font-bold font-serif text-primary">₦{product.price.toLocaleString()}</span>
+                  <span className="text-sm normal-case tracking-normal text-stone-600 font-bold">Price</span>
+                  <span className="text-2xl font-bold font-sans text-primary">₦{product.price.toLocaleString()}</span>
                 </div>
 
                 {!currentUser ? (
                   <Link
                     href="/auth/login"
-                    className="block text-center bg-primary text-primary-foreground text-xs uppercase tracking-wider font-bold px-4 py-3 hover:bg-foreground hover:text-background transition-colors"
+                    className="block text-center bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-4 py-3 hover:bg-foreground hover:text-background transition-colors"
                   >
-                    Sign In to Buy
+                    Sign in to order
                   </Link>
                 ) : product.in_stock > 0 ? (
                   <button
                     onClick={handleBuy}
                     disabled={buying}
-                    className="w-full bg-primary text-primary-foreground text-xs uppercase tracking-wider font-bold px-4 py-3 hover:bg-foreground hover:text-background transition-colors cursor-pointer disabled:opacity-50"
+                    className="w-full bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-4 py-3 hover:bg-foreground hover:text-background transition-colors cursor-pointer disabled:opacity-50"
                   >
-                    {buying ? "Processing..." : "Buy Now"}
+                    {buying ? "Processing..." : "Request this product"}
                   </button>
                 ) : (
-                  <div className="text-center text-[10px] text-neutral-500 py-2 border border-border/20">
+                  <div className="text-center text-sm text-stone-600 py-2 border border-border">
                     Currently out of stock
                   </div>
                 )}
               </div>
 
               {/* Seller Card */}
-              <div className="bg-neutral-900/30 p-6 space-y-4">
-                <span className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold block">Seller</span>
+              <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
+                <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">Seller</span>
                 <div className="flex items-center gap-3">
                   {seller.avatar_url ? (
-                    <img src={seller.avatar_url} alt={seller.full_name} className="h-12 w-12 rounded-full object-cover border border-border/40" />
+                    <img src={seller.avatar_url} alt={seller.full_name} className="h-12 w-12 rounded-full object-cover border border-border" />
                   ) : (
-                    <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm uppercase">
+                    <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm normal-case">
                       {seller.full_name?.substring(0, 2)}
                     </div>
                   )}
@@ -211,7 +214,7 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
                       <h3 className="text-sm font-bold">{seller.full_name}</h3>
                       {seller.is_verified && <ShieldCheck className="h-3.5 w-3.5 text-primary" />}
                     </div>
-                    <p className="text-[10px] text-neutral-400 flex items-center gap-1 mt-0.5">
+                    <p className="text-sm text-stone-600 flex items-center gap-1 mt-0.5">
                       <MapPin className="h-3 w-3 shrink-0" />
                       {seller.school || "Nigeria"}
                     </p>
@@ -219,9 +222,9 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
                 </div>
                 <Link
                   href={`/profile/${seller.id}`}
-                  className="block text-center border border-border/30 hover:border-primary text-xs uppercase tracking-wider font-semibold px-4 py-2.5 transition-colors"
+                  className="block text-center border border-border hover:border-primary text-sm normal-case tracking-normal font-semibold px-4 py-2.5 transition-colors"
                 >
-                  View Seller Profile
+                  See seller profile
                 </Link>
               </div>
             </div>

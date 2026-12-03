@@ -20,7 +20,7 @@ function AuthCallbackContent() {
     // Check session on load
     const checkSession = async () => {
       const { data: { session }, error } = await supabase.auth.getSession();
-      
+
       if (error || !session) {
         setLoading(false);
         setErrorMsg("Failed to retrieve authentication session. Please try logging in again.");
@@ -77,8 +77,8 @@ function AuthCallbackContent() {
       <div className="flex flex-col items-center justify-center space-y-6 text-center">
         <div className="animate-spin rounded-full h-12 w-12 border-4 border-primary border-t-transparent" />
         <div className="space-y-1">
-          <h3 className="font-serif text-xl font-bold">Synchronizing SSO Identity</h3>
-          <p className="text-xs text-neutral-500 font-light">Exchanging security tokens with KÓ WON authorization servers...</p>
+          <h3 className="font-sans text-xl font-bold">Synchronizing SSO Identity</h3>
+          <p className="text-sm text-stone-600 font-normal">Exchanging security tokens with KÓ WON authorization servers...</p>
         </div>
       </div>
     );
@@ -86,19 +86,19 @@ function AuthCallbackContent() {
 
   if (roleMissing) {
     return (
-      <div className="max-w-md w-full mx-auto bg-card border border-border p-8 space-y-8 animate-fade-in">
+      <div className="max-w-md w-full mx-auto bg-card rounded-2xl border border-border p-8 space-y-8 animate-fade-in">
         <div className="text-center space-y-2">
           <div className="flex justify-center mb-2">
             <Logo size={42} />
           </div>
-          <h2 className="font-serif text-2xl font-bold">Configure Your Profile</h2>
-          <p className="text-xs text-neutral-500 font-light">
-            Welcome to KÓ WON! Please select your account type to customize your platform layout.
+          <h2 className="font-sans text-2xl font-bold">Set up your account</h2>
+          <p className="text-sm text-stone-600 font-normal">
+            Choose what you want to do. We’ll take you to the right place.
           </p>
         </div>
 
         {errorMsg && (
-          <div className="bg-red-500/10 border border-red-500/20 p-4 text-xs text-red-600 font-semibold flex items-center gap-2">
+          <div className="bg-red-500/10 border border-red-500/20 p-4 text-sm text-red-600 font-semibold flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{errorMsg}</span>
           </div>
@@ -116,10 +116,10 @@ function AuthCallbackContent() {
                   : "border-border bg-background hover:border-neutral-400"
               }`}
             >
-              <User className={`h-6 w-6 ${selectedRole === "student" ? "text-primary" : "text-neutral-400"}`} />
+              <User className={`h-6 w-6 ${selectedRole === "student" ? "text-primary" : "text-stone-600"}`} />
               <div className="mt-8">
-                <span className="text-[10px] uppercase tracking-wider text-neutral-400 font-bold block">Artisan</span>
-                <span className="text-xs font-semibold text-foreground">Student Freelancer</span>
+                <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">Artisan</span>
+                <span className="text-sm font-semibold text-foreground">I offer services</span>
               </div>
             </button>
 
@@ -133,10 +133,10 @@ function AuthCallbackContent() {
                   : "border-border bg-background hover:border-neutral-400"
               }`}
             >
-              <Briefcase className={`h-6 w-6 ${selectedRole === "client" ? "text-primary" : "text-neutral-400"}`} />
+              <Briefcase className={`h-6 w-6 ${selectedRole === "client" ? "text-primary" : "text-stone-600"}`} />
               <div className="mt-8">
-                <span className="text-[10px] uppercase tracking-wider text-neutral-400 font-bold block">Client</span>
-                <span className="text-xs font-semibold text-foreground">Hiring Entity</span>
+                <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">Client</span>
+                <span className="text-sm font-semibold text-foreground">I want to hire</span>
               </div>
             </button>
           </div>
@@ -144,13 +144,13 @@ function AuthCallbackContent() {
           <button
             type="submit"
             disabled={!selectedRole || savingRole}
-            className="w-full bg-primary text-primary-foreground font-semibold uppercase text-xs tracking-wider py-4 hover:bg-foreground hover:text-background transition-all duration-300 flex items-center justify-center gap-2 group disabled:opacity-50"
+            className="w-full bg-primary text-primary-foreground font-semibold normal-case text-sm tracking-normal py-4 hover:bg-foreground hover:text-background transition-all duration-300 flex items-center justify-center gap-2 group disabled:opacity-50"
           >
             {savingRole ? (
               <span className="inline-block h-4 w-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
             ) : (
               <>
-                Finalize Registration
+                Continue
                 <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
               </>
             )}
@@ -165,14 +165,14 @@ function AuthCallbackContent() {
       {errorMsg ? (
         <div className="space-y-2">
           <AlertCircle className="h-10 w-10 text-red-500 mx-auto" />
-          <h3 className="font-serif text-lg font-bold text-red-500">Authentication Alert</h3>
-          <p className="text-xs text-neutral-500">{errorMsg}</p>
+          <h3 className="font-sans text-lg font-bold text-red-500">Authentication Alert</h3>
+          <p className="text-sm text-stone-600">{errorMsg}</p>
         </div>
       ) : (
         <div className="space-y-2">
           <Sparkles className="h-10 w-10 text-primary mx-auto animate-pulse" />
-          <h3 className="font-serif text-lg font-bold">Authentication Success</h3>
-          <p className="text-xs text-neutral-500">Routing to your workspace workspace...</p>
+          <h3 className="font-sans text-lg font-bold">Authentication Success</h3>
+          <p className="text-sm text-stone-600">Routing to your workspace workspace...</p>
         </div>
       )}
     </div>
@@ -185,7 +185,7 @@ export default function AuthCallbackPage() {
       <Suspense fallback={
         <div className="flex flex-col items-center justify-center space-y-4">
           <div className="animate-spin rounded-full h-10 w-10 border-4 border-neutral-300 border-t-transparent" />
-          <p className="text-xs uppercase tracking-wider text-neutral-400">Loading Callback Workspace...</p>
+          <p className="text-sm normal-case tracking-normal text-stone-600">Loading Callback Workspace...</p>
         </div>
       }>
         <AuthCallbackContent />
