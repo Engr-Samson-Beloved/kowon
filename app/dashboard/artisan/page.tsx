@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   TrendingUp,
   Layers,
@@ -26,6 +27,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
+import { ensureUserProfile } from "@/lib/auth-helpers";
 import type { Profile, Gig, Product, Proposal, Order } from "@/lib/types";
 
 // Helper: pick icon for a category string
@@ -42,6 +44,7 @@ interface ArtisanFinancials {
 }
 
 export default function ArtisanDashboard() {
+  const router = useRouter();
   const [activeSubTab, setActiveSubTab] = useState<"showcase" | "products" | "pitches">("showcase");
 
   // Auth + profile
@@ -139,18 +142,15 @@ export default function ArtisanDashboard() {
     const init = async () => {
       setPageLoading(true);
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setPageLoading(false); return; }
+      if (!user) {
+        router.push("/auth/login?redirect=/dashboard/artisan");
+        return;
+      }
 
       setUserId(user.id);
 
-      // Fetch profile from profiles table
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .single();
-
-      if (profile) setUserProfile(profile as Profile);
+      const profile = await ensureUserProfile(user, { role: "student" });
+      if (profile) setUserProfile(profile);
 
       // Parallel data fetches
       await Promise.all([
@@ -165,7 +165,7 @@ export default function ArtisanDashboard() {
     };
 
     init();
-  }, [fetchGigs, fetchProducts, fetchPitches, fetchOrders, fetchFinancials]);
+  }, [router, fetchGigs, fetchProducts, fetchPitches, fetchOrders, fetchFinancials]);
 
   // ─── Derived state ─────────────────────────────────
   const artisanRank = userProfile?.rank || "Bronze";

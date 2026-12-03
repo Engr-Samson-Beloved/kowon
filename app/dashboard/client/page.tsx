@@ -14,10 +14,14 @@ import {
   Sparkles,
   MapPin,
   Camera,
-  Loader2
+  Loader2,
+  Building2,
+  Edit3,
+  ExternalLink
 } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
+import { ensureUserProfile } from "@/lib/auth-helpers";
 import type { Profile, Order, Project, Proposal } from "@/lib/types";
 
 interface ClientFinancials {
@@ -84,16 +88,15 @@ export default function ClientDashboard() {
     const init = async () => {
       setPageLoading(true);
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setPageLoading(false); return; }
+      if (!user) {
+        router.push("/auth/login?redirect=/dashboard/client");
+        return;
+      }
 
       setUserId(user.id);
 
-      const { data: profileData } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .single();
-      if (profileData) setProfile(profileData as Profile);
+      const ensured = await ensureUserProfile(user, { role: "client" });
+      if (ensured) setProfile(ensured);
 
       await Promise.all([
         fetchOrders(user.id),
@@ -214,15 +217,47 @@ export default function ClientDashboard() {
       <Navbar />
 
       <main className="app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
-        <div className="lg:col-span-12 page-heading"><div><span className="eyebrow">My account</span><h1>My jobs</h1><p>Post what you need, compare offers, and keep track of your current jobs.</p></div><Link href="/dashboard/inbox" className="button-secondary">Read my messages</Link></div>
+        <div className="lg:col-span-12 page-heading">
+          <div>
+            <span className="eyebrow">My account</span>
+            <h1>{profile?.company_name || "My jobs"}</h1>
+            <p>Post what you need, manage your business profile, and keep track of your current jobs.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href="/profile/edit" className="button-secondary flex items-center gap-1.5">
+              <Edit3 className="h-4 w-4" />
+              {profile?.company_name ? "Edit business profile" : "Create business profile"}
+            </Link>
+            <Link href="/dashboard/inbox" className="button-secondary">Read my messages</Link>
+          </div>
+        </div>
 
+        {(!profile?.company_name || !profile?.bio || !profile?.location) && (
+          <div className="lg:col-span-12 bg-card rounded-2xl border border-primary/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <Building2 className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+              <div>
+                <h2 className="text-sm font-bold">Complete your business profile</h2>
+                <p className="text-sm text-stone-600 mt-0.5">
+                  Add your business name, industry, location, and description so talent know who they’re working with.
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/profile/edit?onboarding=1"
+              className="bg-primary text-primary-foreground text-sm font-bold px-4 py-2.5 hover:bg-foreground hover:text-background transition-colors shrink-0 text-center"
+            >
+              Set up business profile
+            </Link>
+          </div>
+        )}
 
         {/* Left: Summary */}
         <div className="lg:col-span-4 space-y-6">
           {/* Profile */}
           <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
             <div className="flex items-center gap-4">
-              <label className="cursor-pointer block relative h-14 w-14 rounded-full overflow-hidden border border-border hover:border-primary transition-all duration-300">
+              <label className="cursor-pointer block relative h-14 w-14 rounded-full overflow-hidden border border-border hover:border-primary transition-all duration-300 shrink-0">
                 {isUploading ? (
                   <div className="h-full w-full bg-card rounded-2xl border border-border flex items-center justify-center">
                     <span className="inline-block h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
@@ -231,18 +266,50 @@ export default function ClientDashboard() {
                   <img src={profile.avatar_url} alt="Avatar" className="h-full w-full object-cover" />
                 ) : (
                   <div className="h-full w-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm normal-case">
-                    {(profile?.company_name || profile?.full_name || "CL").substring(0, 2)}
+                    {(profile?.company_name || profile?.full_name || "CL").substring(0, 2).toUpperCase()}
                   </div>
                 )}
                 <input aria-label="Upload a photo" type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" disabled={isUploading} />
               </label>
-              <div>
-                <h3 className="text-sm font-bold">{profile?.company_name || profile?.full_name || "Client"}</h3>
-                <p className="text-sm text-stone-600">{profile?.email}</p>
-                <span className="bg-primary/20 text-primary border border-primary/30 text-sm normal-case font-bold px-2 py-0.5 tracking-normal mt-1 inline-block">
-                  My account
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold truncate">{profile?.company_name || profile?.full_name || "Business Owner"}</h3>
+                {profile?.company_name && profile?.full_name && (
+                  <p className="text-xs text-stone-600 truncate">{profile.full_name}</p>
+                )}
+                <p className="text-sm text-stone-600 truncate">{profile?.email}</p>
+                <span className="bg-primary/20 text-primary border border-primary/30 text-xs normal-case font-bold px-2 py-0.5 tracking-normal mt-1 inline-block">
+                  Business Profile
                 </span>
               </div>
+            </div>
+
+            {profile?.skill_category && (
+              <p className="text-xs font-semibold text-primary">{profile.skill_category}</p>
+            )}
+            {profile?.location && (
+              <p className="text-xs text-stone-600 flex items-center gap-1.5">
+                <MapPin className="h-3.5 w-3.5 shrink-0" />
+                {profile.location}
+              </p>
+            )}
+
+            <div className="pt-3 border-t border-border flex flex-wrap gap-2">
+              <Link
+                href="/profile/edit"
+                className="flex-1 text-center border border-border text-xs font-bold px-3 py-2 hover:border-primary transition-colors flex items-center justify-center gap-1.5"
+              >
+                <Edit3 className="h-3.5 w-3.5" />
+                Edit Profile
+              </Link>
+              {userId && (
+                <Link
+                  href={`/profile/${userId}`}
+                  className="flex-1 text-center bg-primary/10 text-primary border border-primary/20 text-xs font-bold px-3 py-2 hover:bg-primary hover:text-primary-foreground transition-colors flex items-center justify-center gap-1.5"
+                >
+                  Public View
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </Link>
+              )}
             </div>
           </div>
 

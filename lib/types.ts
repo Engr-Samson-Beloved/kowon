@@ -217,3 +217,16 @@ export const SKILL_CATEGORIES = [
   "Graphic Design & Branding",
   "Content Writing & Digital Marketing",
 ] as const;
+
+export const BUSINESS_CATEGORIES = [
+  "Retail & E-Commerce",
+  "Fashion & Apparel",
+  "Technology & Software",
+  "Media, Events & Creative Agency",
+  "Food, Catering & Hospitality",
+  "Beauty & Wellness",
+  "Education & Training",
+  "Real Estate & Construction",
+  "Professional & Consulting Services",
+  "Other Business",
+] as const;

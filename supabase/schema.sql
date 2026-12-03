@@ -207,7 +207,8 @@ BEGIN
     NEW.raw_user_meta_data->>'skill',
     NEW.raw_user_meta_data->>'company_name',
     NEW.raw_user_meta_data->>'avatar_url'
-  );
+  )
+  ON CONFLICT (id) DO NOTHING;
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;

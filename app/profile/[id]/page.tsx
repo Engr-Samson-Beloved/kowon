@@ -14,6 +14,7 @@ import {
   Shield,
   ShieldCheck,
   Briefcase,
+  Building2,
   Package,
   MessageSquare,
   Edit3,
@@ -26,7 +27,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 
-type Tab = "gigs" | "products" | "reviews" | "projects";
+type Tab = "gigs" | "products" | "reviews" | "overview" | "projects";
 
 const RANK_COLORS: Record<string, string> = {
   Bronze: "bg-amber-700/20 text-amber-500 border-amber-700/30",
@@ -104,7 +105,7 @@ export default function PublicProfilePage(props: { params: Promise<{ id: string 
 
         setActiveTab("gigs");
       } else {
-        // Client — fetch open projects
+        // Client / Business owner — fetch open projects
         const { data: projectsData } = await supabase
           .from("projects")
           .select("*, proposals(count)")
@@ -113,7 +114,7 @@ export default function PublicProfilePage(props: { params: Promise<{ id: string 
           .order("created_at", { ascending: false });
         setProjects(projectsData || []);
 
-        setActiveTab("projects");
+        setActiveTab("overview");
       }
 
       setLoading(false);
@@ -159,7 +160,8 @@ export default function PublicProfilePage(props: { params: Promise<{ id: string 
     { key: "reviews", label: "Reviews", icon: <MessageSquare className="h-3.5 w-3.5" />, count: reviews.length },
   ];
 
-  const clientTabs: { key: Tab; label: string; icon: React.ReactNode; count: number }[] = [
+  const clientTabs: { key: Tab; label: string; icon: React.ReactNode; count?: number }[] = [
+    { key: "overview", label: "Business Overview", icon: <Building2 className="h-3.5 w-3.5" /> },
     { key: "projects", label: "Open Projects", icon: <Briefcase className="h-3.5 w-3.5" />, count: projects.length },
   ];
 
@@ -196,18 +198,23 @@ export default function PublicProfilePage(props: { params: Promise<{ id: string 
                   {profile.avatar_url ? (
                     <img
                       src={profile.avatar_url}
-                      alt={profile.full_name}
+                      alt={profile.company_name || profile.full_name}
                       className="h-full w-full object-cover"
                     />
                   ) : (
                     <div className="h-full w-full flex items-center justify-center text-2xl font-bold text-primary">
-                      {profile.full_name?.substring(0, 2).toUpperCase() || "U"}
+                      {(profile.role === "client" ? profile.company_name || profile.full_name : profile.full_name)?.substring(0, 2).toUpperCase() || "U"}
                     </div>
                   )}
                 </div>
 
                 {/* Name */}
-                <h1 className="font-sans text-2xl font-bold">{profile.full_name}</h1>
+                <h1 className="font-sans text-2xl font-bold">
+                  {profile.role === "client" ? profile.company_name || profile.full_name || "Business Member" : profile.full_name}
+                </h1>
+                {profile.role === "client" && profile.company_name && profile.full_name && (
+                  <p className="text-sm text-stone-600 mt-1">Contact: {profile.full_name}</p>
+                )}
 
                 {/* School */}
                 {profile.school && (
@@ -217,22 +224,28 @@ export default function PublicProfilePage(props: { params: Promise<{ id: string 
                   </div>
                 )}
 
-                {/* Skill Category */}
+                {/* Skill Category / Industry */}
                 {profile.skill_category && (
                   <p className="text-sm text-primary mt-1">{profile.skill_category}</p>
                 )}
 
                 {/* Badges */}
                 <div className="flex items-center gap-2 mt-3 flex-wrap justify-center">
-                  {/* Rank Badge */}
-                  <span
-                    className={`text-sm normal-case font-bold px-2 py-0.5 border flex items-center gap-1 ${
-                      RANK_COLORS[profile.rank] || RANK_COLORS["Bronze"]
-                    }`}
-                  >
-                    <Award className="h-2.5 w-2.5" />
-                    {profile.rank}
-                  </span>
+                  {profile.role === "client" ? (
+                    <span className="bg-primary/15 text-primary border border-primary/30 text-sm normal-case font-bold px-2.5 py-0.5 flex items-center gap-1">
+                      <Building2 className="h-3 w-3" />
+                      Business Profile
+                    </span>
+                  ) : (
+                    <span
+                      className={`text-sm normal-case font-bold px-2 py-0.5 border flex items-center gap-1 ${
+                        RANK_COLORS[profile.rank] || RANK_COLORS["Bronze"]
+                      }`}
+                    >
+                      <Award className="h-2.5 w-2.5" />
+                      {profile.rank}
+                    </span>
+                  )}
 
                   {/* Verified Badge */}
                   {profile.is_verified && (
@@ -267,7 +280,7 @@ export default function PublicProfilePage(props: { params: Promise<{ id: string 
                     className="mt-4 bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-4 py-2 hover:bg-foreground hover:text-background transition-colors cursor-pointer flex items-center gap-2 w-full justify-center"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
-                    Edit Profile
+                    {profile.role === "client" ? "Edit Business Profile" : "Edit Profile"}
                   </Link>
                 )}
               </div>
@@ -330,11 +343,11 @@ export default function PublicProfilePage(props: { params: Promise<{ id: string 
               </div>
             )}
 
-            {/* Skills */}
+            {/* Skills / Focus Areas */}
             {profile.skills && profile.skills.length > 0 && (
               <div className="bg-card rounded-2xl border border-border p-6">
                 <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block mb-3">
-                  Skills
+                  {profile.role === "client" ? "Focus Areas" : "Skills"}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {profile.skills.map((skill) => (
@@ -374,9 +387,9 @@ export default function PublicProfilePage(props: { params: Promise<{ id: string 
                     rel="noopener noreferrer"
                     className="flex items-center gap-2 text-sm text-primary hover:underline"
                   >
-                    <Globe className="h-3.5 w-3.5 shrink-0" />
-                    Portfolio
-                    <ExternalLink className="h-2.5 w-2.5" />
+                  <Globe className="h-3.5 w-3.5 shrink-0" />
+                  {profile.role === "client" ? "Business Website" : "Portfolio"}
+                  <ExternalLink className="h-2.5 w-2.5" />
                   </a>
                 )}
                 {profile.created_at && (
@@ -405,7 +418,9 @@ export default function PublicProfilePage(props: { params: Promise<{ id: string 
                 >
                   {tab.icon}
                   {tab.label}
-                  <span className="text-sm ml-1 text-stone-600">{tab.count}</span>
+                  {tab.count !== undefined && (
+                    <span className="text-sm ml-1 text-stone-600">{tab.count}</span>
+                  )}
                 </button>
               ))}
             </div>
@@ -538,6 +553,65 @@ export default function PublicProfilePage(props: { params: Promise<{ id: string 
                     </div>
                   ))
                 )}
+              </div>
+            )}
+
+            {/* Business Overview Tab (Client) */}
+            {activeTab === "overview" && (
+              <div className="space-y-4">
+                <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <span className="text-xs font-bold uppercase tracking-wider text-primary block mb-1">
+                        Business Profile
+                      </span>
+                      <h2 className="font-sans text-xl font-bold">
+                        {profile.company_name || profile.full_name}
+                      </h2>
+                      {profile.skill_category && (
+                        <p className="text-sm text-stone-600 mt-0.5">{profile.skill_category}</p>
+                      )}
+                    </div>
+                    {isOwn && (
+                      <Link
+                        href="/profile/edit"
+                        className="border border-border text-sm font-semibold px-3.5 py-2 hover:border-primary transition-colors shrink-0"
+                      >
+                        Edit details
+                      </Link>
+                    )}
+                  </div>
+
+                  {profile.bio ? (
+                    <p className="text-sm text-stone-700 leading-relaxed whitespace-pre-wrap">
+                      {profile.bio}
+                    </p>
+                  ) : (
+                    <p className="text-sm text-stone-500">
+                      {isOwn
+                        ? "Add a short description about your business so talent on KÓ WON knows what you do."
+                        : "This business hasn’t added an overview yet."}
+                    </p>
+                  )}
+
+                  {profile.skills && profile.skills.length > 0 && (
+                    <div className="pt-2 border-t border-border">
+                      <span className="text-xs font-bold text-stone-600 block mb-2">
+                        Services Frequently Hired / Focus Areas
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {profile.skills.map((area) => (
+                          <span
+                            key={area}
+                            className="bg-primary/15 text-primary border border-primary/25 text-xs font-semibold px-2.5 py-1"
+                          >
+                            {area}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 

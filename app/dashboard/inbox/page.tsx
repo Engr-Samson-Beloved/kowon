@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Send,
   Paperclip,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
+import { ensureUserProfile } from "@/lib/auth-helpers";
 import type { Profile, Order, Message } from "@/lib/types";
 
 // Conversation built from an order
@@ -32,6 +34,7 @@ interface Conversation {
 }
 
 export default function InboxPage() {
+  const router = useRouter();
   const [pageLoading, setPageLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const [userProfile, setUserProfile] = useState<Profile | null>(null);
@@ -111,17 +114,20 @@ export default function InboxPage() {
     const init = async () => {
       setPageLoading(true);
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setPageLoading(false); return; }
+      if (!user) {
+        router.push("/auth/login?redirect=/dashboard/inbox");
+        return;
+      }
 
       setUserId(user.id);
-      const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single();
-      if (profile) setUserProfile(profile as Profile);
+      const profile = await ensureUserProfile(user);
+      if (profile) setUserProfile(profile);
 
       await fetchConversations(user.id);
       setPageLoading(false);
     };
     init();
-  }, [fetchConversations]);
+  }, [router, fetchConversations]);
 
   // Load messages when active order changes
   useEffect(() => {

@@ -4,7 +4,10 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BrandShell from "@/components/brand-shell";
-import { supabase } from "@/components/supabase-client";
+import { isDemoAuthMode, supabase } from "@/components/supabase-client";
+import { ensureUserProfile } from "@/lib/auth-helpers";
+import { syncAuthCookie } from "@/lib/local-demo-client";
+import { BUSINESS_CATEGORIES, NIGERIAN_UNIVERSITIES, SKILL_CATEGORIES } from "@/lib/types";
 import {
   User,
   Briefcase,
@@ -14,37 +17,12 @@ import {
   EyeOff,
   GraduationCap,
   Wrench,
+  Building2,
   Sparkles,
   ShieldAlert,
   Check,
   ChevronRight
 } from "lucide-react";
-
-const NIGERIAN_UNIVERSITIES = [
-  "University of Lagos (UNILAG)",
-  "University of Ibadan (UI)",
-  "Obafemi Awolowo University (OAU)",
-  "Federal University of Technology Akure (FUTA)",
-  "University of Benin (UNIBEN)",
-  "University of Ilorin (UNILORIN)",
-  "Ahmadu Bello University (ABU)",
-  "University of Nigeria Nsukka (UNN)",
-  "Lagos State University (LASU)",
-  "Covenant University",
-  "Babcock University",
-  "Federal University of Technology Owerri (FUTO)"
-];
-
-const SKILL_CATEGORIES = [
-  "Code & Web Development",
-  "Tailoring & Fashion Design",
-  "Photography & Editing",
-  "Hairstyling & Makeup Glam",
-  "Tutoring & Academic Writing",
-  "Electrical & PC Repair",
-  "Graphic Design & Branding",
-  "Content Writing & Digital Marketing"
-];
 
 export default function SignupPage() {
   const router = useRouter();
@@ -56,6 +34,7 @@ export default function SignupPage() {
   const [school, setSchool] = useState("");
   const [skill, setSkill] = useState("");
   const [companyName, setCompanyName] = useState("");
+  const [businessCategory, setBusinessCategory] = useState("");
 
   // Multi-step states
   const [step, setStep] = useState<1 | 2>(1);
@@ -65,9 +44,6 @@ export default function SignupPage() {
   const [errorMsg, setErrorMsg] = useState("");
   const [notice, setNotice] = useState("");
   const [resending, setResending] = useState(false);
-
-  // Email guidance
-
 
   // Live password strength calculation
   const getPasswordStrength = () => {
@@ -83,72 +59,106 @@ export default function SignupPage() {
 
   const strengthScore = getPasswordStrength();
 
+  const finishRegistration = async (user: { id: string; email?: string | null; user_metadata?: Record<string, any> }) => {
+    syncAuthCookie(true);
+    await Promise.race([
+      ensureUserProfile(user, {
+        role,
+        full_name: fullName.trim(),
+        school: role === "student" ? school : null,
+        skill_category: role === "student" ? skill : (businessCategory || null),
+        company_name: role === "client" ? companyName.trim() : null,
+      }).catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
+    ]);
+
+    setRegistrationSuccess(true);
+    const nextPath = role === "student" ? "/dashboard/artisan" : "/profile/edit?onboarding=1";
+    router.replace(nextPath);
+    router.refresh();
+  };
+
   const handleNextStep = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName || !email || !password) return;
+    const cleanName = fullName.trim();
+    const cleanEmail = email.trim();
+    const cleanCompany = companyName.trim();
+
+    if (!cleanName || !cleanEmail || !password) return;
     if (role === "student" && (!school || !skill)) return;
-    if (role === "client" && !companyName) return;
+    if (role === "client" && !cleanCompany) return;
 
     setIsLoading(true);
     setErrorMsg("");
 
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          full_name: fullName,
-          role: role,
-          school: role === "student" ? school : null,
-          skill: role === "student" ? skill : null,
-          company_name: role === "client" ? companyName : null,
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          data: {
+            full_name: cleanName,
+            role,
+            school: role === "student" ? school : null,
+            skill: role === "student" ? skill : (businessCategory || null),
+            company_name: role === "client" ? cleanCompany : null,
+          }
         }
+      });
+
+      if (error) {
+        setErrorMsg(error.message);
+        setIsLoading(false);
+        return;
       }
-    });
 
-    if (error) {
-      setErrorMsg(error.message);
       setIsLoading(false);
-      return;
-    }
-
-    setIsLoading(false);
-    if (data.session) {
-      // Auto-confirm configuration is enabled on Supabase
-      setRegistrationSuccess(true);
-      setTimeout(() => {
-        router.push(role === "student" ? "/dashboard/artisan" : "/dashboard/client");
-      }, 1500);
-    } else {
-      // Proceed to verification code step
-      setStep(2);
+      if (data.session?.user) {
+        await finishRegistration(data.session.user);
+      } else {
+        setStep(2);
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || "We couldn't create your account right now. Please try again.");
+      setIsLoading(false);
     }
   };
 
   const handleVerifyOTP = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!verificationCode) return;
+    const cleanCode = verificationCode.trim();
+    if (!cleanCode) return;
 
     setIsLoading(true);
     setErrorMsg("");
 
-    const { error } = await supabase.auth.verifyOtp({
-      email,
-      token: verificationCode,
-      type: "signup",
-    });
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: email.trim(),
+        token: cleanCode,
+        type: "signup",
+      });
 
-    if (error) {
-      setErrorMsg(error.message);
+      if (error) {
+        setErrorMsg(error.message);
+        setIsLoading(false);
+        return;
+      }
+
       setIsLoading(false);
-      return;
+      if (data.user) {
+        await finishRegistration(data.user);
+      } else {
+        setRegistrationSuccess(true);
+        setTimeout(() => {
+          router.push(role === "student" ? "/dashboard/artisan" : "/profile/edit?onboarding=1");
+        }, 1200);
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || "Unable to verify code. Please try again.");
+      setIsLoading(false);
     }
-
-    setIsLoading(false);
-    setRegistrationSuccess(true);
-    setTimeout(() => {
-      router.push(role === "student" ? "/dashboard/artisan" : "/dashboard/client");
-    }, 1500);
   };
 
   const handleResendCode = async () => {
@@ -156,36 +166,43 @@ export default function SignupPage() {
     setErrorMsg("");
     setNotice("");
     try {
-      const { error } = await supabase.auth.resend({ type: "signup", email });
+      const { error } = await supabase.auth.resend({ type: "signup", email: email.trim() });
       if (error) setErrorMsg(error.message);
-      else setNotice("A new code has been sent. Please check your email.");
+      else setNotice("A new confirmation email has been sent. Please check your inbox.");
     } catch {
       setErrorMsg("We couldn’t send the code. Please check your connection and try again.");
-    } finally { setResending(false); }
+    } finally {
+      setResending(false);
+    }
   };
 
   const handleGoogleSignUp = async () => {
     setIsLoading(true);
     setErrorMsg("");
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
-      },
-    });
-    if (error) {
-      setErrorMsg(error.message);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+        },
+      });
+      if (error) {
+        setErrorMsg(error.message);
+        setIsLoading(false);
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || "Unable to start Google sign-up.");
       setIsLoading(false);
     }
   };
 
+  const postSignupHref = role === "student" ? "/dashboard/artisan" : "/profile/edit?onboarding=1";
+
   return (
     <BrandShell mode="signup">
       <div className="space-y-8">
-
         {/* Header */}
         <div className="space-y-2">
-
           <h1>{step === 2 ? <>One last <em>step.</em></> : <>Create your <em>account.</em></>}</h1>
           <p className="text-sm text-stone-600 font-normal">
             Already registered?{" "}
@@ -195,250 +212,296 @@ export default function SignupPage() {
           </p>
         </div>
 
+        {isDemoAuthMode && (
+          <div className="border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-stone-700">
+            Local preview mode is active (accounts are stored in this browser). Add real Supabase keys in <code>.env.local</code> for cloud auth.
+          </div>
+        )}
+
         {registrationSuccess ? (
-          <div className="auth-confirmation" role="status">
+          <div className="auth-confirmation space-y-4" role="status">
             <Sparkles className="h-10 w-10 text-primary mx-auto" />
             <h3 className="font-sans text-xl font-bold">Your account is ready</h3>
             <p className="text-sm text-neutral-600">
-              Welcome to KÓ WON. Taking you to your account…
+              {role === "client"
+                ? "Welcome to KÓ WON. Next, let’s finish setting up your business profile."
+                : "Welcome to KÓ WON. Taking you to your account…"}
             </p>
-            <Link
-              href={role === "student" ? "/dashboard/artisan" : "/dashboard/client"}
-              className="inline-block bg-primary text-primary-foreground font-semibold normal-case text-sm tracking-normal px-8 py-3.5 hover:bg-foreground hover:text-background transition-all duration-300 mt-4"
-            >
-              {role === "student" ? "Go to my account" : "Go to my account"}
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <Link
+                href={postSignupHref}
+                className="inline-block bg-primary text-primary-foreground font-semibold normal-case text-sm tracking-normal px-6 py-3 hover:bg-foreground hover:text-background transition-all duration-300"
+              >
+                {role === "client" ? "Set up business profile" : "Go to my account"}
+              </Link>
+              {role === "client" && (
+                <Link
+                  href="/dashboard/client"
+                  className="inline-block border border-border text-foreground font-semibold normal-case text-sm px-6 py-3 hover:border-primary transition-all duration-300"
+                >
+                  Skip to dashboard
+                </Link>
+              )}
+            </div>
           </div>
         ) : step === 1 ? (
           <>
             <form aria-busy={isLoading} onSubmit={handleNextStep} className="space-y-6">
-
-            {errorMsg && (
-              <div role="alert" className="bg-red-500/10 border border-red-500/20 p-4 text-sm text-red-600 font-semibold flex items-center gap-2">
-                <ShieldAlert className="h-4 w-4 shrink-0" />
-                <span>{errorMsg}</span>
-              </div>
-            )}
-
-            <fieldset className="auth-role-options">
-              <legend>What would you like to do?</legend>
-              <button type="button" aria-pressed={role === "student"} onClick={() => setRole("student")}>
-                <GraduationCap size={22} aria-hidden="true" />
-                <span>Offer my services<small>For students sharing their skills</small></span>
-              </button>
-              <button type="button" aria-pressed={role === "client"} onClick={() => setRole("client")}>
-                <Briefcase size={22} aria-hidden="true" />
-                <span>Find someone to help<small>For your business or an everyday job</small></span>
-              </button>
-            </fieldset>
-
-            {/* Full Name */}
-            <div className="space-y-1.5">
-              <label htmlFor="name" className="text-sm normal-case tracking-normal text-stone-600 font-semibold block">
-                Full Name
-              </label>
-              <div className="flex items-center bg-background border border-border focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all duration-300">
-                <User className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
-                <input aria-label="Full Name"
-                  id="name"
-                  autoComplete="name"
-                  type="text"
-                  placeholder="e.g. Samuel Alabi"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className="w-full bg-transparent border-none outline-none text-sm text-foreground placeholder-neutral-400 py-3.5 pr-4"
-                />
-              </div>
-            </div>
-
-            {/* Email Address */}
-            <div className="space-y-1.5">
-              <label htmlFor="email" className="text-sm normal-case tracking-normal text-stone-600 font-semibold block">
-                Email Address
-              </label>
-              <div className="flex items-center bg-background border border-border focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all duration-300">
-                <Mail className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
-                <input aria-label="Email Address"
-                  id="email"
-                  autoComplete="email"
-                  type="email"
-                  placeholder="Your email address"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-transparent border-none outline-none text-sm text-foreground placeholder-neutral-400 py-3.5 pr-4"
-                />
-              </div>
-              <p className="text-xs text-stone-600">Use an email you can open to confirm your account.</p>
-            </div>
-
-            {/* Conditional Fields: Student vs Client */}
-            {role === "student" ? (
-              <>
-                {/* University Dropdown */}
-                <div className="space-y-1.5">
-                  <label htmlFor="school" className="text-sm normal-case tracking-normal text-stone-600 font-semibold block">
-                    University / Institution
-                  </label>
-                  <div className="flex items-center bg-background border border-border focus-within:border-primary transition-all duration-300">
-                    <GraduationCap className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
-                    <select aria-label="University / Institution"
-                      id="school"
-                      required
-                      value={school}
-                      onChange={(e) => setSchool(e.target.value)}
-                      className="w-full bg-transparent border-none outline-none text-sm text-foreground py-3.5 pr-4 select-none"
-                    >
-                      <option value="" disabled>Select your campus</option>
-                      {NIGERIAN_UNIVERSITIES.map((univ) => (
-                        <option key={univ} value={univ} className="text-black bg-white">
-                          {univ}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+              {errorMsg && (
+                <div role="alert" className="bg-red-500/10 border border-red-500/20 p-4 text-sm text-red-600 font-semibold flex items-center gap-2">
+                  <ShieldAlert className="h-4 w-4 shrink-0" />
+                  <span>{errorMsg}</span>
                 </div>
+              )}
 
-                {/* Skill Category */}
-                <div className="space-y-1.5">
-                  <label htmlFor="skill" className="text-sm normal-case tracking-normal text-stone-600 font-semibold block">
-                    What do you do?
-                  </label>
-                  <div className="flex items-center bg-background border border-border focus-within:border-primary transition-all duration-300">
-                    <Wrench className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
-                    <select aria-label="What do you do?"
-                      id="skill"
-                      required
-                      value={skill}
-                      onChange={(e) => setSkill(e.target.value)}
-                      className="w-full bg-transparent border-none outline-none text-sm text-foreground py-3.5 pr-4"
-                    >
-                      <option value="" disabled>Select main category</option>
-                      {SKILL_CATEGORIES.map((cat) => (
-                        <option key={cat} value={cat} className="text-black bg-white">
-                          {cat}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              </>
-            ) : (
-              /* Client: Company Name */
+              <fieldset className="auth-role-options">
+                <legend>What would you like to do?</legend>
+                <button type="button" aria-pressed={role === "student"} onClick={() => setRole("student")}>
+                  <GraduationCap size={22} aria-hidden="true" />
+                  <span>Offer my services<small>For students sharing their skills</small></span>
+                </button>
+                <button type="button" aria-pressed={role === "client"} onClick={() => setRole("client")}>
+                  <Briefcase size={22} aria-hidden="true" />
+                  <span>Business / Hire talent<small>Create a business profile or post a job</small></span>
+                </button>
+              </fieldset>
+
+              {/* Full Name */}
               <div className="space-y-1.5">
-                <label htmlFor="company" className="text-sm normal-case tracking-normal text-stone-600 font-semibold block">
-                  Business or organisation name
+                <label htmlFor="name" className="text-sm normal-case tracking-normal text-stone-600 font-semibold block">
+                  {role === "client" ? "Your Full Name" : "Full Name"}
                 </label>
                 <div className="flex items-center bg-background border border-border focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all duration-300">
-                  <Briefcase className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
-                  <input aria-label="Business or organisation name"
-                    id="company"
+                  <User className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
+                  <input
+                    aria-label={role === "client" ? "Your Full Name" : "Full Name"}
+                    id="name"
+                    autoComplete="name"
                     type="text"
-                    placeholder="e.g. Acme Agency Ltd or Self-employed"
+                    placeholder="e.g. Samuel Alabi"
                     required
-                    value={companyName}
-                    onChange={(e) => setCompanyName(e.target.value)}
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
                     className="w-full bg-transparent border-none outline-none text-sm text-foreground placeholder-neutral-400 py-3.5 pr-4"
                   />
                 </div>
               </div>
-            )}
 
-            {/* Password Fields */}
-            <div className="space-y-1.5">
-              <label htmlFor="password" className="text-sm normal-case tracking-normal text-stone-600 font-semibold block">
-                Password
-              </label>
-              <div className="flex items-center bg-background border border-border focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all duration-300">
-                <Lock className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
-                <input aria-label="Password"
-                  id="password"
-                  autoComplete="new-password"
-                  type={showPassword ? "text" : "password"}
-                  placeholder="At least 8 characters"
-                  minLength={8}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-transparent border-none outline-none text-sm text-foreground placeholder-neutral-400 py-3.5"
-                />
-                <button
-                  type="button"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="text-stone-600 hover:text-primary px-3 transition-colors"
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
+              {/* Email Address */}
+              <div className="space-y-1.5">
+                <label htmlFor="email" className="text-sm normal-case tracking-normal text-stone-600 font-semibold block">
+                  Email Address
+                </label>
+                <div className="flex items-center bg-background border border-border focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all duration-300">
+                  <Mail className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
+                  <input
+                    aria-label="Email Address"
+                    id="email"
+                    autoComplete="email"
+                    type="email"
+                    placeholder="Your email address"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full bg-transparent border-none outline-none text-sm text-foreground placeholder-neutral-400 py-3.5 pr-4"
+                  />
+                </div>
+                <p className="text-xs text-stone-600">Use an email you can open to confirm your account.</p>
               </div>
 
-              {/* Password Strength Indicator */}
-              {password && (
-                <div className="space-y-1 pt-1">
-                  <div className="flex gap-1.5">
-                    {[1, 2, 3, 4, 5].map((level) => (
-                      <div
-                        key={level}
-                        className={`h-1.5 flex-1 transition-all duration-300 ${
-                          level <= strengthScore
-                            ? strengthScore <= 2
-                              ? "bg-red-500"
-                              : strengthScore <= 4
-                                ? "bg-yellow-500"
-                                : "bg-green-500"
-                            : "bg-neutral-100 "
-                        }`}
-                      />
-                    ))}
+              {/* Conditional Fields: Student vs Business Owner / Client */}
+              {role === "student" ? (
+                <>
+                  {/* University Dropdown */}
+                  <div className="space-y-1.5">
+                    <label htmlFor="school" className="text-sm normal-case tracking-normal text-stone-600 font-semibold block">
+                      University / Institution
+                    </label>
+                    <div className="flex items-center bg-background border border-border focus-within:border-primary transition-all duration-300">
+                      <GraduationCap className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
+                      <select
+                        aria-label="University / Institution"
+                        id="school"
+                        required
+                        value={school}
+                        onChange={(e) => setSchool(e.target.value)}
+                        className="w-full bg-transparent border-none outline-none text-sm text-foreground py-3.5 pr-4 select-none"
+                      >
+                        <option value="" disabled>Select your campus</option>
+                        {NIGERIAN_UNIVERSITIES.map((univ) => (
+                          <option key={univ} value={univ} className="text-black bg-white">
+                            {univ}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
-                  <span className="text-sm text-stone-600 block text-right font-normal normal-case tracking-normal">
-                    {strengthScore <= 2 ? "Weak" : strengthScore <= 4 ? "Medium" : "Strong"}
-                  </span>
-                </div>
-              )}
-            </div>
 
-            {/* Submit Action */}
-            <button
-              type="submit"
-              disabled={isLoading || resending}
-              className="w-full bg-primary text-primary-foreground font-semibold normal-case text-sm tracking-normal py-4 hover:bg-foreground hover:text-background transition-all duration-300 flex items-center justify-center gap-2 group disabled:opacity-50"
-            >
-              {isLoading ? (
-                <span role="status">Creating your account…</span>
+                  {/* Skill Category */}
+                  <div className="space-y-1.5">
+                    <label htmlFor="skill" className="text-sm normal-case tracking-normal text-stone-600 font-semibold block">
+                      What do you do?
+                    </label>
+                    <div className="flex items-center bg-background border border-border focus-within:border-primary transition-all duration-300">
+                      <Wrench className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
+                      <select
+                        aria-label="What do you do?"
+                        id="skill"
+                        required
+                        value={skill}
+                        onChange={(e) => setSkill(e.target.value)}
+                        className="w-full bg-transparent border-none outline-none text-sm text-foreground py-3.5 pr-4"
+                      >
+                        <option value="" disabled>Select main category</option>
+                        {SKILL_CATEGORIES.map((cat) => (
+                          <option key={cat} value={cat} className="text-black bg-white">
+                            {cat}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                </>
               ) : (
                 <>
-                  Create my account
-                  <ChevronRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                  {/* Business Owner: Company / Business Name */}
+                  <div className="space-y-1.5">
+                    <label htmlFor="company" className="text-sm normal-case tracking-normal text-stone-600 font-semibold block">
+                      Business or organisation name
+                    </label>
+                    <div className="flex items-center bg-background border border-border focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all duration-300">
+                      <Building2 className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
+                      <input
+                        aria-label="Business or organisation name"
+                        id="company"
+                        type="text"
+                        placeholder="e.g. Acme Studio Ltd or Self-employed"
+                        required
+                        value={companyName}
+                        onChange={(e) => setCompanyName(e.target.value)}
+                        className="w-full bg-transparent border-none outline-none text-sm text-foreground placeholder-neutral-400 py-3.5 pr-4"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Business Industry */}
+                  <div className="space-y-1.5">
+                    <label htmlFor="business-category" className="text-sm normal-case tracking-normal text-stone-600 font-semibold block">
+                      Industry / business type
+                    </label>
+                    <div className="flex items-center bg-background border border-border focus-within:border-primary transition-all duration-300">
+                      <Briefcase className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
+                      <select
+                        aria-label="Industry or business type"
+                        id="business-category"
+                        value={businessCategory}
+                        onChange={(e) => setBusinessCategory(e.target.value)}
+                        className="w-full bg-transparent border-none outline-none text-sm text-foreground py-3.5 pr-4"
+                      >
+                        <option value="">Select your industry (optional)</option>
+                        {BUSINESS_CATEGORIES.map((cat) => (
+                          <option key={cat} value={cat} className="text-black bg-white">
+                            {cat}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
                 </>
               )}
-            </button>
 
-          </form>
+              {/* Password Fields */}
+              <div className="space-y-1.5">
+                <label htmlFor="password" className="text-sm normal-case tracking-normal text-stone-600 font-semibold block">
+                  Password
+                </label>
+                <div className="flex items-center bg-background border border-border focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all duration-300">
+                  <Lock className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
+                  <input
+                    aria-label="Password"
+                    id="password"
+                    autoComplete="new-password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="At least 8 characters"
+                    minLength={8}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full bg-transparent border-none outline-none text-sm text-foreground placeholder-neutral-400 py-3.5"
+                  />
+                  <button
+                    type="button"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="text-stone-600 hover:text-primary px-3 transition-colors"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
 
-          {/* Social Logins */}
-          <div className="space-y-4 border-t border-border pt-6 mt-6">
-            <span className="text-center block text-sm normal-case tracking-normal text-stone-600">
-              Or use your Google account
-            </span>
-            <div className="grid grid-cols-1 gap-4">
+                {/* Password Strength Indicator */}
+                {password && (
+                  <div className="space-y-1 pt-1">
+                    <div className="flex gap-1.5">
+                      {[1, 2, 3, 4, 5].map((level) => (
+                        <div
+                          key={level}
+                          className={`h-1.5 flex-1 transition-all duration-300 ${
+                            level <= strengthScore
+                              ? strengthScore <= 2
+                                ? "bg-red-500"
+                                : strengthScore <= 4
+                                  ? "bg-yellow-500"
+                                  : "bg-green-500"
+                              : "bg-neutral-100 "
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <span className="text-sm text-stone-600 block text-right font-normal normal-case tracking-normal">
+                      {strengthScore <= 2 ? "Weak" : strengthScore <= 4 ? "Medium" : "Strong"}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Submit Action */}
               <button
-                type="button"
-                onClick={handleGoogleSignUp}
+                type="submit"
                 disabled={isLoading || resending}
-                className="auth-google disabled:opacity-50"
+                className="w-full bg-primary text-primary-foreground font-semibold normal-case text-sm tracking-normal py-4 hover:bg-foreground hover:text-background transition-all duration-300 flex items-center justify-center gap-2 group disabled:opacity-50"
               >
-                Continue with Google
+                {isLoading ? (
+                  <span role="status">Creating your account…</span>
+                ) : (
+                  <>
+                    Create my account
+                    <ChevronRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                  </>
+                )}
               </button>
+            </form>
 
+            {/* Social Logins */}
+            <div className="space-y-4 border-t border-border pt-6 mt-6">
+              <span className="text-center block text-sm normal-case tracking-normal text-stone-600">
+                Or use your Google account
+              </span>
+              <div className="grid grid-cols-1 gap-4">
+                <button
+                  type="button"
+                  onClick={handleGoogleSignUp}
+                  disabled={isLoading || resending}
+                  className="auth-google disabled:opacity-50"
+                >
+                  Continue with Google
+                </button>
+              </div>
             </div>
-          </div>
           </>
         ) : (
-          /* STEP 2: VERIFICATION OTP CODE */
+          /* STEP 2: VERIFICATION OTP CODE OR EMAIL LINK */
           <form aria-busy={isLoading} onSubmit={handleVerifyOTP} className="space-y-6 animate-fade-in">
-
             {errorMsg && (
               <div role="alert" className="bg-red-500/10 border border-red-500/20 p-4 text-sm text-red-600 font-semibold flex items-center gap-2">
                 <ShieldAlert className="h-4 w-4 shrink-0" />
@@ -448,8 +511,8 @@ export default function SignupPage() {
             {notice && <p role="status" className="text-sm text-primary">{notice}</p>}
             <div className="space-y-2 border border-primary/20 bg-primary/5 p-4 text-sm font-normal text-neutral-600">
               <p>
-                We have sent a verification code to your email <strong>{email}</strong>.
-                Open your email, copy the six-digit code, and enter it below.
+                We sent a confirmation message to <strong>{email}</strong>.
+                Enter the 6-digit code from your email below, or click the confirmation link inside the email.
               </p>
             </div>
 
@@ -458,7 +521,8 @@ export default function SignupPage() {
                 Verification Code
               </label>
               <div className="flex items-center bg-background border border-border focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all duration-300">
-                <input aria-label="Verification Code"
+                <input
+                  aria-label="Verification Code"
                   id="otp"
                   autoComplete="one-time-code"
                   inputMode="numeric"
@@ -509,7 +573,6 @@ export default function SignupPage() {
             </button>
           </form>
         )}
-
       </div>
     </BrandShell>
   );
