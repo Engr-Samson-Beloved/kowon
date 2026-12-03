@@ -160,8 +160,8 @@ function MarketplaceContent() {
   const initialTab = (searchParams.get("tab") as any) || "showcase";
   
   const [activeTab, setActiveTab] = useState<"showcase" | "exchange" | "products">(initialTab);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [searchQuery, setSearchQuery] = useState(searchParams.get("q") || "");
+  const [selectedCategory, setSelectedCategory] = useState(searchParams.get("category") || "All");
   const [selectedSchool, setSelectedSchool] = useState("All");
   const [maxPrice, setMaxPrice] = useState(150000);
   const [showFilters, setShowFilters] = useState(false);

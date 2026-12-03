@@ -58,7 +58,7 @@ export default function Navbar() {
               }`}
             >
               <Store className="h-3.5 w-3.5" />
-              Marketplace Gigs
+              Find services
             </Link>
             <Link 
               href="/marketplace?tab=products" 
@@ -69,7 +69,7 @@ export default function Navbar() {
               }`}
             >
               <ShoppingBag className="h-3.5 w-3.5" />
-              Campus Shop
+              Shop products
             </Link>
             <Link 
               href="/marketplace?tab=exchange" 
@@ -80,14 +80,14 @@ export default function Navbar() {
               }`}
             >
               <LayoutDashboard className="h-3.5 w-3.5" />
-              The Exchange
+              Find work
             </Link>
           </nav>
         </div>
 
         {/* Right Action Panel */}
         <div className="flex items-center gap-6">
-          <ThemeToggle />
+          {pathname !== "/" && <ThemeToggle />}
 
           {loading ? (
             <span className="text-[10px] uppercase font-semibold text-neutral-500 tracking-wider">Loading...</span>
@@ -159,7 +159,7 @@ export default function Navbar() {
                 href="/auth/signup" 
                 className="bg-primary text-primary-foreground font-semibold uppercase text-[10px] tracking-wider px-5 py-2.5 hover:bg-foreground hover:text-background transition-all duration-300"
               >
-                Join as Talent
+                Get started
               </Link>
             </div>
           )}
