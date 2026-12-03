@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { supabase } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
+import brandStyles from "@/components/brand.module.css";
 import type { Profile, Gig, Product, Review, Project } from "@/lib/types";
 import {
   Star,
@@ -125,7 +126,7 @@ export default function PublicProfilePage(props: { params: Promise<{ id: string 
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background text-foreground">
+      <div className={`${brandStyles.market} min-h-screen bg-background text-foreground`}>
         <Navbar />
         <div className="flex items-center justify-center h-[60vh]">
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
@@ -136,7 +137,7 @@ export default function PublicProfilePage(props: { params: Promise<{ id: string 
 
   if (notFound || !profile) {
     return (
-      <div className="min-h-screen bg-background text-foreground">
+      <div className={`${brandStyles.market} min-h-screen bg-background text-foreground`}>
         <Navbar />
         <div className="flex flex-col items-center justify-center h-[60vh] gap-4">
           <AlertCircle className="h-10 w-10 text-stone-600" />
@@ -180,7 +181,7 @@ export default function PublicProfilePage(props: { params: Promise<{ id: string 
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className={`${brandStyles.market} min-h-screen bg-background text-foreground`}>
       <Navbar />
 
       <main className="app-container w-full px-4 sm:px-6 lg:px-8 py-12">

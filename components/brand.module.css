@@ -189,3 +189,10 @@
 @media (max-width: 480px) { .market :global(.listing-art) { height: 250px; } }
 @media (max-width: 360px) { .artIntro h2 { font-size: 28px; }.authArt { height: 220px; }.authComposition { height: 196px; }.authPortrait { height: 170px; }.marketHeroCopy h1 { font-size: 31px; }.marketArt { height: 190px; }.marketPhoto { height: 165px; }.marketCaption { font-size: 10px; } }
 @media (prefers-reduced-motion: reduce) { .auth *, .market * { animation: none!important; transition: none!important; scroll-behavior: auto!important; } }
+
+/* The same materials continue into the listing and maker detail pages. */
+.market :global(main.app-container > .next-step) { background: #ebe4cc; border: 0; border-left: 3px solid #af6436; border-radius: 0; color: #69654e; }
+.market :global(main.app-container h1) { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: clamp(32px,4vw,48px); letter-spacing: -.045em; line-height: 1.13; }
+.market :global(main.app-container .bg-card) { border-radius: 0; background: #fcf8ed; border-color: #d4cfba; box-shadow: none; }
+.market :global(main.app-container .detail-image) { border-radius: 0; background: #eae5d2; }
+.market :global(main.app-container a[class*="bg-primary"]), .market :global(main.app-container button[class*="bg-primary"]) { border-radius: 0; }

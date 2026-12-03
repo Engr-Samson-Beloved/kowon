@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
+import brandStyles from "@/components/brand.module.css";
 import type { Gig, Review, Profile } from "@/lib/types";
 
 export default function GigDetailPage(props: { params: Promise<{ id: string }> }) {
@@ -102,7 +103,7 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background text-foreground flex flex-col">
+      <div className={`${brandStyles.market} min-h-screen bg-background text-foreground flex flex-col`}>
         <Navbar />
         <div className="flex-1 flex items-center justify-center">
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
@@ -113,7 +114,7 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
 
   if (!gig) {
     return (
-      <div className="min-h-screen bg-background text-foreground flex flex-col">
+      <div className={`${brandStyles.market} min-h-screen bg-background text-foreground flex flex-col`}>
         <Navbar />
         <div className="flex-1 flex flex-col items-center justify-center gap-4">
           <p className="text-stone-600 text-sm">This service is no longer available.</p>
@@ -126,7 +127,7 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
   const artisan = gig.artisan;
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
+    <div className={`${brandStyles.market} min-h-screen bg-background text-foreground flex flex-col font-sans`}>
       <Navbar />
 
       <main className="app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8">
