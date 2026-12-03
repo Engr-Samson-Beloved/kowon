@@ -75,7 +75,7 @@ export default function LoginPage() {
 
             {/* Header */}
             <div className="space-y-2">
-              
+
               <h1>Welcome <em>back.</em></h1>
               <p className="text-sm text-stone-600 font-normal">
                 New to the platform?{" "}

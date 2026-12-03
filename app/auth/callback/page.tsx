@@ -6,7 +6,7 @@ import React, { useEffect, useState, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/components/supabase-client";
 import { Sparkles, User, Briefcase, AlertCircle, ArrowRight } from "lucide-react";
-import Logo from "@/components/logo";
+import BrandShell from "@/components/brand-shell";
 
 function AuthCallbackContent() {
   const router = useRouter();
@@ -53,7 +53,7 @@ function AuthCallbackContent() {
     setSavingRole(true);
     setErrorMsg("");
 
-    const { data: { user }, error: updateError } = await supabase.auth.updateUser({
+    const { error: updateError } = await supabase.auth.updateUser({
       data: { role: selectedRole }
     });
 
@@ -77,8 +77,8 @@ function AuthCallbackContent() {
       <div className="flex flex-col items-center justify-center space-y-6 text-center">
         <div className="animate-spin rounded-full h-12 w-12 border-4 border-primary border-t-transparent" />
         <div className="space-y-1">
-          <h3 className="font-sans text-xl font-bold">Synchronizing SSO Identity</h3>
-          <p className="text-sm text-stone-600 font-normal">Exchanging security tokens with KÓ WON authorization servers...</p>
+          <h3 className="font-sans text-xl font-bold">Getting your account ready</h3>
+          <p className="text-sm text-stone-600 font-normal">Just a moment. We’re checking your sign-in.</p>
         </div>
       </div>
     );
@@ -86,60 +86,31 @@ function AuthCallbackContent() {
 
   if (roleMissing) {
     return (
-      <div className="max-w-md w-full mx-auto bg-card rounded-2xl border border-border p-8 space-y-8 animate-fade-in">
+      <div className="space-y-8">
         <div className="text-center space-y-2">
-          <div className="flex justify-center mb-2">
-            <Logo size={42} />
-          </div>
-          <h2 className="font-sans text-2xl font-bold">Set up your account</h2>
+          <h1>Find your <em>place.</em></h1>
           <p className="text-sm text-stone-600 font-normal">
             Choose what you want to do. We’ll take you to the right place.
           </p>
         </div>
 
         {errorMsg && (
-          <div className="bg-red-500/10 border border-red-500/20 p-4 text-sm text-red-600 font-semibold flex items-center gap-2">
+          <div role="alert" className="bg-red-500/10 border border-red-500/20 p-4 text-sm text-red-600 font-semibold flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         <form onSubmit={handleSaveRole} className="space-y-6">
-          <div className="grid grid-cols-2 gap-4">
-            {/* Student Card */}
-            <button
-              type="button"
-              onClick={() => setSelectedRole("student")}
-              className={`p-6 border text-left flex flex-col justify-between transition-all duration-300 ${
-                selectedRole === "student"
-                  ? "border-primary bg-primary/5 ring-2 ring-primary/20"
-                  : "border-border bg-background hover:border-neutral-400"
-              }`}
-            >
-              <User className={`h-6 w-6 ${selectedRole === "student" ? "text-primary" : "text-stone-600"}`} />
-              <div className="mt-8">
-                <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">Artisan</span>
-                <span className="text-sm font-semibold text-foreground">I offer services</span>
-              </div>
+          <fieldset className="auth-role-options">
+            <legend>What would you like to do?</legend>
+            <button type="button" aria-pressed={selectedRole === "student"} onClick={() => setSelectedRole("student")}>
+              <User size={22} aria-hidden="true"/><span>Offer my services<small>Share your skills with customers</small></span>
             </button>
-
-            {/* Client Card */}
-            <button
-              type="button"
-              onClick={() => setSelectedRole("client")}
-              className={`p-6 border text-left flex flex-col justify-between transition-all duration-300 ${
-                selectedRole === "client"
-                  ? "border-primary bg-primary/5 ring-2 ring-primary/20"
-                  : "border-border bg-background hover:border-neutral-400"
-              }`}
-            >
-              <Briefcase className={`h-6 w-6 ${selectedRole === "client" ? "text-primary" : "text-stone-600"}`} />
-              <div className="mt-8">
-                <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">Client</span>
-                <span className="text-sm font-semibold text-foreground">I want to hire</span>
-              </div>
+            <button type="button" aria-pressed={selectedRole === "client"} onClick={() => setSelectedRole("client")}>
+              <Briefcase size={22} aria-hidden="true"/><span>Find someone to help<small>For your business or an everyday job</small></span>
             </button>
-          </div>
+          </fieldset>
 
           <button
             type="submit"
@@ -165,14 +136,14 @@ function AuthCallbackContent() {
       {errorMsg ? (
         <div className="space-y-2">
           <AlertCircle className="h-10 w-10 text-red-500 mx-auto" />
-          <h3 className="font-sans text-lg font-bold text-red-500">Authentication Alert</h3>
+          <h3 className="font-sans text-lg font-bold text-red-500">Please sign in again</h3>
           <p className="text-sm text-stone-600">{errorMsg}</p>
         </div>
       ) : (
         <div className="space-y-2">
           <Sparkles className="h-10 w-10 text-primary mx-auto animate-pulse" />
-          <h3 className="font-sans text-lg font-bold">Authentication Success</h3>
-          <p className="text-sm text-stone-600">Routing to your workspace workspace...</p>
+          <h3 className="font-sans text-lg font-bold">You’re signed in</h3>
+          <p className="text-sm text-stone-600">Taking you to your account…</p>
         </div>
       )}
     </div>
@@ -181,15 +152,15 @@ function AuthCallbackContent() {
 
 export default function AuthCallbackPage() {
   return (
-    <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-6">
+    <BrandShell mode="signup">
       <Suspense fallback={
         <div className="flex flex-col items-center justify-center space-y-4">
           <div className="animate-spin rounded-full h-10 w-10 border-4 border-neutral-300 border-t-transparent" />
-          <p className="text-sm normal-case tracking-normal text-stone-600">Loading Callback Workspace...</p>
+          <p className="text-sm normal-case tracking-normal text-stone-600">Getting your account ready…</p>
         </div>
       }>
         <AuthCallbackContent />
       </Suspense>
-    </div>
+    </BrandShell>
   );
 }

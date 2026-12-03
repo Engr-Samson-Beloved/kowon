@@ -66,7 +66,7 @@ export default function SignupPage() {
   const [notice, setNotice] = useState("");
 
   // Email guidance
-  const showEmailWarning = role === "student" && email && !email.endsWith(".edu.ng") && !email.endsWith(".edu");
+
 
   // Live password strength calculation
   const getPasswordStrength = () => {
@@ -184,7 +184,7 @@ export default function SignupPage() {
 
             {/* Header */}
             <div className="space-y-2">
-              
+
               <h1>{step === 2 ? <>One last <em>step.</em></> : <>Create your <em>account.</em></>}</h1>
               <p className="text-sm text-stone-600 font-normal">
                 Already registered?{" "}
@@ -269,14 +269,7 @@ export default function SignupPage() {
                       className="w-full bg-transparent border-none outline-none text-sm text-foreground placeholder-neutral-400 py-3.5 pr-4"
                     />
                   </div>
-                  {showEmailWarning && (
-                    <div className="flex gap-2 p-3 bg-yellow-500/10 border border-yellow-500/20 text-yellow-600 text-sm items-start">
-                      <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
-                      <p className="font-normal leading-relaxed">
-                        You can use a personal or school email address. Use an address you can open to confirm your account.
-                      </p>
-                    </div>
-                  )}
+                  <p className="text-xs text-stone-600">Use an email you can open to confirm your account.</p>
                 </div>
 
                 {/* Conditional Fields: Student vs Client */}
