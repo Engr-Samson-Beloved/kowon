@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import ThemeToggle from "@/components/theme-toggle";
 import ScrollAnimate from "@/components/scroll-animate";
 import Navbar from "@/components/navbar";
 import { 
@@ -17,12 +16,8 @@ import {
   Code, 
   BookOpen, 
   Sparkles, 
-  CheckCircle,
   HelpCircle,
   Plus,
-  Compass,
-  Zap,
-  ArrowRight
 } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
 import type { Gig, Project } from "@/lib/types";
@@ -139,7 +134,7 @@ export default function Page() {
       
       {/* Top Alert Promo Banner (Upwork style) */}
       <div className="bg-primary/10 border-b border-primary/20 py-2.5 px-6 text-center text-[10px] sm:text-xs font-semibold tracking-wider text-primary uppercase flex items-center justify-center gap-2">
-        <span>🎓 Student-Powered & Commission-Free. Hire the top 1% of campus creators on KÓ WON.</span>
+        <span>Rooted in student talent. Growing toward an Africa-wide marketplace.</span>
         <a href="#marketplace" className="underline hover:text-white transition-colors ml-1 font-bold">Browse Live Gigs & Bids →</a>
       </div>
       
@@ -152,7 +147,7 @@ export default function Page() {
             "@type": "WebSite",
             "name": "KÓ WON",
             "url": "https://kowon.com.ng",
-            "description": "Connecting skilled Nigerian student freelancers and creators with clients seeking affordable, high-end crafts and services.",
+            "description": "Discover freelance talent, local services, and the next chapter of KÓ WON: a marketplace growing from Nigerian student roots toward Africa.",
             "potentialAction": {
               "@type": "SearchAction",
               "target": "https://kowon.com.ng/?search={search_term_string}",
@@ -181,7 +176,7 @@ export default function Page() {
             }`}>
               <div className="inline-flex items-center gap-2 border-l-2 border-primary pl-4 py-0.5">
                 <span className="text-xs uppercase tracking-widest text-neutral-500 dark:text-neutral-400 font-bold">
-                  Student Freelance & Craft Ecosystem
+                  African talent. Local connection. Bigger possibilities.
                 </span>
               </div>
             </div>
@@ -193,12 +188,12 @@ export default function Page() {
                 : "max-h-[300px] opacity-100 transform translate-y-0"
             }`}>
               <h1 className="font-serif text-5xl md:text-7xl font-extralight tracking-tight leading-none">
-                Premium Talents. <br />
-                <span className="italic text-primary font-normal">Affordable Luxury.</span>
+                Find talent. Build brands. <br />
+                <span className="italic text-primary font-normal">Get things done.</span>
               </h1>
               
               <p className="max-w-md text-neutral-400 text-sm leading-relaxed font-light mt-4">
-                KÓ WON is Nigeria’s first student-powered freelance ecosystem—connecting campus developers, tailors, photographers, and academic tutors directly with businesses for commission-free, premium project execution.
+                From digital projects to hands-on services, discover people who bring your ideas to life. Born in Nigeria’s student community, KÓ WON is growing into a marketplace for independent talent and businesses across Africa.
               </p>
             </div>
 
@@ -251,6 +246,7 @@ export default function Page() {
                 <Search className="h-5 w-5 text-neutral-400 ml-4 shrink-0" />
                 <input 
                   type="text" 
+                  aria-label="Search services and talent"
                   placeholder={placeholder} 
                   className="w-full bg-transparent border-none outline-none text-sm text-foreground placeholder-neutral-400 px-3 py-2.5 rounded-full"
                   value={searchQuery}
@@ -312,15 +308,15 @@ export default function Page() {
             {/* Trending Skills Ticker (Upwork style) */}
             <div className={`overflow-hidden border-t border-b border-border/40 py-3 mt-6 max-w-lg transition-all duration-500 ${isSearchActive ? "max-h-0 opacity-0 py-0 border-y-0" : "max-h-16 opacity-100"}`}>
               <div className="flex items-center gap-4 text-[9px] tracking-widest font-bold shrink-0 select-none overflow-x-auto scrollbar-none">
-                <span className="text-primary uppercase shrink-0 font-serif font-black">TRENDING SKILLS:</span>
+                <span className="text-primary uppercase shrink-0 font-serif font-black">EXPLORE SKILLS:</span>
                 <div className="flex gap-6 shrink-0 animate-pulse text-neutral-400">
-                  <span>NEXT.JS DEV <span className="text-emerald-500">+240%</span></span>
+                  <span>WEB DEVELOPMENT</span>
                   <span>•</span>
-                  <span>ANKARA DESIGN <span className="text-emerald-500">+180%</span></span>
+                  <span>FASHION & CRAFTS</span>
                   <span>•</span>
-                  <span>CALCULUS MATH <span className="text-emerald-500">+310%</span></span>
+                  <span>TUTORING</span>
                   <span>•</span>
-                  <span>VIDEOGRAPHY <span className="text-emerald-500">+195%</span></span>
+                  <span>VIDEOGRAPHY</span>
                 </div>
               </div>
             </div>
@@ -332,18 +328,18 @@ export default function Page() {
                 : "max-h-24 opacity-100 mt-6"
             }`}>
               <div>
-                <p className="text-2xl font-serif text-primary font-bold">12+</p>
-                <p className="text-xs text-neutral-700 dark:text-neutral-400 uppercase tracking-wider font-semibold">Campuses</p>
+                <p className="text-2xl font-serif text-primary font-bold">Online</p>
+                <p className="text-xs text-neutral-700 dark:text-neutral-400 uppercase tracking-wider font-semibold">Digital services</p>
               </div>
               <div className="border-l border-border h-10 my-auto"></div>
               <div>
-                <p className="text-2xl font-serif text-primary font-bold">4.9/5</p>
-                <p className="text-xs text-neutral-700 dark:text-neutral-400 uppercase tracking-wider font-semibold">Average Rating</p>
+                <p className="text-2xl font-serif text-primary font-bold">Local</p>
+                <p className="text-xs text-neutral-700 dark:text-neutral-400 uppercase tracking-wider font-semibold">Hands-on skills</p>
               </div>
               <div className="border-l border-border h-10 my-auto"></div>
               <div>
-                <p className="text-2xl font-serif text-primary font-bold">₦40M+</p>
-                <p className="text-xs text-neutral-700 dark:text-neutral-400 uppercase tracking-wider font-semibold">Student Earnings</p>
+                <p className="text-2xl font-serif text-primary font-bold">Africa</p>
+                <p className="text-xs text-neutral-700 dark:text-neutral-400 uppercase tracking-wider font-semibold">Our next chapter</p>
               </div>
             </div>
 
@@ -564,7 +560,7 @@ export default function Page() {
                 <div className="text-center py-20 border border-dashed border-border bg-neutral-50 dark:bg-neutral-900">
                   <HelpCircle className="h-12 w-12 text-neutral-400 mx-auto mb-4" />
                   <h3 className="text-lg font-serif">No Gigs Found</h3>
-                  <p className="text-sm text-neutral-400 max-w-xs mx-auto mt-2">We couldn't find any student catalog offerings fitting that category or query.</p>
+                  <p className="text-sm text-neutral-400 max-w-xs mx-auto mt-2">No service listings match that category or search yet.</p>
                 </div>
               )}
             </div>
@@ -640,12 +636,12 @@ export default function Page() {
               <div className="border border-border bg-card p-6 flex flex-col sm:flex-row items-center justify-between gap-4 mt-12">
                 <div>
                   <h4 className="font-serif text-lg font-bold">Have a custom task or craft project?</h4>
-                  <p className="text-xs text-muted-foreground">Post it and invite verified campus talents to pitch their best bids.</p>
+                  <p className="text-xs text-muted-foreground">Share your brief and invite independent talent to pitch their ideas.</p>
                 </div>
-                <button className="flex items-center gap-2 bg-foreground text-background font-semibold uppercase text-xs tracking-wider px-6 py-3 hover:bg-primary hover:text-primary-foreground transition-all duration-300">
+                <Link href="/auth/signup" className="flex items-center gap-2 bg-foreground text-background font-semibold uppercase text-xs tracking-wider px-6 py-3 hover:bg-primary hover:text-primary-foreground transition-all duration-300">
                   <Plus className="h-4 w-4" />
                   Post a Project
-                </button>
+                </Link>
               </div>
             </div>
           )}
@@ -653,117 +649,68 @@ export default function Page() {
         </div>
       </section>
 
-      {/* 3. VALUE PROPOSITION SECTION */}
-      <section id="value" className={`bg-secondary text-secondary-foreground py-16 px-6 lg:px-24 transition-all duration-500 ${isSearchActive ? "hidden opacity-0 pointer-events-none" : "opacity-100"}`}>
+      <section id="value" className={`bg-secondary text-secondary-foreground py-20 px-6 lg:px-24 ${isSearchActive ? "hidden" : ""}`}>
         <div className="max-w-7xl mx-auto">
-          <ScrollAnimate variant="fade">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 border-b border-secondary-foreground/20 pb-12 mb-12">
-              <div>
-                <span className="text-xs uppercase tracking-widest text-primary font-bold">Why KÓ WON Matters</span>
-                <h2 className="font-serif text-3xl md:text-5xl font-light mt-2">Redefining Affordable Excellence</h2>
+          <span className="text-xs uppercase tracking-widest text-primary font-bold">Same roots. A wider horizon.</span>
+          <h2 className="font-serif text-3xl md:text-5xl font-light mt-4 max-w-2xl">More ways to work. More room to grow.</h2>
+          <p className="text-sm leading-relaxed text-muted-foreground mt-6 max-w-2xl">Affordability and student entrepreneurship remain at our heart. Our next chapter opens that opportunity to independent professionals and businesses, online and in your neighbourhood.</p>
+          <div className="grid md:grid-cols-3 gap-6 mt-10">
+            {[
+              { title: "Find the right service", description: "Explore our live listings for digital expertise, creative work, and practical skills close to home.", label: "Browse services", href: "#marketplace", status: "Explore today" },
+              { title: "Make your skills count", description: "A place for students and independent talent to connect with clients and discover project opportunities.", label: "Offer your skills", href: "/auth/signup", status: "Join the community" },
+              { title: "Give your brand a home", description: "Planned business profiles will showcase your brand, portfolio, and services—not just the jobs you want to fill.", label: "Explore the business roadmap", href: "#roadmap", status: "Coming next" },
+            ].map((item) => (
+              <div key={item.title} className="border border-border bg-background p-8 flex flex-col items-start gap-5">
+                <span className="text-[10px] uppercase tracking-widest text-primary font-bold">{item.status}</span>
+                <h3 className="font-serif text-2xl">{item.title}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed flex-1">{item.description}</p>
+                <Link href={item.href} className="text-sm font-semibold text-primary inline-flex items-center gap-2">{item.label}<ArrowUpRight className="h-4 w-4" /></Link>
               </div>
-              <p className="max-w-md text-sm text-secondary-foreground/75 leading-relaxed">
-                We leverage verified university rosters to offer professional-grade work from highly ambitious students without the corporate agency price tag.
-              </p>
-            </div>
-          </ScrollAnimate>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <ScrollAnimate variant="slide-up" delay={0}>
-              <div className="space-y-4">
-                <div className="bg-primary/10 text-primary border border-primary/30 p-3 inline-block">
-                  <CheckCircle className="h-6 w-6" />
-                </div>
-                <h3 className="font-serif text-xl font-bold">Vetted Student Rosters</h3>
-                <p className="text-sm text-secondary-foreground/80 leading-relaxed">
-                  Every student freelancer must register with their official institutional credentials, ensuring trust and professional accountability.
-                </p>
-              </div>
-            </ScrollAnimate>
-            
-            <ScrollAnimate variant="slide-up" delay={150}>
-              <div className="space-y-4">
-                <div className="bg-primary/10 text-primary border border-primary/30 p-3 inline-block">
-                  <Zap className="h-6 w-6" />
-                </div>
-                <h3 className="font-serif text-xl font-bold">Guaranteed Affordability</h3>
-                <p className="text-sm text-secondary-foreground/80 leading-relaxed">
-                  True to our name (KÓ WON — *“It's Affordable”*), student services and crafts are structured without inflated administrative costs.
-                </p>
-              </div>
-            </ScrollAnimate>
-            
-            <ScrollAnimate variant="slide-up" delay={300}>
-              <div className="space-y-4">
-                <div className="bg-primary/10 text-primary border border-primary/30 p-3 inline-block">
-                  <Star className="h-6 w-6" />
-                </div>
-                <h3 className="font-serif text-xl font-bold">Direct Secure Escrow</h3>
-                <p className="text-sm text-secondary-foreground/80 leading-relaxed">
-                  Funds are held securely and only released when the client verifies and approves the final craft product or digital deliverable.
-                </p>
-              </div>
-            </ScrollAnimate>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* 5. PROCESS SECTION (How It Works) */}
-      <section id="how-it-works" className={`bg-neutral-950 text-white py-20 px-6 lg:px-24 transition-all duration-500 ${isSearchActive ? "hidden opacity-0 pointer-events-none" : "opacity-100"}`}>
+      <section id="roadmap" className={`py-20 px-6 lg:px-24 border-y border-border ${isSearchActive ? "hidden" : ""}`}>
         <div className="max-w-7xl mx-auto">
-          <ScrollAnimate variant="fade">
-            <div className="max-w-xl space-y-4 mb-16">
-              <span className="text-xs uppercase tracking-widest text-primary font-bold">Matchmaking Steps</span>
-              <h2 className="font-serif text-4xl lg:text-6xl font-light">Simple. Transparent. Secure.</h2>
-              <p className="text-neutral-400 text-sm leading-relaxed">
-                We bridge student side-hustles with client trust using structured checkpoints, keeping jobs secure and quality high.
-              </p>
-            </div>
-          </ScrollAnimate>
+          <span className="text-xs uppercase tracking-widest text-primary font-bold">The next chapter · Planned features</span>
+          <h2 className="font-serif text-3xl md:text-5xl font-light mt-4">Built around visibility. Designed for trust.</h2>
+          <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl mt-6">These capabilities are part of our direction, not a promise that they are available today. Rollout details and supported markets will be shared as they are ready.</p>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-10">
+            {[
+              ["Individual & business profiles", "A dedicated identity for your skills or your business, with space to showcase your brand and services."],
+              ["Verification that helps you stand out", "Business checks, potentially including CAC registration in Nigeria or relevant local documents, with higher search visibility for verified businesses."],
+              ["Payment protection", "Proposed escrow holds a client’s payment until agreed work is approved, with release terms and dispute handling to be defined before launch."],
+              ["Reviews, reporting & safety", "Planned reviews and reporting tools to help people make informed choices and flag concerns, supported by clear community standards."],
+              ["A little help from AI", "Planned tools to refine listing descriptions and improve product photos, so your work can make a stronger first impression."],
+              ["From Nigeria, toward Africa", "Growing beyond our Nigerian beginnings, with online work and local services in more African markets as support becomes available."],
+            ].map(([title, description]) => (
+              <div key={title} className="border border-border p-7 space-y-4 bg-card">
+                <Sparkles className="h-5 w-5 text-primary" />
+                <h3 className="font-serif text-xl">{title}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{description}</p>
+              </div>
+            ))}
+          </div>
+          <div id="plans" className="mt-10 border border-primary/30 bg-primary/5 p-8 grid md:grid-cols-2 gap-8 scroll-mt-24">
+            <div><span className="text-xs uppercase tracking-widest text-primary font-bold">Planned pricing approach</span><h3 className="font-serif text-2xl mt-3">Flexible ways to grow.</h3></div>
+            <p className="text-sm text-muted-foreground leading-relaxed">We are exploring subscriptions for additional tools and visibility, alongside transaction-based fees. Prices, inclusions, and payment terms are not yet announced and will be shown clearly before you commit.</p>
+          </div>
+        </div>
+      </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-            <ScrollAnimate variant="slide-up" delay={0}>
-              <div className="space-y-4 relative">
-                <div className="text-5xl font-serif text-primary/30 font-bold">01</div>
-                <h3 className="font-serif text-lg font-bold">Request / Browse</h3>
-                <p className="text-xs text-neutral-400 leading-relaxed">
-                  Clients post custom project details to the Bidding Board or buy fixed-rate student services directly from the Showcase.
-                </p>
-                <div className="hidden md:block absolute top-6 right-0 text-primary/30 font-bold">&rarr;</div>
-              </div>
-            </ScrollAnimate>
-            
-            <ScrollAnimate variant="slide-up" delay={100}>
-              <div className="space-y-4 relative">
-                <div className="text-5xl font-serif text-primary/30 font-bold">02</div>
-                <h3 className="font-serif text-lg font-bold">Secure Fund Lock</h3>
-                <p className="text-xs text-neutral-400 leading-relaxed">
-                  The client locks the project budget into the secure KÓ WON escrow vault before the student starts working on the task.
-                </p>
-                <div className="hidden md:block absolute top-6 right-0 text-primary/30 font-bold">&rarr;</div>
-              </div>
-            </ScrollAnimate>
-
-            <ScrollAnimate variant="slide-up" delay={200}>
-              <div className="space-y-4 relative">
-                <div className="text-5xl font-serif text-primary/30 font-bold">03</div>
-                <h3 className="font-serif text-lg font-bold">Track & Verify</h3>
-                <p className="text-xs text-neutral-400 leading-relaxed">
-                  The student submits intermediate work progress. For physical crafts, before/after lookbook proofs are uploaded for checks.
-                </p>
-                <div className="hidden md:block absolute top-6 right-0 text-primary/30 font-bold">&rarr;</div>
-              </div>
-            </ScrollAnimate>
-
-            <ScrollAnimate variant="slide-up" delay={300}>
-              <div className="space-y-4">
-                <div className="text-5xl font-serif text-primary/30 font-bold">04</div>
-                <h3 className="font-serif text-lg font-bold">Payout Release</h3>
-                <p className="text-xs text-neutral-400 leading-relaxed">
-                  Once the client reviews the deliverable and hits approve, funds are immediately credited to the student's local bank account.
-                </p>
-              </div>
-            </ScrollAnimate>
+      <section id="how-it-works" className={`bg-neutral-950 text-white py-20 px-6 lg:px-24 ${isSearchActive ? "hidden" : ""}`}>
+        <div className="max-w-7xl mx-auto">
+          <span className="text-xs uppercase tracking-widest text-primary font-bold">Start with a connection</span>
+          <h2 className="font-serif text-3xl md:text-5xl font-light mt-4">Good work starts with a conversation.</h2>
+          <div className="grid md:grid-cols-3 gap-10 mt-12">
+            {[
+              ["01", "Discover", "Browse service listings or explore open project briefs in the marketplace."],
+              ["02", "Connect", "Review a provider’s profile or a project’s requirements and discuss the scope, location, and timing."],
+              ["03", "Agree on the details", "Set clear expectations before starting. Our planned trust and payment tools will add more support as they launch."],
+            ].map(([step, title, description]) => (
+              <div key={step} className="space-y-4"><span className="font-serif text-5xl text-primary/50">{step}</span><h3 className="font-serif text-2xl">{title}</h3><p className="text-sm text-neutral-400 leading-relaxed">{description}</p></div>
+            ))}
           </div>
         </div>
       </section>
@@ -773,10 +720,10 @@ export default function Page() {
         <ScrollAnimate variant="fade-scale">
           <div className="max-w-4xl mx-auto space-y-8">
             <h2 className="font-serif text-4xl md:text-6xl font-light">
-              Ready to unleash elite student value?
+              Your next opportunity starts here.
             </h2>
             <p className="max-w-xl mx-auto text-sm opacity-90 leading-relaxed">
-              Whether you are a Nigerian student looking to earn legitimate income on campus or a client seeking affordable, premium crafts and services.
+              Find a service, turn your skills into opportunity, or be part of our next chapter for African businesses. Students, you will always belong here.
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4">
               <Link 
@@ -806,10 +753,10 @@ export default function Page() {
               <h3 className="font-serif text-2xl text-white font-bold tracking-widest">KÓ WON</h3>
             </div>
             <p className="text-xs text-neutral-400 leading-relaxed">
-              Nigeria's premier student-powered service marketplace. Enabling entrepreneurship, craft visibility, and affordable local execution.
+              Born on campus. Built for bigger possibilities. Connecting skills, services, and ambition as we grow from Nigeria toward Africa.
             </p>
             <div className="text-[10px] text-primary bg-primary/10 border border-primary/20 inline-block px-2 py-0.5 font-bold uppercase tracking-wider">
-              Yoruba: It's Affordable
+              Yoruba: It’s Affordable
             </div>
           </div>
 
@@ -818,17 +765,17 @@ export default function Page() {
             <ul className="space-y-2 text-xs">
               <li><a href="#marketplace" className="hover:text-primary transition-colors">The Showcase (Catalog)</a></li>
               <li><a href="#marketplace" className="hover:text-primary transition-colors">The Exchange (Bids)</a></li>
-              <li><a href="#marketplace" className="hover:text-primary transition-colors">Student Lookbooks</a></li>
-              <li><a href="#marketplace" className="hover:text-primary transition-colors">Browse Campuses</a></li>
+              <li><a href="#marketplace" className="hover:text-primary transition-colors">Creative portfolios</a></li>
+              <li><a href="#marketplace" className="hover:text-primary transition-colors">Explore services</a></li>
             </ul>
           </div>
 
           <div className="space-y-4">
             <h4 className="text-white text-xs font-bold uppercase tracking-wider">Information</h4>
             <ul className="space-y-2 text-xs">
-              <li><a href="#how-it-works" className="hover:text-primary transition-colors">Safety & Escrow</a></li>
-              <li><a href="#value" className="hover:text-primary transition-colors">Trust Guidelines</a></li>
-              <li><a href="#how-it-works" className="hover:text-primary transition-colors">Fee Structures</a></li>
+              <li><a href="#how-it-works" className="hover:text-primary transition-colors">How it works</a></li>
+              <li><a href="#value" className="hover:text-primary transition-colors">Trust roadmap</a></li>
+              <li><a href="#plans" className="hover:text-primary transition-colors">Planned pricing</a></li>
               <li><a href="#" className="hover:text-primary transition-colors">Support Channels</a></li>
             </ul>
           </div>
@@ -836,7 +783,7 @@ export default function Page() {
           <div className="space-y-4">
             <h4 className="text-white text-xs font-bold uppercase tracking-wider">Mission Statement</h4>
             <p className="text-xs text-neutral-400 leading-relaxed italic">
-              "To bridge the gap between talented Nigerian students and customers by providing a trusted, secure, and user-friendly platform that promotes employment, entrepreneurship, and affordability."
+              “To make talent and opportunity more accessible, helping students, independent professionals, and businesses grow through affordable services and meaningful connections.”
             </p>
           </div>
 
