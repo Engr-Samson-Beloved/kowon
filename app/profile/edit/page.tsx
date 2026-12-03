@@ -3,7 +3,7 @@
 import React, { Suspense, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { supabase } from "@/components/supabase-client";
+import { supabase, syncAuthCookie } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
 import { ensureUserProfile, getDashboardPath } from "@/lib/auth-helpers";
 import { BUSINESS_CATEGORIES, NIGERIAN_UNIVERSITIES, SKILL_CATEGORIES } from "@/lib/types";
@@ -99,7 +99,8 @@ function ProfileEditContent() {
       } = await supabase.auth.getUser();
 
       if (!user) {
-        router.push("/auth/login?redirect=/profile/edit");
+        syncAuthCookie(false);
+        router.replace("/auth/login?redirect=/profile/edit");
         return;
       }
 

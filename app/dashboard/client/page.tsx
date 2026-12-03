@@ -19,7 +19,7 @@ import {
   Edit3,
   ExternalLink
 } from "lucide-react";
-import { supabase } from "@/components/supabase-client";
+import { supabase, syncAuthCookie } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
 import { ensureUserProfile } from "@/lib/auth-helpers";
 import type { Profile, Order, Project, Proposal } from "@/lib/types";
@@ -89,7 +89,8 @@ export default function ClientDashboard() {
       setPageLoading(true);
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        router.push("/auth/login?redirect=/dashboard/client");
+        syncAuthCookie(false);
+        router.replace("/auth/login?redirect=/dashboard/client");
         return;
       }
 

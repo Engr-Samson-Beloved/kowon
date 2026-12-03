@@ -4,9 +4,14 @@ import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import BrandShell from "@/components/brand-shell";
-import { isDemoAuthMode, supabase } from "@/components/supabase-client";
-import { ensureUserProfile, getDashboardPath, getSafeRedirect } from "@/lib/auth-helpers";
-import { syncAuthCookie } from "@/lib/local-demo-client";
+import { supabase, syncAuthCookie } from "@/components/supabase-client";
+import {
+  ensureUserProfile,
+  getDashboardPath,
+  getSafeRedirect,
+  GOOGLE_OAUTH_REDIRECT_URL,
+  savePostAuthRedirect,
+} from "@/lib/auth-helpers";
 import {
   Mail,
   Lock,
@@ -26,6 +31,7 @@ function LoginFormContent() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [loginSuccess, setLoginSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -74,28 +80,27 @@ function LoginFormContent() {
   };
 
   const handleGoogleSignIn = async () => {
-    setIsLoading(true);
+    setGoogleLoading(true);
     setErrorMsg("");
     try {
-      const callbackUrl = new URL("/auth/callback", window.location.origin);
-      if (redirectTarget) {
-        callbackUrl.searchParams.set("redirect", redirectTarget);
-      }
+      savePostAuthRedirect(redirectTarget);
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: callbackUrl.toString(),
+          redirectTo: GOOGLE_OAUTH_REDIRECT_URL,
         },
       });
       if (error) {
         setErrorMsg(error.message);
-        setIsLoading(false);
+        setGoogleLoading(false);
       }
     } catch (err: any) {
       setErrorMsg(err?.message || "Unable to start Google sign-in.");
-      setIsLoading(false);
+      setGoogleLoading(false);
     }
   };
+
+  const busy = isLoading || googleLoading;
 
   return (
     <div className="space-y-8">
@@ -110,12 +115,6 @@ function LoginFormContent() {
         </p>
       </div>
 
-      {isDemoAuthMode && (
-        <div className="border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-stone-700">
-          Local preview mode is active (accounts are stored in this browser). Add real Supabase keys in <code>.env.local</code> for cloud auth.
-        </div>
-      )}
-
       {/* Form */}
       {loginSuccess ? (
         <div className="auth-confirmation" role="status">
@@ -127,7 +126,7 @@ function LoginFormContent() {
           </div>
         </div>
       ) : (
-        <form aria-busy={isLoading} onSubmit={handleSubmit} className="space-y-6">
+        <form aria-busy={busy} onSubmit={handleSubmit} className="space-y-6">
           {errorMsg && (
             <div role="alert" className="bg-red-500/10 border border-red-500/20 p-4 text-sm text-red-600 font-semibold flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0" />
@@ -190,7 +189,7 @@ function LoginFormContent() {
           {/* Submit Button */}
           <button
             type="submit"
-            disabled={isLoading}
+            disabled={busy}
             className="w-full bg-primary text-primary-foreground font-semibold normal-case text-sm tracking-normal py-4 hover:bg-foreground hover:text-background transition-all duration-300 flex items-center justify-center gap-2 group disabled:opacity-50"
           >
             {isLoading ? (
@@ -214,10 +213,10 @@ function LoginFormContent() {
           <button
             type="button"
             onClick={handleGoogleSignIn}
-            disabled={isLoading}
+            disabled={busy}
             className="auth-google disabled:opacity-50"
           >
-            Continue with Google
+            {googleLoading ? "Redirecting to Google…" : "Continue with Google"}
           </button>
         </div>
       </div>

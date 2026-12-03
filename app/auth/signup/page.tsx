@@ -4,9 +4,8 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BrandShell from "@/components/brand-shell";
-import { isDemoAuthMode, supabase } from "@/components/supabase-client";
-import { ensureUserProfile } from "@/lib/auth-helpers";
-import { syncAuthCookie } from "@/lib/local-demo-client";
+import { supabase, syncAuthCookie } from "@/components/supabase-client";
+import { ensureUserProfile, GOOGLE_OAUTH_REDIRECT_URL } from "@/lib/auth-helpers";
 import { BUSINESS_CATEGORIES, NIGERIAN_UNIVERSITIES, SKILL_CATEGORIES } from "@/lib/types";
 import {
   User,
@@ -40,6 +39,7 @@ export default function SignupPage() {
   const [step, setStep] = useState<1 | 2>(1);
   const [verificationCode, setVerificationCode] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [registrationSuccess, setRegistrationSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [notice, setNotice] = useState("");
@@ -177,22 +177,22 @@ export default function SignupPage() {
   };
 
   const handleGoogleSignUp = async () => {
-    setIsLoading(true);
+    setGoogleLoading(true);
     setErrorMsg("");
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: GOOGLE_OAUTH_REDIRECT_URL,
         },
       });
       if (error) {
         setErrorMsg(error.message);
-        setIsLoading(false);
+        setGoogleLoading(false);
       }
     } catch (err: any) {
       setErrorMsg(err?.message || "Unable to start Google sign-up.");
-      setIsLoading(false);
+      setGoogleLoading(false);
     }
   };
 
@@ -211,12 +211,6 @@ export default function SignupPage() {
             </Link>
           </p>
         </div>
-
-        {isDemoAuthMode && (
-          <div className="border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-stone-700">
-            Local preview mode is active (accounts are stored in this browser). Add real Supabase keys in <code>.env.local</code> for cloud auth.
-          </div>
-        )}
 
         {registrationSuccess ? (
           <div className="auth-confirmation space-y-4" role="status">
@@ -468,7 +462,7 @@ export default function SignupPage() {
               {/* Submit Action */}
               <button
                 type="submit"
-                disabled={isLoading || resending}
+                disabled={isLoading || googleLoading || resending}
                 className="w-full bg-primary text-primary-foreground font-semibold normal-case text-sm tracking-normal py-4 hover:bg-foreground hover:text-background transition-all duration-300 flex items-center justify-center gap-2 group disabled:opacity-50"
               >
                 {isLoading ? (
@@ -491,10 +485,10 @@ export default function SignupPage() {
                 <button
                   type="button"
                   onClick={handleGoogleSignUp}
-                  disabled={isLoading || resending}
+                  disabled={isLoading || googleLoading || resending}
                   className="auth-google disabled:opacity-50"
                 >
-                  Continue with Google
+                  {googleLoading ? "Redirecting to Google…" : "Continue with Google"}
                 </button>
               </div>
             </div>

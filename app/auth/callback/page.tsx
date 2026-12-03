@@ -2,10 +2,16 @@
 
 export const dynamic = "force-dynamic";
 
-import React, { useEffect, useState, Suspense } from "react";
+import React, { useEffect, useRef, useState, Suspense } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { supabase } from "@/components/supabase-client";
-import { ensureUserProfile, getDashboardPath, getSafeRedirect } from "@/lib/auth-helpers";
+import { supabase, syncAuthCookie } from "@/components/supabase-client";
+import {
+  consumePostAuthRedirect,
+  ensureUserProfile,
+  getDashboardPath,
+  getSafeRedirect,
+} from "@/lib/auth-helpers";
 import { BUSINESS_CATEGORIES } from "@/lib/types";
 import { Sparkles, User, Briefcase, Building2, AlertCircle, ArrowRight } from "lucide-react";
 import BrandShell from "@/components/brand-shell";
@@ -13,7 +19,8 @@ import BrandShell from "@/components/brand-shell";
 function AuthCallbackContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTarget = getSafeRedirect(searchParams.get("redirect"));
+  const hasHandledRef = useRef(false);
+  const [resolvedRedirect, setResolvedRedirect] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [roleMissing, setRoleMissing] = useState(false);
@@ -24,58 +31,120 @@ function AuthCallbackContent() {
   const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
-    const checkSession = async () => {
+    if (hasHandledRef.current) return;
+    hasHandledRef.current = true;
+
+    const completeAuth = async () => {
       try {
+        // 1. Check for OAuth provider errors in query or hash
+        const queryError = searchParams.get("error_description") || searchParams.get("error");
+        let hashError: string | null = null;
+        if (typeof window !== "undefined" && window.location.hash) {
+          const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+          hashError = hashParams.get("error_description") || hashParams.get("error");
+        }
+
+        const oauthError = queryError || hashError;
+        if (oauthError) {
+          syncAuthCookie(false);
+          setLoading(false);
+          setErrorMsg(decodeURIComponent(oauthError.replace(/\+/g, " ")));
+          return;
+        }
+
+        const redirectFromQuery = getSafeRedirect(searchParams.get("redirect"));
+        const redirectFromStorage = consumePostAuthRedirect();
+        const finalRedirect = redirectFromQuery || redirectFromStorage;
+        setResolvedRedirect(finalRedirect);
+
+        // 2. Retrieve session (awaits Supabase auto-initialization) or exchange PKCE authorization code
         const code = searchParams.get("code");
-        let { data: { session }, error } = await supabase.auth.getSession();
+        let {
+          data: { session },
+          error,
+        } = await supabase.auth.getSession();
 
         if (!session && code) {
           const exchanged = await supabase.auth.exchangeCodeForSession(code);
           session = exchanged.data.session;
           error = exchanged.error;
+
+          // If detectSessionInUrl exchanged the same one-time code concurrently, verify active session
+          if (!session) {
+            const fallback = await supabase.auth.getSession();
+            if (fallback.data.session) {
+              session = fallback.data.session;
+              error = null;
+            }
+          }
         }
 
         if (error || !session) {
+          syncAuthCookie(false);
           setLoading(false);
-          setErrorMsg("Failed to retrieve authentication session. Please try signing in again.");
-          setTimeout(() => router.push("/auth/login"), 1800);
+          setErrorMsg(
+            error?.message || "We could not complete your sign-in session. Please try signing in again."
+          );
           return;
+        }
+
+        // 3. Persist middleware cookie and clean sensitive OAuth query/hash params from URL
+        syncAuthCookie(true);
+        if (typeof window !== "undefined" && (code || window.location.hash)) {
+          window.history.replaceState({}, "", "/auth/callback");
         }
 
         const user = session.user;
         const { data: existingProfile } = await supabase
           .from("profiles")
-          .select("role, company_name")
+          .select("role, company_name, school, skill_category, bio")
           .eq("id", user.id)
           .maybeSingle();
 
         const metaRole = user.user_metadata?.role;
+        const hasConfiguredProfile = Boolean(
+          existingProfile &&
+            (existingProfile.company_name ||
+              existingProfile.school ||
+              existingProfile.skill_category ||
+              existingProfile.bio)
+        );
+
         const resolvedRole =
           metaRole === "student" || metaRole === "artisan" || metaRole === "client"
             ? metaRole
-            : existingProfile?.role;
+            : hasConfiguredProfile
+              ? existingProfile?.role
+              : null;
 
         if (resolvedRole === "student" || resolvedRole === "artisan") {
-          await ensureUserProfile(user, { role: "student" });
-          router.push(redirectTarget || "/dashboard/artisan");
+          await Promise.race([
+            ensureUserProfile(user, { role: "student" }).catch(() => null),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
+          ]);
+          router.replace(finalRedirect || "/dashboard/artisan");
           router.refresh();
         } else if (resolvedRole === "client") {
-          await ensureUserProfile(user, { role: "client" });
-          router.push(redirectTarget || "/dashboard/client");
+          await Promise.race([
+            ensureUserProfile(user, { role: "client" }).catch(() => null),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
+          ]);
+          router.replace(finalRedirect || "/dashboard/client");
           router.refresh();
         } else {
-          // Role is missing in metadata (first-time Google registration)
+          // First-time Google sign-in: let the user choose Talent vs Business Owner
           setRoleMissing(true);
           setLoading(false);
         }
       } catch (err: any) {
+        syncAuthCookie(false);
         setLoading(false);
         setErrorMsg(err?.message || "Something went wrong confirming your sign-in.");
       }
     };
 
-    checkSession();
-  }, [router, searchParams, redirectTarget]);
+    void completeAuth();
+  }, [router, searchParams]);
 
   const handleSaveRole = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,21 +177,26 @@ function AuthCallbackContent() {
         return;
       }
 
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       const activeUser = updatedAuth.user || session?.user;
       if (activeUser) {
-        await ensureUserProfile(activeUser, {
-          role: selectedRole,
-          company_name: selectedRole === "client" ? companyName.trim() : null,
-          skill_category: selectedRole === "client" ? (businessCategory || null) : null,
-        });
+        await Promise.race([
+          ensureUserProfile(activeUser, {
+            role: selectedRole,
+            company_name: selectedRole === "client" ? companyName.trim() : null,
+            skill_category: selectedRole === "client" ? businessCategory || null : null,
+          }).catch(() => null),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
+        ]);
       }
 
       setSavingRole(false);
       const nextRoute =
-        redirectTarget ||
+        resolvedRedirect ||
         (selectedRole === "client" ? "/profile/edit?onboarding=1" : getDashboardPath(selectedRole));
-      router.push(nextRoute);
+      router.replace(nextRoute);
       router.refresh();
     } catch (err: any) {
       setErrorMsg(err?.message || "Could not save your account role.");
@@ -136,7 +210,7 @@ function AuthCallbackContent() {
         <div className="animate-spin rounded-full h-12 w-12 border-4 border-primary border-t-transparent" />
         <div className="space-y-1">
           <h3 className="font-sans text-xl font-bold">Getting your account ready</h3>
-          <p className="text-sm text-stone-600 font-normal">Just a moment. We’re checking your sign-in.</p>
+          <p className="text-sm text-stone-600 font-normal">Just a moment. We’re confirming your Google sign-in.</p>
         </div>
       </div>
     );
@@ -236,10 +310,18 @@ function AuthCallbackContent() {
   return (
     <div className="text-center space-y-4">
       {errorMsg ? (
-        <div className="space-y-2">
+        <div className="space-y-4">
           <AlertCircle className="h-10 w-10 text-red-500 mx-auto" />
-          <h3 className="font-sans text-lg font-bold text-red-500">Please sign in again</h3>
+          <h3 className="font-sans text-lg font-bold text-red-500">Sign-in couldn’t be completed</h3>
           <p className="text-sm text-stone-600">{errorMsg}</p>
+          <div className="pt-2">
+            <Link
+              href="/auth/login"
+              className="inline-block bg-primary text-primary-foreground font-semibold text-sm px-6 py-3 hover:bg-foreground hover:text-background transition-colors"
+            >
+              Back to sign in
+            </Link>
+          </div>
         </div>
       ) : (
         <div className="space-y-2">

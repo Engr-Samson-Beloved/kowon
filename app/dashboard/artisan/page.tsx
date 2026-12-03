@@ -25,7 +25,7 @@ import {
   ShoppingBag,
   Loader2
 } from "lucide-react";
-import { supabase } from "@/components/supabase-client";
+import { supabase, syncAuthCookie } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
 import { ensureUserProfile } from "@/lib/auth-helpers";
 import type { Profile, Gig, Product, Proposal, Order } from "@/lib/types";
@@ -143,7 +143,8 @@ export default function ArtisanDashboard() {
       setPageLoading(true);
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        router.push("/auth/login?redirect=/dashboard/artisan");
+        syncAuthCookie(false);
+        router.replace("/auth/login?redirect=/dashboard/artisan");
         return;
       }
 
