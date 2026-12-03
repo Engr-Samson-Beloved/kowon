@@ -1,75 +1,115 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowUpRight, ArrowRight, Search, Globe2, Monitor, Scissors, Camera, BookOpen, Wrench, Sparkles, ShieldCheck, Building2, Wallet, Check, MoveUpRight } from "lucide-react";
+import { ArrowUpRight, ArrowRight, Search, Plus } from "lucide-react";
 import Navbar from "@/components/navbar";
 import ScrollAnimate from "@/components/scroll-animate";
 import styles from "./landing.module.css";
+import trainingPhoto from "@/public/FrontPage/computer-training.jpeg";
+import fashionPhoto from "@/public/FrontPage/_.jpeg";
+import cameraPhoto from "@/public/FrontPage/videographer.jpeg";
+import beautyPhoto from "@/public/FrontPage/Makeup.jpeg";
+import repairPhoto from "@/public/FrontPage/REpair2.jpeg";
+import heritagePhoto from "@/public/FrontPage/african-heritage.jpeg";
 
-const categories = [
-  { name: "Design & development", query: "Code & Dev", icon: Monitor, text: "Build your next big thing", color: "lilac" },
-  { name: "Fashion & crafts", query: "Fashion & Crafts", icon: Scissors, text: "Made with a personal touch", color: "sand" },
-  { name: "Photography & video", query: "Visual Media", icon: Camera, text: "Tell your story beautifully", color: "rose" },
-  { name: "Beauty & style", query: "Beauty & Style", icon: Sparkles, text: "Show up as your best self", color: "sage" },
-  { name: "Repairs & technical", query: "Technical Services", icon: Wrench, text: "Practical skills, real solutions", color: "blue" },
-  { name: "Learning & tutoring", query: "Academics", icon: BookOpen, text: "Make your next breakthrough", color: "peach" },
-];
 const marketplace = (category: string) => `/marketplace?tab=showcase&category=${encodeURIComponent(category)}`;
+
+function Asterisk({ className = "" }: { className?: string }) {
+  return <svg className={className} viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M50 3v94M3 50h94M17 17l66 66M17 83l66-66" stroke="currentColor" strokeWidth="13" /></svg>;
+}
 
 export default function Page() {
   return (
     <div className={styles.landing}>
-      <div className={styles.announcement}><span className={styles.dot} /> Born on campus. Growing beyond borders. <a href="#our-story">Meet the next chapter <ArrowUpRight size={13} /></a></div>
+      <div className={styles.announcement}>Born on campus. Made for bigger things. <a href="#our-story">This is KÓ WON <ArrowUpRight size={13} /></a></div>
       <Navbar />
       <main>
-        <section className={`${styles.container} ${styles.hero}`}>
+        <section className={`${styles.wrap} ${styles.hero}`}>
           <div className={styles.heroCopy}>
-            <div className={styles.eyebrow}><span /> Local skills. Limitless possibilities.</div>
-            <h1>Big ideas meet<br /><span>their people.</span></h1>
-            <p className={styles.lead}>Find the talent to bring it to life. From a website for your business to a tailor around the corner, good work starts on KÓ WON.</p>
-            <form action="/marketplace" className={styles.search} role="search">
-              <Search size={21} aria-hidden="true" /><input name="q" aria-label="What service are you looking for?" placeholder="What do you need done?" /><button type="submit" aria-label="Search marketplace"><ArrowRight size={22} /></button>
+            <p className={styles.eyebrow}><span className={styles.littleDiamond} /> Nigerian roots. African ambition.</p>
+            <h1>Good hands.<br /><em>Great things.</em></h1>
+            <p className={styles.heroLead}>The tailor who gets your style. The creative who sees your vision. The person who can fix it. Find your people on KÓ WON.</p>
+            <form action="/marketplace" role="search" className={styles.search}>
+              <Search size={21} aria-hidden="true" />
+              <input name="q" aria-label="What do you need help with?" placeholder="What do you need help with?" />
+              <button type="submit" aria-label="Find a service"><ArrowRight size={22} /></button>
             </form>
-            <div className={styles.popular}><span>Try:</span>{["Code & Dev", "Fashion & Crafts", "Visual Media"].map((name) => <Link key={name} href={marketplace(name)}>{name}<ArrowUpRight size={12} /></Link>)}</div>
-            <div className={styles.heroActions}><Link href="/auth/signup" className={styles.textLink}>Put your skills to work <ArrowUpRight size={17} /></Link><span>No matter where you start.</span></div>
+            <div className={styles.quickLinks}><span>A place to start:</span><Link href={marketplace("Fashion & Crafts")}>Fashion</Link><Link href={marketplace("Beauty & Style")}>Beauty</Link><Link href={marketplace("Technical Services")}>Repairs</Link></div>
+            <Link href="/auth/signup" className={styles.underlined}>Your skill belongs here too <ArrowUpRight size={19} /></Link>
           </div>
-          <div className={styles.heroVisual} aria-label="Illustrated examples of creative and local services">
-            <div className={styles.visualTop}><span className={styles.dot} /> A world of skills, closer to you <Globe2 size={17} /></div>
-            <div className={styles.visualGrid}>
-              <Link href={marketplace("Code & Dev")} className={`${styles.artCard} ${styles.designArt}`}>
-                <div className={styles.miniBrowser}><div><i /><i /><i /></div><div className={styles.browserBody}><span>MAKE<br />YOUR<br /><b>MARK.</b></span><div className={styles.orbit} /></div><small>YOUR NEXT BIG IDEA ↗</small></div>
-                <div className={styles.artLabel}><span>Digital possibilities</span><ArrowUpRight size={19} /></div>
-              </Link>
-              <Link href={marketplace("Fashion & Crafts")} className={`${styles.artCard} ${styles.fashionArt}`}><div className={styles.fabric}><span /><span /><span /><span /></div><Scissors size={38} strokeWidth={1.2} className={styles.scissors} /><div className={styles.artLabel}><span>Made with care</span><ArrowUpRight size={19} /></div></Link>
-              <Link href={marketplace("Visual Media")} className={`${styles.artCard} ${styles.photoArt}`}><Camera size={76} strokeWidth={1} /><div className={styles.artLabel}><span>A fresh perspective</span><ArrowUpRight size={19} /></div></Link>
-              <div className={`${styles.artCard} ${styles.communityArt}`}><span className={styles.communitySymbol}>k<span>✳</span></span><p>Different skills.<br /><strong>Shared ambition.</strong></p><small>THE KÓ WON COMMUNITY</small></div>
+          <div className={styles.heroArt}>
+            <div className={styles.sunDisc} aria-hidden="true" />
+            <div className={styles.stitchLine} aria-hidden="true" />
+            <div className={styles.heroPortrait}>
+              <Image src={cameraPhoto} alt="A videographer focused on his camera work" fill preload placeholder="blur" sizes="(max-width: 760px) 64vw, (max-width: 1240px) 33vw, 410px" style={{ objectPosition: "48% 42%" }} />
             </div>
-            <div className={styles.visualNote}><span className={styles.noteIcon}><Check size={15} /></span> Online expertise. Real-world craft.<span className={styles.noteArrow}>↗</span></div>
+            <div className={styles.heroCloth}>
+              <Image src={fashionPhoto} alt="Gold embroidery on a navy-blue traditional outfit" fill placeholder="blur" sizes="(max-width: 760px) 30vw, 185px" style={{ objectPosition: "50% 38%" }} />
+            </div>
+            <div className={styles.heroBeauty}>
+              <Image src={beautyPhoto} alt="A makeup artist adding the finishing touches to a beauty look" fill placeholder="blur" sizes="(max-width: 760px) 33vw, 190px" style={{ objectPosition: "50% 27%" }} />
+            </div>
+            <Asterisk className={styles.heroStar} />
+            <span className={styles.verticalNote}>CREATIVITY LIVES HERE.</span>
+            <div className={styles.heroSignature}>Different skills.<br /><em>One shared spirit.</em><span>↗</span></div>
           </div>
         </section>
-        <div className={styles.beliefStrip}><div className={styles.container}><span>For the doers.<br /><strong>And the dreamers.</strong></span><p><Monitor size={21} /> Digital & remote</p><p><Wrench size={21} /> Local & hands-on</p><p><Globe2 size={21} /> Rooted in Nigeria. Looking to Africa.</p></div></div>
 
-        <section className={`${styles.container} ${styles.section}`} id="marketplace">
-          <ScrollAnimate><div className={styles.sectionHead}><div><div className={styles.eyebrow}>There’s a skill for that</div><h2>What’s on your to-do list?</h2></div><Link href="/marketplace" className={styles.textLink}>Explore the marketplace <ArrowUpRight size={18} /></Link></div></ScrollAnimate>
-          <div className={styles.categoryGrid}>{categories.map(({name, query, icon: Icon, text, color}, index) => <ScrollAnimate key={name} delay={index * 45}><Link href={marketplace(query)} className={`${styles.categoryCard} ${styles[color]}`}><div className={styles.categoryTop}><span><Icon size={27} strokeWidth={1.5} /></span><ArrowUpRight size={19} /></div><h3>{name}</h3><p>{text}</p></Link></ScrollAnimate>)}</div>
+        <div className={styles.wovenBand} aria-hidden="true"><span>MADE HERE.</span><Asterisk /><span>FOUND HERE.</span><Asterisk /><span>BUILT TOGETHER.</span><Asterisk /></div>
+
+        <section id="marketplace" className={`${styles.wrap} ${styles.introduction}`}>
+          <ScrollAnimate><p className={styles.eyebrow}>Everyday needs. Extraordinary people.</p><div className={styles.sectionHeading}><h2>There’s someone<br /><em>for that.</em></h2><div><p>From something made by hand to something built online. There’s a whole world of skill to discover.</p><Link href="/marketplace" className={styles.underlined}>Explore all services <ArrowUpRight size={19} /></Link></div></div></ScrollAnimate>
         </section>
 
-        <section className={`${styles.container} ${styles.paths}`} id="how-it-works">
-          <ScrollAnimate className={styles.clientPath}><div className={styles.eyebrow}>For your next project</div><h2>Less searching.<br />More getting it done.</h2><p>Discover services, explore profiles, and connect with people who understand the brief.</p><ol><li><span>01</span> Find a skill that fits your idea</li><li><span>02</span> Talk scope, timing, and expectations</li><li><span>03</span> Take the next step together</li></ol><Link href="/marketplace" className={styles.button}>Find your person <ArrowUpRight size={18} /></Link></ScrollAnimate>
-          <ScrollAnimate className={styles.talentPath} delay={100}><div className={styles.eyebrow}>For your next opportunity</div><div className={styles.talentGraphic} aria-hidden="true"><span>YOUR SKILL</span><MoveUpRight size={70} strokeWidth={1} /><span>YOUR NEXT CHAPTER</span></div><h2>You bring the skill.<br />Let’s open doors.</h2><p>Student, maker, or independent professional—your work deserves to be seen. Join the community and explore opportunities.</p><Link href="/auth/signup" className={styles.textLink}>Start your journey <ArrowUpRight size={18} /></Link></ScrollAnimate>
+        <section className={styles.styleScene} aria-labelledby="style-heading">
+          <div className={styles.fabricPattern} aria-hidden="true" />
+          <div className={`${styles.wrap} ${styles.styleComposition}`}>
+            <div className={styles.styleImages}>
+              <div className={styles.heritagePortrait}><Image src={heritagePhoto} alt="A woman wearing a vibrant patterned headwrap, matching fabric, and beaded jewellery" fill placeholder="blur" sizes="(max-width: 760px) 65vw, 380px" style={{ objectPosition: "50% 32%" }} /></div>
+              <div className={styles.makeupPortrait}><Image src={beautyPhoto} alt="Detailed makeup being applied by hand" fill placeholder="blur" sizes="(max-width: 760px) 43vw, 260px" style={{ objectPosition: "50% 24%" }} /></div>
+              <span className={styles.handwritten}>A little more you.</span>
+              <Asterisk className={styles.styleStar} />
+            </div>
+            <div className={styles.styleCopy}>
+              <ScrollAnimate><p className={styles.eyebrow}>Wear it. Own it. Feel it.</p><h2 id="style-heading">Our style.<br /><em>Your signature.</em></h2><p>A fresh look for the big day. An outfit that fits just right. Find the hands that make you feel like yourself.</p></ScrollAnimate>
+              <div className={styles.sceneLinks}>
+                <Link href={marketplace("Beauty & Style")}><span><small>01 / YOUR NEXT LOOK</small>Beauty & style</span><ArrowUpRight /></Link>
+                <Link href={marketplace("Fashion & Crafts")}><span><small>02 / SOMETHING MADE FOR YOU</small>Fashion & crafts</span><ArrowUpRight /></Link>
+              </div>
+            </div>
+          </div>
         </section>
 
-        <section className={`${styles.container} ${styles.section}`} id="our-story"><ScrollAnimate><div className={styles.story}><div><div className={styles.eyebrow}>A bigger stage. The same spirit.</div><h2>Born on campus.<br />Built for what’s next.</h2></div><div><p>KÓ WON started with a simple belief: great talent shouldn’t be hard to find, and opportunity shouldn’t depend on where you begin.</p><p>Our student roots stay with us as we grow toward a broader African marketplace—connecting independent talent, local services, and businesses with people who need them.</p><span className={styles.storySignature}>KÓ WON <span>It’s affordable. It’s possible.</span></span></div></div></ScrollAnimate></section>
+        <section className={styles.createScene} aria-labelledby="create-heading">
+          <div className={styles.createBackdrop} aria-hidden="true">CREATE</div>
+          <div className={`${styles.wrap} ${styles.createComposition}`}>
+            <div className={styles.createCopy}><ScrollAnimate><p className={styles.eyebrow}>For the moments. For the movement.</p><h2 id="create-heading">You have<br />a story.<br /><em>Make it seen.</em></h2><p>Your first product shoot. The day everyone comes together. A new chapter for your brand. Connect with people who know how to capture it.</p><Link href={marketplace("Visual Media")} className={styles.lightLink}>Find photography & video <ArrowUpRight size={21} /></Link></ScrollAnimate></div>
+            <figure className={styles.cameraFigure}><div className={styles.cameraImage}><Image src={cameraPhoto} alt="A videographer using a professional camera and stabiliser outdoors" fill placeholder="blur" sizes="(max-width: 760px) 85vw, 480px" style={{ objectPosition: "50% 42%" }} /></div><figcaption>Behind every good story, someone sees it differently.</figcaption><Asterisk className={styles.cameraStar} /></figure>
+          </div>
+        </section>
 
-        <section className={styles.futureSection} id="roadmap"><div className={`${styles.container} ${styles.section}`}><ScrollAnimate><div className={styles.sectionHead}><div><div className={styles.eyebrow}>On the horizon · Planned features</div><h2>More confidence.<br />More room to grow.</h2></div><p className={styles.headNote}>A look at what we’re building toward. These features are not available yet; launch details will be shared as they’re ready.</p></div></ScrollAnimate><div className={styles.futureGrid}>{[
-          {icon:Building2, title:"A home for your business", text:"Dedicated business profiles to showcase your brand, portfolio, and services—not just post jobs."},
-          {icon:ShieldCheck, title:"Trust you can build on", text:"Planned business verification, including CAC checks in Nigeria, search visibility for verified businesses, reviews, and reporting tools."},
-          {icon:Wallet, title:"Clearer payment protection", text:"Proposed escrow to hold and release payments against agreed work, with clear terms and dispute handling before launch."},
-          {icon:Sparkles, title:"A smarter first impression", text:"AI-assisted listing descriptions and product-photo improvements, designed to help your work stand out."},
-        ].map(({icon:Icon,title,text})=><article key={title} className={styles.futureCard}><Icon size={24} strokeWidth={1.5}/><h3>{title}</h3><p>{text}</p></article>)}</div><div className={styles.pricingNote}><span>Growing thoughtfully.</span><p>We’re exploring subscriptions and transaction-based fees as we expand beyond Nigeria. Pricing, supported markets, and terms will be clear before you commit.</p></div></div></section>
+        <section className={`${styles.wrap} ${styles.learnScene}`} aria-labelledby="learn-heading">
+          <div className={styles.learningHeading}><ScrollAnimate><p className={styles.eyebrow}>Pass it on. Build something new.</p><h2 id="learn-heading">The next big thing<br />starts with <em>“show me.”</em></h2></ScrollAnimate><span className={styles.chapterMark} aria-hidden="true">↗</span></div>
+          <figure className={styles.learningPhoto}><Image src={trainingPhoto} alt="People practising computer skills together in a training classroom" fill placeholder="blur" sizes="(max-width: 1240px) calc(100vw - 40px), 1160px" style={{ objectPosition: "50% 40%" }} /><figcaption>Curiosity is a good place to start.</figcaption></figure>
+          <div className={styles.learningLinks}><p>Pick up a skill. Get a website for your shop. Find someone who can help you take that next step.</p><div><Link href={marketplace("Academics")} className={styles.underlined}>Learning & mentoring <ArrowUpRight size={20} /></Link><Link href={marketplace("Code & Dev")} className={styles.underlined}>Websites & design <ArrowUpRight size={20} /></Link></div></div>
+        </section>
 
-        <section className={`${styles.container} ${styles.finalSection}`}><ScrollAnimate><div className={styles.finalCta}><span className={styles.eyebrow}>Your next move starts here</span><h2>There’s a world of talent.<br /><span>Make it part of your story.</span></h2><div><Link href="/marketplace" className={styles.button}>Explore services <ArrowUpRight size={18}/></Link><Link href="/auth/signup" className={styles.outlineButton}>Offer your skills <ArrowUpRight size={18}/></Link></div></div></ScrollAnimate></section>
+        <section className={styles.repairScene} aria-labelledby="repair-heading"><div className={`${styles.wrap} ${styles.repairComposition}`}><figure className={styles.repairPhoto}><Image src={repairPhoto} alt="A mechanic’s hands holding spanners next to a car" fill placeholder="blur" sizes="(max-width: 760px) 70vw, 310px" style={{ objectPosition: "45% 35%" }} /></figure><div><p className={styles.eyebrow}>The hands that keep us moving.</p><h2 id="repair-heading">Broken? Stuck?<br /><em>Let’s fix it.</em></h2><p>From a quick repair to a job that needs a toolbox, find someone who knows what to do.</p><Link href={marketplace("Technical Services")} className={styles.underlined}>Find repairs & technical help <ArrowUpRight size={20} /></Link></div><span className={styles.repairSymbol} aria-hidden="true">✳</span></div></section>
+
+        <section id="our-story" className={`${styles.wrap} ${styles.story}`}>
+          <div className={styles.storyMark} aria-hidden="true">k<span>✳</span><small>ROOTED HERE.<br />GOING FURTHER.</small></div>
+          <div><ScrollAnimate><p className={styles.eyebrow}>KÓ WON · Our story is still being written.</p><h2>Small beginnings.<br /><em>Bigger possibilities.</em></h2><p>We started with student talent and a simple belief: good work should be within reach.</p><p>That belief is growing. From our Nigerian roots toward a wider African marketplace for independent talent, local services, and businesses. More people. More possibilities. The same community spirit.</p><Link href="/auth/signup" className={styles.underlined}>Be part of what’s next <ArrowUpRight size={20} /></Link></ScrollAnimate></div>
+        </section>
+
+        <section id="roadmap" className={styles.roadmap}><div className={styles.wrap}><div className={styles.roadmapHeading}><p className={styles.eyebrow}>A look ahead · Planned, not live yet</p><h2>Growing with<br /><em>the way you work.</em></h2><p>Our next chapter is about helping you show up, stand out, and work with more confidence.</p></div><div className={styles.roadmapList}>{[
+          ["A home for your business", "Planned business profiles will give your brand, work, and services a place to be discovered—not just the jobs you post."],
+          ["More confidence in who you choose", "We’re planning business verification, including CAC checks in Nigeria, search visibility for verified businesses, customer reviews, and reporting tools."],
+          ["Payment protection & useful AI tools", "Proposed escrow would hold and release payment against agreed work. Planned AI tools would help improve listing descriptions and product photos. Terms and dispute handling will be defined before launch."],
+          ["Clear pricing as we grow", "We’re exploring subscriptions and transaction-based fees as we expand beyond Nigeria. Prices, supported markets, and terms will be shared before you commit."],
+        ].map(([title,text])=><details key={title}><summary>{title}<Plus size={21} aria-hidden="true" /></summary><p>{text}</p></details>)}</div></div></section>
+
+        <section className={styles.invitation}><div className={styles.invitationPattern} aria-hidden="true"/><div className={styles.wrap}><p className={styles.eyebrow}>For the doers. The dreamers. The everyday makers.</p><h2>Your people.<br /><em>Your possibilities.</em></h2><div className={styles.invitationLinks}><Link href="/marketplace">Find a service <ArrowUpRight size={21}/></Link><Link href="/auth/signup">Offer your skills <ArrowUpRight size={21}/></Link></div></div><Asterisk className={styles.invitationStar}/></section>
       </main>
-      <footer className={styles.footer}><div className={styles.container}><div className={styles.footerTop}><div><Link href="/" className={styles.footerBrand}><Image src="/kowon.png" alt="" width={30} height={30}/>KÓ WON</Link><p>Local skills. Bigger possibilities.<br />From Nigeria, toward Africa.</p></div><div><h3>Explore</h3><Link href="/marketplace">Find services</Link><Link href="/marketplace?tab=exchange">Find opportunities</Link><Link href="/marketplace?tab=products">Discover products</Link></div><div><h3>Be part of it</h3><Link href="/auth/signup">Join the community</Link><Link href="/auth/login">Sign in</Link><a href="#our-story">Our story</a></div><div><h3>What’s next</h3><a href="#roadmap">Business profiles</a><a href="#roadmap">Trust & payment roadmap</a><a href="#roadmap">Planned pricing</a></div></div><div className={styles.footerBottom}><span>© {new Date().getFullYear()} KÓ WON</span><span>Rooted in community. Moving with ambition.</span></div></div></footer>
+      <footer className={styles.footer}><div className={styles.wrap}><div className={styles.footerLinks}><p>Local skills. African ambition.</p><nav aria-label="Footer navigation"><Link href="/marketplace">Marketplace</Link><Link href="/marketplace?tab=exchange">Find work</Link><Link href="/auth/login">Sign in</Link><a href="#our-story">Our story</a></nav></div><div className={styles.wordmark}>KÓ WON<span>↗</span></div><div className={styles.footerBottom}><span>© {new Date().getFullYear()} KÓ WON</span><span>From Nigeria, toward Africa.</span></div></div></footer>
     </div>
   );
 }

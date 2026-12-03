@@ -1,0 +1,191 @@
+.auth, .market {
+  --paper: #f6efdf;
+  --ink: #252d23;
+  --rust: #a63e26;
+  --ochre: #e5b941;
+  --background: #f6efdf;
+  --foreground: #252d23;
+  --primary: #a63e26;
+  --primary-foreground: #fff7e6;
+  --border: #d4cfba;
+  color: var(--ink);
+  background: var(--paper);
+  min-height: 100vh;
+}
+.auth :focus-visible, .market :focus-visible { outline: 3px solid #ad732c; outline-offset: 4px; }
+.authHeader { max-width: 1320px; margin-inline: auto; padding: 24px 40px; display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 750; letter-spacing: .03em; }
+.backLink { display: inline-flex; align-items: center; gap: 9px; font-size: 12px; padding-block: 10px; }
+.authLayout { display: grid; grid-template-columns: 1fr 1.07fr; max-width: 1320px; margin-inline: auto; padding: 0 40px 40px; gap: 58px; align-items: start; }
+.authArt { position: sticky; top: 25px; min-height: 730px; padding: 40px 35px 23px; overflow: hidden; isolation: isolate; color: #fff0d2; }
+.joinArt { background: #a63e26; }
+.loginArt { background: #252b47; }
+.artPattern { position: absolute; top: 0; bottom: 0; width: 18px; left: 0; z-index: -1; border-right: 1px solid #e3bd6a55; background: repeating-linear-gradient(45deg,transparent 0 11px,#e6bc6238 11px 13px,transparent 13px 24px),repeating-linear-gradient(-45deg,transparent 0 11px,#e6bc6238 11px 13px,transparent 13px 24px); }
+.eyebrow, .formEyebrow { font-size: 9px; font-weight: 650; text-transform: uppercase; letter-spacing: .14em; }
+.artIntro .eyebrow { color: #e5cc93; }
+.artIntro h2 { font: 400 clamp(43px,4.2vw,59px)/1.03 Georgia,serif; letter-spacing: -.055em; margin-top: 20px; }
+.artIntro h2 em { color: #e9bf62; }
+.authComposition { position: relative; height: 440px; margin-top: 23px; }
+.artSun { position: absolute; width: 300px; height: 300px; background: #e1b24b; border-radius: 50%; top: 30px; left: 20px; z-index: -1; }
+.authPortrait { position: absolute; left: 28px; top: 0; width: 77%; height: 360px; overflow: hidden; border-radius: 48% 48% 0 0; transform: rotate(-5deg); animation: settle .8s ease-out both; }
+.authPortrait img, .authDetail img { object-fit: cover; }
+.authDetail { position: absolute; right: -5px; bottom: 34px; width: 35%; height: 200px; transform: rotate(7deg); clip-path: polygon(3% 0,100% 4%,97% 100%,0 96%); }
+.authStar { width: 69px; height: 69px; position: absolute; right: 0; top: -3px; color: #e8c464; transform: rotate(13deg); }
+.artSignature { position: absolute; left: 10px; bottom: 12px; font: italic 24px Georgia,serif; transform: rotate(-6deg); color: #f4dba0; }
+.artFoot { display: flex; justify-content: space-between; align-items: center; gap: 15px; border-top: 1px solid #f0d59b55; padding-top: 18px; font-size: 10px; letter-spacing: .03em; }
+.formArea { padding: 32px 5px 20px; min-width: 0; }
+.formInner { max-width: 460px; margin-inline: auto; }
+.formEyebrow { color: #7b6b42; margin-bottom: 18px; }
+.formArea h1 { font: 400 clamp(40px,4vw,55px)/1.05 Georgia,serif; letter-spacing: -.055em; margin-bottom: 15px; }
+.formArea h1 em { color: #a63e26; }
+.formArea :global(.space-y-8) { margin-top: 0; }
+.formArea form { margin-top: 27px; }
+.formArea label, .formArea legend { color: #4e5545; font-size: 13px; }
+.formArea input, .formArea select { font-size: 15px; min-height: 49px; border-radius: 0!important; }
+.formArea :global(.focus-within\:border-primary) { background: #fcf8ed; border: 1px solid #b6b89e; border-radius: 0; }
+.formArea :global(.focus-within\:border-primary):focus-within { border-color: #a63e26; box-shadow: 3px 3px 0 #ddd6bd; }
+.formArea button[type="submit"] { background: #a63e26; border-radius: 0; color: #fff4df; min-height: 51px; font-size: 14px; }
+.formArea button[type="submit"]:hover { background: #87331f; }
+.formArea button[type="submit"]:disabled { opacity: .55; cursor: not-allowed; }
+.formArea button[aria-label*="password"] { min-width: 44px; min-height: 44px; }
+.formArea :global(.auth-role-options) { display: flex; flex-direction: column; border: 0; gap: 0; }
+.formArea :global(.auth-role-options) legend { padding-bottom: 12px; font-weight: 600; }
+.formArea :global(.auth-role-options) button { display: flex; align-items: center; gap: 13px; width: 100%; padding: 15px 2px; border-block-end: 1px solid #ceceb6; border-radius: 0; text-align: left; min-height: 72px; }
+.formArea :global(.auth-role-options) button:first-of-type { border-top: 1px solid #ceceb6; }
+.formArea :global(.auth-role-options) button > span { flex: 1; font-size: 14px; font-weight: 600; }
+.formArea :global(.auth-role-options) small { display: block; font-size: 11px; font-weight: 400; margin-top: 3px; color: #74745f; }
+.formArea :global(.auth-role-options) button::after { content: ""; width: 20px; height: 20px; border: 1px solid #9caa8e; border-radius: 50%; }
+.formArea :global(.auth-role-options) button[aria-pressed="true"] { color: #a63e26; }
+.formArea :global(.auth-role-options) button[aria-pressed="true"]::after { background: #a63e26; box-shadow: inset 0 0 0 4px var(--paper); border-color: #a63e26; }
+.formArea :global(.auth-google) { width: 100%; border: 1px solid #a9b19a; border-radius: 0; min-height: 48px; background: transparent; padding: 12px; font-size: 14px; font-weight: 550; }
+.formArea :global(.auth-google):hover { background: #eae8d6; }
+.formArea :global([role="alert"]) { border-radius: 0; color: #943222; }
+.formArea :global(.auth-confirmation) { border-left: 3px solid #a63e26; padding: 23px; background: #ede8d7; }
+.formArea :global(.auth-confirmation) h3 { font: 31px/1.2 Georgia,serif; }
+.formArea :global(.auth-confirmation) p { font-size: 14px; line-height: 1.8; margin-top: 10px; }
+.formFoot { margin-top: 35px; border-top: 1px solid #d1cfb9; padding-top: 19px; font-size: 10px; color: #78755d; }
+
+/* Browsing stays practical; the setting carries the editorial identity. */
+.market :global(.site-header) { background: #f6efdfed; border-color: #d4cfba; }
+.marketHero { border-bottom: 1px solid #cac5ad; position: relative; }
+.marketHeroInner { display: grid; grid-template-columns: 1.2fr .8fr; max-width: 1240px; margin: auto; padding: 34px 32px 31px; gap: 38px; align-items: center; }
+.marketHeroCopy { position: relative; z-index: 2; }
+.marketHeroCopy > p:first-child { font-size: 9px; color: #8b603a; letter-spacing: .12em; text-transform: uppercase; font-weight: 650; }
+.marketHeroCopy h1 { font: 400 clamp(43px,5.5vw,70px)/1.01 Georgia,serif; letter-spacing: -.06em; margin: 16px 0; }
+.marketHeroCopy h1 em { color: #a63e26; }
+.marketHeroCopy > p:not(:first-child) { font-size: 14px; line-height: 1.85; max-width: 430px; color: #696650; }
+.marketHeroCopy > a { display: inline-flex; align-items: center; gap: 20px; padding-block: 10px; margin-top: 9px; border-bottom: 1px solid currentColor; font-size: 12px; font-weight: 600; }
+.marketArt { position: relative; height: 285px; max-width: 370px; width: 100%; justify-self: end; }
+.marketSun { position: absolute; width: 240px; height: 240px; border-radius: 50%; top: 20px; left: 8px; background: #e5b941; }
+.marketPhoto { position: absolute; left: 50px; top: 0; width: 65%; height: 265px; border-radius: 49% 49% 0 0; overflow: hidden; transform: rotate(-6deg); }
+.marketPhoto img, .marketAccent img { object-fit: cover; }
+.marketAccent { position: absolute; right: 0; bottom: 4px; width: 38%; height: 167px; transform: rotate(7deg); clip-path: polygon(4% 0,100% 5%,96% 100%,0 95%); }
+.marketStar { position: absolute; right: 8px; top: 0; width: 56px; height: 56px; color: #a63e26; transform: rotate(13deg); }
+.marketCaption { position: absolute; left: 7px; bottom: -8px; font: italic 17px Georgia,serif; color: #a63e26; transform: rotate(-5deg); }
+.marketRibbon { display: flex; justify-content: space-between; gap: 20px; background: #e6bc55; border-block: 1px solid #baa04f; padding: 9px max(32px,calc((100vw - 1176px) / 2)); font-size: 9px; letter-spacing: .14em; font-weight: 650; }
+.marketRibbon span { display: flex; align-items: center; gap: 15px; }
+.marketRibbon svg { width: 13px; height: 13px; color: #a63e26; }
+.market :global(main.app-container) { padding-top: 23px; }
+.market :global(.market-tabs) { margin-bottom: 21px; border-color: #c6c7ad; gap: 30px; }
+.market :global(.market-tabs a) { border-radius: 0; padding: 13px 2px; font-size: 14px; color: #696953; }
+.market :global(.market-tabs a[aria-current]) { background: transparent; color: #a63e26; border-bottom-color: #a63e26; }
+.market :global(.market-search) { border-radius: 0; background: #fcf8ed; border-color: #b8ba9e; }
+.market :global(.button-primary), .market :global(.button-secondary) { border-radius: 0; }
+.market :global(.button-primary) { background: #2b4434; border-color: #2b4434; }
+.market :global(.market-filters) { background: #ecead7; border-radius: 0; }
+.market :global(.category-options) { border-color: #ccceb6; }
+.market :global(.category-options button) { border: 0; border-bottom: 1px solid transparent; border-radius: 0; padding: 9px 12px; background: transparent; font-size: 12px; color: #6d6d53; }
+.market :global(.category-options button[aria-pressed="true"]) { color: #a63e26; border-bottom-color: #a63e26; background: #e9e2c9; }
+.market :global(.listing-grid) { gap: 34px 25px; }
+.market :global(.listing-card) { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.market :global(.listing-card:hover) { transform: none; box-shadow: none; }
+.market :global(.listing-art) { height: 235px; border-radius: 0; }
+.market :global(.listing-art img) { transition: transform .4s; }
+.market :global(.listing-art > span) { background: #f6efdfed; color: #444c37; border-radius: 0; }
+.market :global(.listing-art:not(:has(img))) { background-image: repeating-linear-gradient(45deg,transparent 0 20px,#a4905120 20px 21px,transparent 21px 40px); }
+.market :global(.listing-body) { padding: 17px 0 0; }
+.market :global(.listing-body h2) { font: 400 24px/1.2 Georgia,serif; letter-spacing: -.025em; min-height: 57px; }
+.market :global(.listing-person), .market :global(.listing-location) { color: #696e57; }
+.market :global(.listing-bottom) { border-color: #caccb3; }
+.market :global(.listing-bottom strong) { font: 400 25px/1.2 Georgia,serif; color: #a63e26; }
+.market :global(.listing-view) { border-radius: 0; background: transparent; border: 0; border-bottom: 1px solid #9aab8a; padding-inline: 0; color: #2f4b37; }
+.market :global(.job-card) { background: transparent; border: 0; border-top: 1px solid #bdc3a4; border-radius: 0; padding: 26px 0; }
+.market :global(.job-card h2) { font: 400 29px/1.2 Georgia,serif; }
+.market :global(.category-label) { border-radius: 0; background: #e8e4d0; color: #6c704f; }
+.market :global(.job-action strong) { font: 400 30px Georgia,serif; color: #a63e26; }
+.market :global(.empty-state) { border: 0; border-block: 1px dashed #b2b99a; border-radius: 0; background: #edead8; }
+.market :global(.empty-state h2) { font: 400 35px/1.15 Georgia,serif; }
+.market :global(.market-help) { border-radius: 0; background: #e2e5ca; border: 0; border-left: 3px solid #7c8653; }
+.market :global(.market-help h2) { font: 400 25px/1.2 Georgia,serif; }
+.marketFooter { max-width: 1176px; margin: 0 auto; padding: 24px 0; display: flex; justify-content: space-between; gap: 20px; border-top: 1px solid #caccb3; font-size: 10px; color: #72725b; }
+.marketFooter a { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover:hover) { .market :global(.listing-art:hover img) { transform: scale(1.035); } }
+@keyframes settle { from { opacity: 0; transform: translateY(15px) rotate(-2deg); } to { opacity: 1; transform: translateY(0) rotate(-5deg); } }
+@media (max-width: 1050px) {
+  .authLayout { gap: 35px; padding-inline: 28px; }
+  .authHeader { padding-inline: 28px; }
+  .authArt { padding: 31px 25px 22px; min-height: 670px; }
+  .artIntro h2 { font-size: 46px; }
+  .artSun { width: 240px; height: 240px; }
+  .authPortrait { height: 330px; left: 10px; width: 80%; }
+  .authComposition { height: 405px; }
+  .authDetail { height: 165px; width: 39%; bottom: 28px; }
+  .artSignature { font-size: 21px; }
+  .marketHeroInner { gap: 10px; }
+  .marketArt { max-width: 325px; }
+  .marketPhoto { left: 34px; }
+  .marketFooter { margin-inline: 32px; }
+}
+@media (max-width: 760px) {
+  .authHeader { padding: 17px 21px; }
+  .brand { font-size: 18px; }
+  .backLink { font-size: 11px; gap: 6px; }
+  .authLayout { display: flex; flex-direction: column; padding: 0; gap: 0; }
+  .authArt { position: relative; top: 0; width: 100%; min-height: 0; height: 243px; padding: 33px 23px; }
+  .artPattern { width: 10px; }
+  .artIntro { position: relative; z-index: 2; width: 60%; }
+  .artIntro .eyebrow { font-size: 7px; max-width: 130px; }
+  .artIntro h2 { font-size: clamp(30px,6vw,43px); margin-top: 14px; }
+  .authComposition { position: absolute; right: 12px; top: 18px; width: 43%; height: 219px; margin: 0; }
+  .artSun { width: 160px; height: 160px; left: -6px; top: 29px; }
+  .authPortrait { left: 0; width: 91%; height: 190px; }
+  .authDetail { right: -3px; bottom: 0; height: 97px; width: 45%; }
+  .authStar { width: 32px; height: 32px; top: -2px; right: 0; }
+  .artSignature { display: none; }
+  .artFoot { position: absolute; bottom: 18px; left: 23px; padding: 0; border: 0; font-size: 7px; width: 51%; }
+  .artFoot svg { width: 14px; }
+  .formArea { width: 100%; padding: 31px 23px 35px; }
+  .formInner { max-width: 500px; }
+  .formEyebrow { font-size: 8px; margin-bottom: 15px; }
+  .formArea h1 { font-size: 43px; }
+  .formArea input, .formArea select { font-size: 16px; }
+  .formArea :global(.auth-role-options) button { min-height: 70px; }
+  .formFoot { margin-top: 28px; }
+  .marketHeroInner { grid-template-columns: 1.2fr .8fr; padding: 28px 20px 25px; gap: 8px; }
+  .marketHeroCopy h1 { font-size: clamp(33px,7.4vw,49px); margin-block: 14px; }
+  .marketHeroCopy > p:first-child { font-size: 7px; max-width: 190px; }
+  .marketHeroCopy > p:not(:first-child) { font-size: 12px; line-height: 1.75; }
+  .marketHeroCopy > a { font-size: 11px; gap: 10px; margin-top: 4px; }
+  .marketArt { height: 213px; max-width: 210px; }
+  .marketSun { width: 130px; height: 130px; top: 35px; left: 0; }
+  .marketPhoto { left: 10px; width: 80%; height: 180px; top: 5px; }
+  .marketAccent { width: 47%; height: 110px; bottom: 6px; right: -5px; }
+  .marketStar { right: 0; width: 30px; height: 30px; top: -4px; }
+  .marketCaption { font-size: 11px; bottom: -9px; left: -6px; }
+  .marketRibbon { padding: 9px 20px; font-size: 7px; gap: 10px; letter-spacing: .08em; }
+  .marketRibbon span { gap: 8px; }
+  .marketRibbon svg { width: 10px; height: 10px; }
+  .market :global(main.app-container) { padding-top: 14px; }
+  .market :global(.market-tabs) { gap: 9px; margin-bottom: 19px; }
+  .market :global(.market-tabs a) { font-size: 12px; gap: 5px; padding: 13px 1px; }
+  .market :global(.category-options button) { font-size: 12px; padding-inline: 10px; }
+  .market :global(.listing-grid) { gap: 28px 16px; }
+  .market :global(.listing-art) { height: 200px; }
+  .market :global(.listing-body h2) { font-size: 22px; min-height: 0; }
+  .market :global(.job-card h2) { font-size: 26px; }
+  .market :global(.empty-state h2) { font-size: 31px; }
+  .marketFooter { margin-inline: 20px; font-size: 9px; padding-block: 20px; }
+}
+@media (max-width: 480px) { .market :global(.listing-art) { height: 250px; } }
+@media (max-width: 360px) { .artIntro h2 { font-size: 28px; }.authArt { height: 220px; }.authComposition { height: 196px; }.authPortrait { height: 170px; }.marketHeroCopy h1 { font-size: 31px; }.marketArt { height: 190px; }.marketPhoto { height: 165px; }.marketCaption { font-size: 10px; } }
+@media (prefers-reduced-motion: reduce) { .auth *, .market * { animation: none!important; transition: none!important; scroll-behavior: auto!important; } }

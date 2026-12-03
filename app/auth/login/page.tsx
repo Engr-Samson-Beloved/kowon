@@ -3,17 +3,15 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import Logo from "@/components/logo";
+import BrandShell from "@/components/brand-shell";
 import { supabase } from "@/components/supabase-client";
 import {
-  ArrowLeft,
   Mail,
   Lock,
   Eye,
   EyeOff,
   ChevronRight,
   Sparkles,
-  ShieldCheck,
   AlertCircle
 } from "lucide-react";
 
@@ -72,77 +70,13 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
-
-      {/* Top Bar for Back Navigation & Theme Toggle */}
-      <div className="absolute top-6 left-6 right-6 z-20 flex items-center justify-between">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-sm font-semibold normal-case tracking-normal text-foreground/80 hover:text-primary transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to home
-        </Link>
-
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 flex-1 min-h-screen">
-
-        {/* Left Visual Panel: Curation & Brand Messaging (Spans 5 columns) */}
-        <div className="hidden lg:flex lg:col-span-5 bg-secondary text-secondary-foreground p-12 flex-col justify-between relative overflow-hidden">
-          {/* Subtle Decorative Lines */}
-          <div className="absolute top-0 right-0 h-96 w-96 border-b border-l border-primary/20 rounded-bl-full z-0" />
-          <div className="absolute bottom-0 left-0 h-64 w-64 border-t border-r border-primary/10 rounded-tr-full z-0" />
-
-          {/* Top: Logotype */}
-          <div className="z-10 space-y-1">
-            <div className="flex items-center gap-2.5">
-              <Logo size={32} />
-              <span className="font-sans text-3xl font-bold tracking-normal text-secondary-foreground block">
-                KÓ WON
-              </span>
-            </div>
-            <span className="text-sm normal-case tracking-normal text-primary font-bold">
-              Affordable Skills • Endless Wealth
-            </span>
-          </div>
-
-          {/* Middle: Editorial Quote */}
-          <div className="space-y-6 z-10 my-auto">
-            <Sparkles className="h-8 w-8 text-primary" />
-            <h2 className="font-sans text-4xl font-normal leading-tight">
-              Good work starts <br />
-              <span className="italic text-primary font-normal">with good people</span> <br />
-              Welcome back.
-            </h2>
-            <p className="text-secondary-foreground/70 text-sm max-w-sm leading-relaxed font-normal">
-              Sign in to see your jobs, update your services, and read your messages.
-            </p>
-          </div>
-
-          {/* Bottom: Footer Info */}
-          <div className="z-10 border-t border-secondary-foreground/20 pt-6 flex items-center justify-between text-sm text-secondary-foreground/60">
-            <span className="flex items-center gap-1">
-              <ShieldCheck className="h-4 w-4 text-primary" />
-              Verified Institutional Portals
-            </span>
-            <span>© KÓ WON</span>
-          </div>
-        </div>
-
-        {/* Right Form Panel: Authentication Portal (Spans 7 columns) */}
-        <div className="lg:col-span-7 flex flex-col justify-center px-6 py-20 md:px-16 lg:px-24 bg-card rounded-2xl border border-border text-card-foreground">
-          <div className="max-w-md w-full mx-auto space-y-8">
+    <BrandShell mode="login">
+      <div className="space-y-8">
 
             {/* Header */}
             <div className="space-y-2">
-              <div className="flex items-center gap-2.5 lg:hidden mb-4">
-                <Logo size={28} />
-                <span className="font-sans text-3xl font-bold tracking-normal text-foreground block">
-                  KÓ WON
-                </span>
-              </div>
-              <h1 className="font-sans text-3xl font-normal text-foreground">Welcome Back</h1>
+              
+              <h1>Welcome <em>back.</em></h1>
               <p className="text-sm text-stone-600 font-normal">
                 New to the platform?{" "}
                 <Link href="/auth/signup" className="text-primary hover:text-foreground font-semibold underline transition-colors">
@@ -153,10 +87,10 @@ export default function LoginPage() {
 
             {/* Form */}
             {loginSuccess ? (
-              <div className="border border-primary bg-primary/5 p-8 text-center space-y-4 animate-fade-in">
+              <div className="auth-confirmation" role="status">
                 <Sparkles className="h-10 w-10 text-primary mx-auto" />
                 <h3 className="font-sans text-xl font-bold">You’re signed in</h3>
-                <p className="text-sm text-stone-600">Redirecting you to your KÓ WON workspace panel...</p>
+                <p className="text-sm text-stone-600">Taking you to your account…</p>
                 <div className="h-1 w-full bg-neutral-200 overflow-hidden mt-6">
                   <div className="h-full bg-primary animate-pulse" style={{ width: "100%" }} />
                 </div>
@@ -165,7 +99,7 @@ export default function LoginPage() {
               <form onSubmit={handleSubmit} className="space-y-6">
 
                 {errorMsg && (
-                  <div className="bg-red-500/10 border border-red-500/20 p-4 text-sm text-red-600 font-semibold flex items-center gap-2">
+                  <div role="alert" className="bg-red-500/10 border border-red-500/20 p-4 text-sm text-red-600 font-semibold flex items-center gap-2">
                     <AlertCircle className="h-4 w-4 shrink-0" />
                     <span>{errorMsg}</span>
                   </div>
@@ -180,6 +114,7 @@ export default function LoginPage() {
                     <Mail className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
                     <input aria-label="Email Address"
                       id="email"
+                      autoComplete="email"
                       type="email"
                       placeholder="Your email address"
                       required
@@ -202,6 +137,7 @@ export default function LoginPage() {
                     <Lock className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
                     <input aria-label="Password"
                       id="password"
+                      autoComplete="current-password"
                       type={showPassword ? "text" : "password"}
                       placeholder="••••••••"
                       required
@@ -248,7 +184,7 @@ export default function LoginPage() {
                   type="button"
                   onClick={handleGoogleSignIn}
                   disabled={isLoading}
-                  className="border border-border bg-background hover:bg-neutral-50 py-2.5 text-sm font-semibold normal-case tracking-normal text-center text-foreground transition-all duration-300 disabled:opacity-50"
+                  className="auth-google disabled:opacity-50"
                 >
                   Continue with Google
                 </button>
@@ -256,10 +192,7 @@ export default function LoginPage() {
               </div>
             </div>
 
-          </div>
-        </div>
-
       </div>
-    </div>
+    </BrandShell>
   );
 }

@@ -2,6 +2,15 @@
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import { BrandStar } from "@/components/brand-shell";
+import styles from "@/components/brand.module.css";
+import cameraPhoto from "@/public/FrontPage/videographer.jpeg";
+import beautyPhoto from "@/public/FrontPage/Makeup.jpeg";
+import fashionPhoto from "@/public/FrontPage/_.jpeg";
+import trainingPhoto from "@/public/FrontPage/computer-training.jpeg";
+import repairPhoto from "@/public/FrontPage/REpair2.jpeg";
+import heritagePhoto from "@/public/FrontPage/african-heritage.jpeg";
 import { useSearchParams } from "next/navigation";
 import { Search, ArrowRight, ArrowUpRight, SlidersHorizontal, X, Camera, Code, Scissors, Sparkles, Wrench, BookOpen, MapPin, Star, Package, Briefcase, RefreshCw } from "lucide-react";
 import Navbar from "@/components/navbar";
@@ -10,7 +19,7 @@ import type { Gig, Product, Project } from "@/lib/types";
 
 const categories = [
   ["All", "All services"], ["Code & Dev", "Design & websites"], ["Fashion & Crafts", "Fashion & crafts"],
-  ["Visual Media", "Photos & video"], ["Beauty & Style", "Beauty & style"], ["Technical Services", "Repairs & technical"], ["Academics", "Lessons & tutoring"],
+  ["Visual Media", "Photos & video"], ["Beauty & Style", "Beauty & style"], ["Technical Services", "Repairs & technical"], ["Academics", "Learning & mentoring"],
 ];
 const icons = { "Code & Dev": Code, "Fashion & Crafts": Scissors, "Visual Media": Camera, "Beauty & Style": Sparkles, "Technical Services": Wrench, "Academics": BookOpen };
 const tabs = [{id: "showcase", name: "Find a service", icon: Search}, {id: "products", name: "Buy a product", icon: Package}, {id: "exchange", name: "Find work", icon: Briefcase}];
@@ -74,10 +83,32 @@ function MarketplaceContent() {
     return `/marketplace?${values.toString()}`;
   };
 
-  return <div className="min-h-screen bg-background text-foreground">
+  const hero = tab === "products"
+    ? { photo: fashionPhoto, alt: "Gold embroidery on a traditional outfit", accent: heritagePhoto, accentAlt: "African fashion expressed through vibrant fabric and jewellery", note: "Made with a little more soul." }
+    : tab === "exchange"
+      ? { photo: trainingPhoto, alt: "Learners developing practical computer skills together", accent: repairPhoto, accentAlt: "A mechanic holding spanners", note: "Your skill belongs here." }
+      : { photo: cameraPhoto, alt: "A videographer focused on his camera", accent: beautyPhoto, accentAlt: "A makeup artist creating a beauty look", note: "Good work starts with people." };
+
+  return <div className={styles.market}>
     <Navbar />
+    <section className={styles.marketHero} aria-label="Explore the KÓ WON marketplace">
+      <div className={styles.marketHeroInner}>
+        <div className={styles.marketHeroCopy}>
+          <p>Local skills. African ambition. / The marketplace</p>
+          <h1>{tab === "showcase" ? <>Good hands.<br /><em>Right here.</em></> : tab === "products" ? <>Made with care.<br /><em>Found by you.</em></> : <>Your skill.<br /><em>Its next chapter.</em></>}</h1>
+          <p>{tab === "showcase" ? "For your next outfit, your big idea, or the thing that needs fixing. Find someone who gets it." : tab === "products" ? "Discover products with a personal touch. See the price, meet the seller, and find something that feels like you." : "See what people need help with. Find a job that fits your skill, then send the client your offer."}</p>
+          <Link href={tab === "exchange" ? "/dashboard/client" : "/auth/signup"}>{tab === "exchange" ? "Need help? Post a job" : "Your skills belong here too"}<ArrowUpRight size={17}/></Link>
+        </div>
+        <div className={styles.marketArt}>
+          <div className={styles.marketSun} aria-hidden="true"/>
+          <div className={styles.marketPhoto}><Image src={hero.photo} alt={hero.alt} fill preload placeholder="blur" sizes="(max-width: 760px) 30vw, 260px" style={{objectPosition: tab === "exchange" ? "62% 45%" : "50% 38%"}}/></div>
+          <div className={styles.marketAccent}><Image src={hero.accent} alt={hero.accentAlt} fill placeholder="blur" sizes="(max-width: 760px) 20vw, 160px" style={{objectPosition:"50% 28%"}}/></div>
+          <BrandStar className={styles.marketStar}/><span className={styles.marketCaption}>{hero.note}</span>
+        </div>
+      </div>
+    </section>
+    <div className={styles.marketRibbon}><span>MADE HERE. <BrandStar/> FOUND HERE.</span><span>DIFFERENT SKILLS. ONE SHARED SPIRIT.</span></div>
     <main className="marketplace-shell app-container py-10 sm:py-14">
-      <div className="page-heading"><div><span className="eyebrow">The KÓ WON marketplace</span><h1>{tab === "showcase" ? "What do you need done?" : tab === "products" ? "Find something you’ll love." : "Find your next job."}</h1><p>{tab === "showcase" ? "Explore services. Choose a person. Talk about what you need." : tab === "products" ? "Browse products and see the price before you choose." : "See what people need help with and send them an offer."}</p></div><Link className="button-secondary" href={tab === "exchange" ? "/dashboard/client" : "/auth/signup"}>{tab === "exchange" ? "Post a job" : "Offer your skills"}<ArrowUpRight size={17}/></Link></div>
       <nav className="market-tabs" aria-label="What would you like to do?">{tabs.map(({id,name,icon:Icon})=><Link key={id} href={tabUrl(id)} aria-current={tab === id ? "page" : undefined}><Icon size={19}/>{name}</Link>)}</nav>
       <section className="market-search-panel" aria-label="Search and filter listings">
         <div className="market-search"><Search size={21} aria-hidden="true"/><label className="sr-only" htmlFor="listing-search">Search {tab === "exchange" ? "jobs" : tab === "products" ? "products" : "services"}</label><input id="listing-search" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder={tab === "exchange" ? "Try: website, photography, tailoring…" : "What are you looking for?"}/></div>
@@ -97,6 +128,7 @@ function MarketplaceContent() {
       })}</div>}
       <div className="market-help"><div><h2>Not sure where to start?</h2><p>Open a listing to see the price, who is offering it, and what to do next.</p></div><Link href="/marketplace?tab=exchange" className="button-secondary">Explore available jobs<ArrowUpRight size={17}/></Link></div>
     </main>
+    <footer className={styles.marketFooter}><span>© {new Date().getFullYear()} KÓ WON · From Nigeria, toward Africa.</span><Link href="/#our-story">Our story ↗</Link></footer>
   </div>;
 }
 
