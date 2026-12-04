@@ -16,10 +16,10 @@ const publicSans = Public_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: "KÓ WON — Talent, Services & Bigger Possibilities",
+    default: "KÓ WON — Find Local Services & Freelance Talent in Nigeria",
     template: "%s | KÓ WON",
   },
-  description: "Discover freelance talent and local services. Rooted in Nigerian student entrepreneurship, KÓ WON is growing toward a broader African marketplace.",
+  description: "Find freelancers, local services and businesses in Nigeria. Explore creative skills, fashion, repairs, beauty and more on KÓ WON.",
   keywords: [
     "Kowon",
     "Nigerian freelancers",
@@ -27,26 +27,21 @@ export const metadata: Metadata = {
     "campus crafts",
     "bespoke tailoring Nigeria",
     "affordable web designers Lagos",
-    "escrow payments Nigeria",
     "student talents",
   ],
   authors: [{ name: "KÓ WON" }],
   creator: "KÓ WON",
-  metadataBase: new URL("https://kowon.com.ng"),
-  alternates: {
-    canonical: "/",
-  },
+  metadataBase: new URL("https://kowon.ng"),
   openGraph: {
     type: "website",
     locale: "en_NG",
-    url: "https://kowon.com.ng",
-    title: "KÓ WON — Talent, Services & Bigger Possibilities",
+    title: "KÓ WON — Find Local Services & Freelance Talent in Nigeria",
     description: "Explore freelance talent and local services, from our Nigerian student roots toward an African marketplace.",
     siteName: "KÓ WON",
   },
   twitter: {
     card: "summary_large_image",
-    title: "KÓ WON — Talent, Services & Bigger Possibilities",
+    title: "KÓ WON — Find Local Services & Freelance Talent in Nigeria",
     description: "Explore freelance talent and local services, from our Nigerian student roots toward an African marketplace.",
   },
   robots: {

@@ -1,7 +1,7 @@
 import { MetadataRoute } from "next";
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = "https://kowon.com.ng";
+  const baseUrl = "https://kowon.ng";
 
   return {
     rules: {

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight, ArrowRight, Search, Plus } from "lucide-react";
@@ -10,6 +11,8 @@ import cameraPhoto from "@/public/FrontPage/videographer.jpeg";
 import beautyPhoto from "@/public/FrontPage/Makeup.jpeg";
 import repairPhoto from "@/public/FrontPage/REpair2.jpeg";
 import heritagePhoto from "@/public/FrontPage/african-heritage.jpeg";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const marketplace = (category: string) => `/marketplace?tab=showcase&category=${encodeURIComponent(category)}`;
 
