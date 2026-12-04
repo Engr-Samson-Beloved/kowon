@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     default: "KÓ WON — Local Commerce & Services Marketplace",
     template: "%s | KÓ WON",
   },
-  description: "Discover trusted local businesses, independent talent, products, and services across Nigeria and Africa.",
+  description: "Discover trusted local businesses, independent talent, freelancers, products, and services across Nigeria and Africa.",
   keywords: [
     "Kowon",
     "local businesses Nigeria",
@@ -29,6 +29,7 @@ export const metadata: Metadata = {
     "local services marketplace",
     "African storefront",
     "skilled artisans Nigeria",
+    "student talents",
   ],
   authors: [{ name: "KÓ WON" }],
   creator: "KÓ WON",
@@ -41,13 +42,13 @@ export const metadata: Metadata = {
     locale: "en_NG",
     url: "https://kowon.ng",
     title: "KÓ WON — Local Commerce & Services Marketplace",
-    description: "Discover local businesses, independent talent, products, and services on KÓ WON.",
+    description: "Discover local businesses, independent talent, freelancers, products, and services on KÓ WON.",
     siteName: "KÓ WON",
   },
   twitter: {
     card: "summary_large_image",
     title: "KÓ WON — Local Commerce & Services Marketplace",
-    description: "Discover local businesses, independent talent, products, and services on KÓ WON.",
+    description: "Discover local businesses, independent talent, freelancers, products, and services on KÓ WON.",
   },
   robots: {
     index: true,

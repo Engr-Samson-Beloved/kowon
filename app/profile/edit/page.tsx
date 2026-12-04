@@ -400,6 +400,7 @@ function ProfileEditContent() {
       setFeedback({ type: "error", message: "Please enter your business or brand name." });
       return;
     }
+
     if (!fullName.trim()) {
       setFeedback({ type: "error", message: "Please enter your full name." });
       return;
@@ -826,6 +827,7 @@ function ProfileEditContent() {
                   className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
                   placeholder="e.g. Yaba, Lagos"
                 />
+                <p className="text-sm text-stone-600 mt-1">Add your town and country so people can find you. Avoid your exact home address.</p>
               </div>
             </div>
 

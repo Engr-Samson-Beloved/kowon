@@ -167,7 +167,6 @@ function MarketplaceContent() {
     (category === "All" || category === itemCategory) &&
     (!price || amount <= Number(price)) &&
     `${title} ${extra} ${categoryLabel(itemCategory)}`.toLowerCase().includes(query.trim().toLowerCase());
-
   const services = gigs.filter(
     (g) =>
       matches(g.title, g.category, g.starting_price, `${g.artisan?.company_name || ""} ${g.artisan?.full_name || ""}`) &&
@@ -212,7 +211,6 @@ function MarketplaceContent() {
     setLocationFilter("");
     setDeliveryFilter("all");
   };
-
   const tabUrl = (id: string) => {
     const values = new URLSearchParams({ tab: id });
     if (query) values.set("q", query);
@@ -288,6 +286,12 @@ function MarketplaceContent() {
         <span>DIFFERENT SKILLS. ONE SHARED SPIRIT.</span>
       </div>
       <main className="marketplace-shell app-container py-10 sm:py-14">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-stone-600">Looking for a local business?</p>
+          <Link href="/businesses" className="button-secondary">
+            Find businesses by area <ArrowUpRight size={17} />
+          </Link>
+        </div>
         <nav className="market-tabs" aria-label="What would you like to do?">
           {tabs.map(({ id, name, icon: Icon }) => (
             <Link key={id} href={tabUrl(id)} aria-current={tab === id ? "page" : undefined}>

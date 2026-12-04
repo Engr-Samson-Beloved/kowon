@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight, ArrowRight, Search, Plus } from "lucide-react";
@@ -11,6 +12,8 @@ import beautyPhoto from "@/public/FrontPage/Makeup.jpeg";
 import repairPhoto from "@/public/FrontPage/REpair2.jpeg";
 import heritagePhoto from "@/public/FrontPage/african-heritage.jpeg";
 
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
 const marketplace = (category: string) => `/marketplace?tab=showcase&category=${encodeURIComponent(category)}`;
 
 function Asterisk({ className = "" }: { className?: string }) {
@@ -20,7 +23,6 @@ function Asterisk({ className = "" }: { className?: string }) {
 export default function Page() {
   return (
     <div className={styles.landing}>
-      <div className={styles.announcement}>Born on campus. Made for bigger things. <a href="#our-story">This is KÓ WON <ArrowUpRight size={13} /></a></div>
       <Navbar />
       <main>
         <section className={`${styles.wrap} ${styles.hero}`}>
@@ -57,7 +59,7 @@ export default function Page() {
         <div className={styles.wovenBand} aria-hidden="true"><span>MADE HERE.</span><Asterisk /><span>FOUND HERE.</span><Asterisk /><span>BUILT TOGETHER.</span><Asterisk /></div>
 
         <section id="marketplace" className={`${styles.wrap} ${styles.introduction}`}>
-          <ScrollAnimate><p className={styles.eyebrow}>Everyday needs. Extraordinary people.</p><div className={styles.sectionHeading}><h2>There’s someone<br /><em>for that.</em></h2><div><p>From something made by hand to something built online. There’s a whole world of skill to discover.</p><Link href="/marketplace" className={styles.underlined}>Explore all services <ArrowUpRight size={19} /></Link></div></div></ScrollAnimate>
+          <ScrollAnimate><p className={styles.eyebrow}>Everyday needs. Extraordinary people.</p><div className={styles.sectionHeading}><h2>There’s someone<br /><em>for that.</em></h2><div><p>From something made by hand to something built online. There’s a whole world of skill to discover.</p><Link href="/marketplace" className={styles.underlined}>Explore all services <ArrowUpRight size={19} /></Link><br/><Link href="/businesses" className={styles.underlined}>Find businesses by area <ArrowUpRight size={19} /></Link></div></div></ScrollAnimate>
         </section>
 
         <section className={styles.styleScene} aria-labelledby="style-heading">
@@ -101,7 +103,7 @@ export default function Page() {
         </section>
 
         <section id="roadmap" className={styles.roadmap}><div className={styles.wrap}><div className={styles.roadmapHeading}><p className={styles.eyebrow}>A look ahead · Planned, not live yet</p><h2>Growing with<br /><em>the way you work.</em></h2><p>Our next chapter is about helping you show up, stand out, and work with more confidence.</p></div><div className={styles.roadmapList}>{[
-          ["A home for your business", "Planned business profiles will give your brand, work, and services a place to be discovered—not just the jobs you post."],
+          ["A home for your business", "Create a business profile with your name, location, and details so people can discover your business."],
           ["More confidence in who you choose", "We’re planning business verification, including CAC checks in Nigeria, search visibility for verified businesses, customer reviews, and reporting tools."],
           ["Payment protection & useful AI tools", "Proposed escrow would hold and release payment against agreed work. Planned AI tools would help improve listing descriptions and product photos. Terms and dispute handling will be defined before launch."],
           ["Clear pricing as we grow", "We’re exploring subscriptions and transaction-based fees as we expand beyond Nigeria. Prices, supported markets, and terms will be shared before you commit."],

@@ -36,6 +36,7 @@ export default function SignupPage() {
   const [school, setSchool] = useState("");
   const [skill, setSkill] = useState("");
   const [companyName, setCompanyName] = useState("");
+  const [businessLocation, setBusinessLocation] = useState("");
   const [businessCategory, setBusinessCategory] = useState("");
   const [location, setLocation] = useState("");
 
@@ -340,6 +341,7 @@ export default function SignupPage() {
                     </div>
                   </div>
 
+                  {/* Business Industry */}
                   <div className="space-y-1.5">
                     <label htmlFor="business-category" className="text-sm normal-case tracking-normal text-stone-600 font-semibold block">
                       Industry / business type

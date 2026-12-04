@@ -22,10 +22,10 @@
   outline-offset: 5px;
 }
 .wrap { width: 100%; max-width: 1240px; padding-inline: 40px; margin-inline: auto; }
-.announcement { background: #a63e26; color: #fff4db; padding: 9px 20px; font-size: 11px; display: flex; justify-content: center; align-items: center; gap: 20px; }
+.announcement { background: #a63e26; color: #fff4db; padding: 9px 20px; font-size: 14px; display: flex; justify-content: center; align-items: center; gap: 20px; }
 .announcement a { display: inline-flex; align-items: center; gap: 4px; text-decoration: underline; text-underline-offset: 3px; }
 .landing > header { background: #f6efdfed; border-color: #d8d3c1; }
-.eyebrow { font-size: 10px; font-weight: 650; line-height: 1.7; letter-spacing: .13em; text-transform: uppercase; }
+.eyebrow { font-size: 14px; font-weight: 650; line-height: 1.7; letter-spacing: .13em; text-transform: uppercase; }
 .hero { display: grid; grid-template-columns: 1.03fr 1fr; gap: 25px; align-items: center; padding-top: 58px; padding-bottom: 78px; }
 .heroCopy { position: relative; z-index: 2; padding-bottom: 15px; }
 .heroCopy > .eyebrow { display: flex; align-items: center; gap: 11px; color: #76633c; }
@@ -37,7 +37,7 @@
 .search > svg { flex-shrink: 0; color: #66705a; }
 .search input { width: 100%; min-width: 0; font-size: 14px; padding: 9px 0; border: 0; background: transparent; }
 .search button { width: 46px; height: 46px; flex-shrink: 0; display: grid; place-items: center; color: #fff8e6; background: #294637; border-radius: 0; }
-.quickLinks { display: flex; flex-wrap: wrap; align-items: center; gap: 13px; font-size: 11px; margin: 17px 0 27px; }
+.quickLinks { display: flex; flex-wrap: wrap; align-items: center; gap: 13px; font-size: 14px; margin: 17px 0 27px; }
 .quickLinks > span { color: #74725c; }
 .quickLinks a { text-decoration: underline; text-decoration-color: #9e9c7a; text-underline-offset: 4px; }
 .underlined, .lightLink { display: inline-flex; align-items: center; gap: 22px; font-size: 14px; font-weight: 600; border-bottom: 1px solid currentColor; padding-block: 10px; min-height: 44px; }
@@ -88,7 +88,7 @@
 .lightLink { margin-top: 20px; }
 .cameraFigure { position: relative; margin-right: 27px; }
 .cameraImage { height: 530px; position: relative; transform: rotate(3deg); clip-path: polygon(3% 0,100% 3%,97% 100%,0 97%); }
-.cameraFigure figcaption { font-size: 10px; letter-spacing: .04em; margin-top: 23px; text-align: right; color: #c7c6b6; }
+.cameraFigure figcaption { font-size: 14px; letter-spacing: .04em; margin-top: 23px; text-align: right; color: #c7c6b6; }
 .cameraStar { width: 94px; height: 94px; position: absolute; bottom: 2px; left: -45px; color: #d5a43e; transform: rotate(13deg); }
 .learnScene { padding-block: 96px; }
 .learningHeading { display: flex; justify-content: space-between; align-items: end; gap: 30px; margin-bottom: 38px; }
@@ -138,11 +138,11 @@
 .footer { padding-top: 40px; background: #efe6d2; }
 .footerLinks { display: flex; justify-content: space-between; align-items: center; gap: 30px; }
 .footerLinks p { font: italic 18px Georgia,serif; }
-.footerLinks nav { display: flex; gap: 26px; font-size: 12px; }
+.footerLinks nav { display: flex; gap: 26px; font-size: 14px; }
 .footerLinks a { padding-block: 12px; }
 .wordmark { font-size: clamp(75px,15.5vw,210px); line-height: 1.2; font-weight: 750; letter-spacing: -.085em; display: flex; align-items: center; justify-content: space-between; white-space: nowrap; padding-block: 10px; }
 .wordmark > span { font-size: .8em; font-weight: 400; }
-.footerBottom { display: flex; justify-content: space-between; gap: 20px; border-top: 1px solid #c7c5ac; padding-block: 22px; color: #6d6a52; font-size: 10px; }
+.footerBottom { display: flex; justify-content: space-between; gap: 20px; border-top: 1px solid #c7c5ac; padding-block: 22px; color: #6d6a52; font-size: 14px; }
 @keyframes portraitIn { from { opacity: 0; transform: translateY(18px) rotate(-2deg); } to { opacity: 1; transform: translateY(0) rotate(-5deg); } }
 @media (max-width: 1100px) {
   .hero h1 { font-size: clamp(63px, 7.3vw, 82px); }
@@ -165,15 +165,15 @@
 }
 @media (max-width: 760px) {
   .wrap { padding-inline: 23px; }
-  .announcement { font-size: 9px; gap: 12px; padding-inline: 10px; }
+  .announcement { font-size: 14px; gap: 12px; padding-inline: 10px; }
   .hero { grid-template-columns: 1fr; gap: 22px; padding-top: 37px; padding-bottom: 39px; }
   .heroCopy { padding: 0; }
   .hero h1 { font-size: clamp(63px,12.7vw,92px); margin: 21px 0; }
-  .eyebrow { font-size: 9px; letter-spacing: .1em; }
+  .eyebrow { font-size: 14px; letter-spacing: .1em; }
   .heroLead { font-size: 14px; max-width: 440px; }
   .search { max-width: 100%; margin-top: 22px; }
   .search input { font-size: 16px; }
-  .quickLinks { font-size: 11px; gap: 12px; margin-block: 15px 18px; }
+  .quickLinks { font-size: 14px; gap: 12px; margin-block: 15px 18px; }
   .underlined, .lightLink { font-size: 13px; }
   .heroArt { width: 100%; max-width: 490px; margin: 14px auto 0; height: 460px; }
   .heroPortrait { left: 16%; width: 65%; height: 385px; }
@@ -185,7 +185,7 @@
   .heroStar { width: 65px; height: 65px; right: 7%; top: -9px; }
   .verticalNote { font-size: 7px; bottom: 66px; right: -8px; }
   .stitchLine { inset: 5px 3px 45px 10px; }
-  .wovenBand { padding: 17px 15px; gap: 16px; font-size: 9px; letter-spacing: .09em; justify-content: space-around; }
+  .wovenBand { padding: 17px 15px; gap: 16px; font-size: 14px; letter-spacing: .09em; justify-content: space-around; }
   .wovenBand svg { width: 17px; height: 17px; }
   .wovenBand svg:last-child { display: none; }
   .introduction { padding-top: 49px; padding-bottom: 39px; }
@@ -212,7 +212,7 @@
   .createBackdrop { font-size: 27vw; bottom: 0; }
   .cameraFigure { width: 86%; max-width: 420px; justify-self: end; margin-right: 8px; }
   .cameraImage { height: 425px; }
-  .cameraFigure figcaption { font-size: 9px; max-width: 260px; margin-left: auto; line-height: 1.7; }
+  .cameraFigure figcaption { font-size: 14px; max-width: 260px; margin-left: auto; line-height: 1.7; }
   .cameraStar { width: 73px; height: 73px; left: -39px; bottom: 7px; }
   .learnScene { padding-block: 53px; }
   .learningHeading { align-items: start; gap: 10px; margin-bottom: 26px; }
@@ -242,12 +242,12 @@
   .invitation h2 { font-size: clamp(46px,10vw,68px); margin-block: 21px 29px; }
   .invitationStar { width: 73px; height: 73px; left: -29px; top: 21px; }
   .invitationLinks { gap: 10px; flex-wrap: wrap; }
-  .invitationLinks a { font-size: 12px; gap: 12px; padding: 14px; }
+  .invitationLinks a { font-size: 14px; gap: 12px; padding: 14px; }
   .footer { padding-top: 29px; }
   .footerLinks { flex-direction: column; align-items: start; gap: 8px; }
-  .footerLinks nav { font-size: 11px; gap: 18px; flex-wrap: wrap; }
+  .footerLinks nav { font-size: 14px; gap: 18px; flex-wrap: wrap; }
   .wordmark { font-size: 17vw; padding-block: 14px; }
-  .footerBottom { font-size: 9px; }
+  .footerBottom { font-size: 14px; }
 }
 @media (max-width: 370px) {
   .wrap { padding-inline: 19px; }
@@ -270,4 +270,10 @@
 @media (prefers-reduced-motion: reduce) {
   .landing *, .landing *::before, .landing *::after { animation: none!important; transition: none!important; scroll-behavior: auto!important; }
   .landing [class*="opacity-0"] { opacity: 1!important; transform: none!important; }
+}
+/* Keep the larger supporting labels readable without clipping on small screens. */
+@media (max-width: 760px) {
+  .wovenBand { flex-wrap: wrap; white-space: normal; row-gap: 8px; text-align: center; }
+  .announcement { flex-wrap: wrap; }
+  .footerLinks nav { line-height: 1.6; }
 }
