@@ -1,42 +1,46 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  TrendingUp,
   Layers,
   Wallet,
-  GraduationCap,
-  Search,
-  MapPin,
-  Star,
-  ChevronRight,
-  CheckCircle2,
-  Clock,
-  Plus,
-  HelpCircle,
-  Percent,
   Sparkles,
-  Scissors,
-  Code,
-  AlertCircle,
-  Camera,
-  ShoppingBag,
-  Loader2
+  Plus,
+  Loader2,
+  Building2,
+  Share2,
+  Check,
+  Edit3,
+  ExternalLink,
+  MessageSquare,
+  Archive,
+  Eye,
+  EyeOff,
+  ImagePlus,
+  Briefcase,
 } from "lucide-react";
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
-import { ensureUserProfile } from "@/lib/auth-helpers";
-import type { Profile, Gig, Product, Proposal, Order } from "@/lib/types";
+import { ensureUserProfile, fetchPublicProfilesMap, getStorefrontPath } from "@/lib/auth-helpers";
+import {
+  DELIVERY_MODE_LABELS,
+  GIG_CATEGORIES,
+} from "@/lib/types";
+import type {
+  DeliveryMode,
+  Enquiry,
+  Gig,
+  ListingStatus,
+  Order,
+  Product,
+  ProductDeliveryMode,
+  Profile,
+  Proposal,
+  ServicePricingType,
+} from "@/lib/types";
 
-// Helper: pick icon for a category string
-function categoryIcon(cat: string) {
-  if (cat.toLowerCase().includes("code") || cat.toLowerCase().includes("dev")) return Code;
-  return Scissors;
-}
-
-// Financials shape returned by RPC
 interface ArtisanFinancials {
   available_earnings: number;
   locked_escrow: number;
@@ -45,50 +49,63 @@ interface ArtisanFinancials {
 
 export default function ArtisanDashboard() {
   const router = useRouter();
-  const [activeSubTab, setActiveSubTab] = useState<"showcase" | "products" | "pitches">("showcase");
+  const [activeSubTab, setActiveSubTab] = useState<"showcase" | "products" | "enquiries" | "pitches">("showcase");
+  const gigPhotoRef = useRef<HTMLInputElement>(null);
+  const productPhotoRef = useRef<HTMLInputElement>(null);
 
-  // Auth + profile
   const [userId, setUserId] = useState<string | null>(null);
   const [userProfile, setUserProfile] = useState<Profile | null>(null);
   const [pageLoading, setPageLoading] = useState(true);
+  const [copiedLink, setCopiedLink] = useState(false);
 
-  // Data lists
   const [gigs, setGigs] = useState<Gig[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [pitches, setPitches] = useState<(Proposal & { project?: { title: string; budget: number; client?: { full_name: string } } })[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
 
-  // Financials
   const [financials, setFinancials] = useState<ArtisanFinancials>({
     available_earnings: 0,
     locked_escrow: 0,
     total_completed_earnings: 0,
   });
 
-  // Avatar upload
   const [isUploading, setIsUploading] = useState(false);
 
   // Goal tracker
-  const [goalName, setGoalName] = useState("School Tuition fees");
+  const [goalName, setGoalName] = useState("Grow my business");
   const [goalTarget, setGoalTarget] = useState("150000");
   const [isEditingGoal, setIsEditingGoal] = useState(false);
 
-  // Add gig form
+  // Service form (create or edit)
+  const [editingGigId, setEditingGigId] = useState<string | null>(null);
   const [newGigTitle, setNewGigTitle] = useState("");
+  const [newGigDesc, setNewGigDesc] = useState("");
   const [newGigPrice, setNewGigPrice] = useState("");
-  const [newGigCategory, setNewGigCategory] = useState("Code & Dev");
+  const [newGigPricingType, setNewGigPricingType] = useState<ServicePricingType>("starting_at");
+  const [newGigCategory, setNewGigCategory] = useState<string>(GIG_CATEGORIES[0]);
+  const [newGigDeliveryDays, setNewGigDeliveryDays] = useState("3");
+  const [newGigDuration, setNewGigDuration] = useState("");
+  const [newGigDeliveryMode, setNewGigDeliveryMode] = useState<DeliveryMode>("both");
+  const [newGigImageUrl, setNewGigImageUrl] = useState("");
+  const [newGigStatus, setNewGigStatus] = useState<ListingStatus>("published");
   const [isAddingGig, setIsAddingGig] = useState(false);
   const [isSavingGig, setIsSavingGig] = useState(false);
 
-  // Add product form
+  // Product form (create or edit)
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [newProductTitle, setNewProductTitle] = useState("");
+  const [newProductDesc, setNewProductDesc] = useState("");
   const [newProductPrice, setNewProductPrice] = useState("");
-  const [newProductStock, setNewProductStock] = useState("");
-  const [newProductCategory, setNewProductCategory] = useState("Fashion & Crafts");
+  const [newProductStock, setNewProductStock] = useState("1");
+  const [newProductCategory, setNewProductCategory] = useState<string>("Fashion & Crafts");
+  const [newProductVariants, setNewProductVariants] = useState("");
+  const [newProductDeliveryMode, setNewProductDeliveryMode] = useState<ProductDeliveryMode>("both");
+  const [newProductImageUrl, setNewProductImageUrl] = useState("");
+  const [newProductStatus, setNewProductStatus] = useState<ListingStatus>("published");
   const [isAddingProduct, setIsAddingProduct] = useState(false);
   const [isSavingProduct, setIsSavingProduct] = useState(false);
 
-  // ─── Fetch helpers ─────────────────────────────────
   const fetchGigs = useCallback(async (uid: string) => {
     const { data } = await supabase
       .from("gigs")
@@ -107,41 +124,68 @@ export default function ArtisanDashboard() {
     if (data) setProducts(data as Product[]);
   }, []);
 
+  const fetchEnquiries = useCallback(async (uid: string) => {
+    const { data } = await supabase
+      .from("enquiries")
+      .select("*")
+      .eq("recipient_id", uid)
+      .order("created_at", { ascending: false });
+    if (data) setEnquiries(data as Enquiry[]);
+  }, []);
+
   const fetchPitches = useCallback(async (uid: string) => {
     const { data } = await supabase
       .from("proposals")
-      .select("*, project:projects(title, budget, client:profiles(full_name))")
+      .select("*, project:projects(title, budget, client_id)")
       .eq("artisan_id", uid)
       .order("created_at", { ascending: false });
-    if (data) setPitches(data as any);
+    if (data) {
+      const clientIds = data.map((p: any) => p.project?.client_id).filter(Boolean);
+      const profilesMap = await fetchPublicProfilesMap(clientIds);
+      setPitches(
+        data.map((p: any) => ({
+          ...p,
+          project: p.project
+            ? { ...p.project, client: profilesMap[p.project.client_id] }
+            : undefined,
+        }))
+      );
+    }
   }, []);
 
   const fetchOrders = useCallback(async (uid: string) => {
     const { data } = await supabase
       .from("orders")
-      .select("*, client:profiles!orders_client_id_fkey(full_name, company_name)")
+      .select("*")
       .eq("artisan_id", uid)
       .neq("order_status", "cancelled")
       .order("created_at", { ascending: false });
-    if (data) setOrders(data as Order[]);
+    if (data) {
+      const profilesMap = await fetchPublicProfilesMap(data.map((o: any) => o.client_id));
+      setOrders(data.map((o: any) => ({ ...o, client: profilesMap[o.client_id] })) as Order[]);
+    }
   }, []);
 
   const fetchFinancials = useCallback(async (uid: string) => {
     const { data } = await supabase.rpc("get_artisan_financials", { uid });
     if (data) {
-      setFinancials({
-        available_earnings: data.available_earnings ?? 0,
-        locked_escrow: data.locked_escrow ?? 0,
-        total_completed_earnings: data.total_completed_earnings ?? 0,
-      });
+      const row = Array.isArray(data) ? data[0] : data;
+      if (row) {
+        setFinancials({
+          available_earnings: row.available_earnings ?? 0,
+          locked_escrow: row.locked_escrow ?? 0,
+          total_completed_earnings: row.total_completed ?? row.total_completed_earnings ?? 0,
+        });
+      }
     }
   }, []);
 
-  // ─── Initial load ──────────────────────────────────
   useEffect(() => {
     const init = async () => {
       setPageLoading(true);
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) {
         syncAuthCookie(false);
         router.replace("/auth/login?redirect=/dashboard/artisan");
@@ -150,13 +194,13 @@ export default function ArtisanDashboard() {
 
       setUserId(user.id);
 
-      const profile = await ensureUserProfile(user, { role: "student" });
+      const profile = await ensureUserProfile(user);
       if (profile) setUserProfile(profile);
 
-      // Parallel data fetches
       await Promise.all([
         fetchGigs(user.id),
         fetchProducts(user.id),
+        fetchEnquiries(user.id),
         fetchPitches(user.id),
         fetchOrders(user.id),
         fetchFinancials(user.id),
@@ -165,132 +209,245 @@ export default function ArtisanDashboard() {
       setPageLoading(false);
     };
 
-    init();
-  }, [router, fetchGigs, fetchProducts, fetchPitches, fetchOrders, fetchFinancials]);
+    void init();
+  }, [router, fetchGigs, fetchProducts, fetchEnquiries, fetchPitches, fetchOrders, fetchFinancials]);
 
-  // ─── Derived state ─────────────────────────────────
+  const isBusiness = userProfile?.role === "business";
+  const storefrontPath = getStorefrontPath(userProfile, userId || undefined);
   const artisanRank = userProfile?.rank || "Bronze";
-  const hasSubscription = userProfile?.is_subscribed || false;
   const { available_earnings: availableEarnings, locked_escrow: lockedEscrow, total_completed_earnings: totalCompletedEarnings } = financials;
   const progressPercent = Math.min(
-    Math.round(((availableEarnings + lockedEscrow + totalCompletedEarnings) / parseFloat(goalTarget || "1")) * 100),
+    Math.round(((availableEarnings + lockedEscrow + totalCompletedEarnings) / Math.max(parseFloat(goalTarget || "1"), 1)) * 100),
     100
   );
 
-  // ─── Avatar upload ─────────────────────────────────
+  const handleCopyStorefront = async () => {
+    const fullUrl =
+      typeof window !== "undefined" ? `${window.location.origin}${storefrontPath}` : `https://kowon.ng${storefrontPath}`;
+    try {
+      await navigator.clipboard.writeText(fullUrl);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
+
+  const uploadListingImage = async (file: File, folder: string): Promise<string | null> => {
+    if (!userId) return null;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      alert("Please upload a JPG, PNG, or WebP image.");
+      return null;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      alert("Image must be 2MB or smaller.");
+      return null;
+    }
+    const ext = file.name.split(".").pop() || "png";
+    const filePath = `${userId}/${folder}-${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from("avatars").upload(filePath, file, { upsert: true });
+    if (error) {
+      alert("Image upload failed: " + error.message);
+      return null;
+    }
+    const {
+      data: { publicUrl },
+    } = supabase.storage.from("avatars").getPublicUrl(filePath);
+    return publicUrl;
+  };
+
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !userId) return;
-
     setIsUploading(true);
-
     try {
-      const fileExt = file.name.split('.').pop();
-      const filePath = `avatars/${userId}-${Date.now()}.${fileExt}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('avatars')
-        .upload(filePath, file, { upsert: true });
-
-      if (uploadError) {
-        alert("Upload failed. Make sure you have created a public bucket named 'avatars' in your Supabase storage dashboard.\nError: " + uploadError.message);
-        return;
-      }
-
-      const { data: { publicUrl } } = supabase.storage
-        .from('avatars')
-        .getPublicUrl(filePath);
-
-      // Update profiles table
+      const publicUrl = await uploadListingImage(file, "avatar");
+      if (!publicUrl) return;
       const { error: updateError } = await supabase
         .from("profiles")
         .update({ avatar_url: publicUrl })
         .eq("id", userId);
-
       if (updateError) {
-        alert("Failed to update profile avatar: " + updateError.message);
+        alert("Failed to update photo: " + updateError.message);
         return;
       }
-
-      setUserProfile(prev => prev ? { ...prev, avatar_url: publicUrl } : null);
-      alert("🎉 Profile avatar updated successfully! The new image is active and optimized.");
-    } catch (err: any) {
-      console.error(err);
-      alert("An unexpected error occurred during upload: " + err.message);
+      setUserProfile((prev) => (prev ? { ...prev, avatar_url: publicUrl } : null));
     } finally {
       setIsUploading(false);
     }
   };
 
-  // ─── Add service ───────────────────────────────────────
-  const handleAddGig = async (e: React.FormEvent) => {
+  const resetGigForm = () => {
+    setEditingGigId(null);
+    setNewGigTitle("");
+    setNewGigDesc("");
+    setNewGigPrice("");
+    setNewGigPricingType("starting_at");
+    setNewGigCategory(GIG_CATEGORIES[0]);
+    setNewGigDeliveryDays("3");
+    setNewGigDuration("");
+    setNewGigDeliveryMode("both");
+    setNewGigImageUrl("");
+    setNewGigStatus("published");
+    setIsAddingGig(false);
+  };
+
+  const startEditGig = (gig: Gig) => {
+    setEditingGigId(gig.id);
+    setNewGigTitle(gig.title);
+    setNewGigDesc(gig.description || "");
+    setNewGigPrice(String(gig.starting_price ?? 0));
+    setNewGigPricingType(gig.pricing_type || "starting_at");
+    setNewGigCategory(gig.category);
+    setNewGigDeliveryDays(String(gig.delivery_days ?? 3));
+    setNewGigDuration(gig.duration_label || "");
+    setNewGigDeliveryMode(gig.delivery_mode || "both");
+    setNewGigImageUrl(gig.image_url || "");
+    setNewGigStatus(gig.status || (gig.is_active ? "published" : "draft"));
+    setIsAddingGig(true);
+  };
+
+  const handleSaveGig = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newGigTitle || !newGigPrice || !userId) return;
+    if (!newGigTitle.trim() || !userId) return;
+    if (newGigPricingType !== "quote" && !newGigPrice) return;
 
     setIsSavingGig(true);
-    const { error } = await supabase.from("gigs").insert({
+    const payload = {
       artisan_id: userId,
-      title: newGigTitle,
-      description: "",
+      title: newGigTitle.trim(),
+      description: newGigDesc.trim(),
       category: newGigCategory,
-      starting_price: parseFloat(newGigPrice),
-      delivery_days: 3,
-      skills: [],
-    });
+      starting_price: newGigPricingType === "quote" ? parseFloat(newGigPrice || "0") : parseFloat(newGigPrice),
+      pricing_type: newGigPricingType,
+      delivery_days: Math.max(parseInt(newGigDeliveryDays || "1", 10), 1),
+      duration_label: newGigDuration.trim() || null,
+      delivery_mode: newGigDeliveryMode,
+      home_service: newGigDeliveryMode === "home_service",
+      image_url: newGigImageUrl.trim() || null,
+      status: newGigStatus,
+      is_active: newGigStatus === "published",
+      updated_at: new Date().toISOString(),
+    };
+
+    const { error } = editingGigId
+      ? await supabase.from("gigs").update(payload).eq("id", editingGigId).eq("artisan_id", userId)
+      : await supabase.from("gigs").insert({ ...payload, skills: [] });
 
     if (error) {
-      alert("Failed to create gig: " + error.message);
+      alert("Failed to save service: " + error.message);
       setIsSavingGig(false);
       return;
     }
 
     await fetchGigs(userId);
-    setNewGigTitle("");
-    setNewGigPrice("");
-    setIsAddingGig(false);
+    resetGigForm();
     setIsSavingGig(false);
   };
 
-  // ─── Add Product ───────────────────────────────────
-  const handleAddProduct = async (e: React.FormEvent) => {
+  const handleGigStatusChange = async (gigId: string, nextStatus: ListingStatus) => {
+    if (!userId) return;
+    await supabase
+      .from("gigs")
+      .update({ status: nextStatus, is_active: nextStatus === "published", updated_at: new Date().toISOString() })
+      .eq("id", gigId)
+      .eq("artisan_id", userId);
+    await fetchGigs(userId);
+  };
+
+  const resetProductForm = () => {
+    setEditingProductId(null);
+    setNewProductTitle("");
+    setNewProductDesc("");
+    setNewProductPrice("");
+    setNewProductStock("1");
+    setNewProductCategory("Fashion & Crafts");
+    setNewProductVariants("");
+    setNewProductDeliveryMode("both");
+    setNewProductImageUrl("");
+    setNewProductStatus("published");
+    setIsAddingProduct(false);
+  };
+
+  const startEditProduct = (prod: Product) => {
+    setEditingProductId(prod.id);
+    setNewProductTitle(prod.title);
+    setNewProductDesc(prod.description || "");
+    setNewProductPrice(String(prod.price ?? 0));
+    setNewProductStock(String(prod.in_stock ?? 1));
+    setNewProductCategory(prod.category);
+    setNewProductVariants((prod.variants || []).join(", "));
+    setNewProductDeliveryMode(prod.delivery_mode || "both");
+    setNewProductImageUrl(prod.image_url || "");
+    setNewProductStatus(prod.status || (prod.is_active ? "published" : "draft"));
+    setIsAddingProduct(true);
+  };
+
+  const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newProductTitle || !newProductPrice || !userId) return;
+    if (!newProductTitle.trim() || !newProductPrice || !userId) return;
 
     setIsSavingProduct(true);
-    const { error } = await supabase.from("products").insert({
+    const variants = newProductVariants
+      .split(",")
+      .map((v) => v.trim())
+      .filter(Boolean);
+
+    const payload = {
       artisan_id: userId,
-      title: newProductTitle,
-      description: "",
+      title: newProductTitle.trim(),
+      description: newProductDesc.trim(),
       category: newProductCategory,
       price: parseFloat(newProductPrice),
-      in_stock: parseInt(newProductStock) || 1,
-    });
+      in_stock: Math.max(parseInt(newProductStock || "0", 10), 0),
+      variants,
+      delivery_mode: newProductDeliveryMode,
+      image_url: newProductImageUrl.trim() || null,
+      status: newProductStatus,
+      is_active: newProductStatus === "published",
+      updated_at: new Date().toISOString(),
+    };
+
+    const { error } = editingProductId
+      ? await supabase.from("products").update(payload).eq("id", editingProductId).eq("artisan_id", userId)
+      : await supabase.from("products").insert(payload);
 
     if (error) {
-      alert("Failed to create product: " + error.message);
+      alert("Failed to save product: " + error.message);
       setIsSavingProduct(false);
       return;
     }
 
     await fetchProducts(userId);
-    setNewProductTitle("");
-    setNewProductPrice("");
-    setNewProductStock("");
-    setIsAddingProduct(false);
+    resetProductForm();
     setIsSavingProduct(false);
   };
 
-  // ─── Subscription toggle (updates profiles table) ──
+  const handleProductStatusChange = async (productId: string, nextStatus: ListingStatus) => {
+    if (!userId) return;
+    await supabase
+      .from("products")
+      .update({ status: nextStatus, is_active: nextStatus === "published", updated_at: new Date().toISOString() })
+      .eq("id", productId)
+      .eq("artisan_id", userId);
+    await fetchProducts(userId);
+  };
+
+  const handleEnquiryStatus = async (enquiryId: string, status: "replied" | "closed") => {
+    if (!userId) return;
+    await supabase.from("enquiries").update({ status }).eq("id", enquiryId).eq("recipient_id", userId);
+    await fetchEnquiries(userId);
+  };
+
   const handleCancelSubscription = async () => {
     if (!userId) return;
     await supabase
       .from("profiles")
       .update({ is_subscribed: false, rank: "Bronze" })
       .eq("id", userId);
-    setUserProfile(prev => prev ? { ...prev, is_subscribed: false, rank: "Bronze" } : null);
+    setUserProfile((prev) => (prev ? { ...prev, is_subscribed: false, rank: "Bronze" } : null));
   };
 
-  // ─── Loading state ─────────────────────────────────
   if (pageLoading) {
     return (
       <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
@@ -298,57 +455,94 @@ export default function ArtisanDashboard() {
         <div className="flex-1 flex items-center justify-center">
           <div className="flex flex-col items-center gap-3">
             <Loader2 className="h-8 w-8 text-primary animate-spin" />
-            <span className="text-sm text-stone-600 normal-case tracking-normal font-bold">Loading your account…</span>
+            <span className="text-sm text-stone-600 normal-case tracking-normal font-bold">Loading your storefront…</span>
           </div>
         </div>
       </div>
     );
   }
 
+  const newEnquiriesCount = enquiries.filter((e) => e.status === "new").length;
+  const displayName = isBusiness
+    ? userProfile?.company_name || userProfile?.full_name || "Business Storefront"
+    : userProfile?.full_name || "My Storefront";
+
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
-
-      {/* Reusable navbar */}
       <Navbar />
 
-      {/* MAIN LAYOUT GRID (Borderless Background Layout) */}
       <main className="app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
-        <div className="lg:col-span-12 page-heading"><div><span className="eyebrow">My account</span><h1>My work</h1><p>Manage your services and products, check your jobs, and read offers you have sent.</p></div><Link href="/dashboard/inbox" className="button-secondary">Read my messages</Link></div>
+        <div className="lg:col-span-12 page-heading">
+          <div>
+            <span className="eyebrow">{isBusiness ? "Business Storefront" : "Talent Workspace"}</span>
+            <h1>{displayName}</h1>
+            <p>Manage your services and products, reply to customer enquiries, and track active work.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" onClick={handleCopyStorefront} className="button-secondary">
+              {copiedLink ? <Check className="h-4 w-4 text-green-600" /> : <Share2 className="h-4 w-4" />}
+              {copiedLink ? "Link copied" : "Share link"}
+            </button>
+            <Link href="/profile/edit" className="button-secondary">
+              <Edit3 className="h-4 w-4" />
+              Edit storefront
+            </Link>
+            <Link href="/dashboard/inbox" className="button-secondary">
+              Messages
+            </Link>
+          </div>
+        </div>
 
-
-        {/* Left Columns: Financial & Goals Panel (Spans 4 columns) */}
+        {/* Left Columns */}
         <div className="lg:col-span-4 space-y-6">
-
-          {/* Profile details overview */}
+          {/* Profile Overview */}
           <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
             <div className="flex items-center gap-4">
-              <label className="cursor-pointer block relative h-14 w-14 rounded-full overflow-hidden border border-border hover:border-primary transition-all duration-300">
+              <label className="cursor-pointer block relative h-14 w-14 rounded-full overflow-hidden border border-border hover:border-primary transition-all duration-300 shrink-0">
                 {isUploading ? (
                   <div className="h-full w-full bg-neutral-100 flex items-center justify-center">
                     <span className="inline-block h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                   </div>
                 ) : userProfile?.avatar_url ? (
-                  <img src={userProfile.avatar_url} alt="Avatar" className="h-full w-full object-cover" />
+                  <img src={userProfile.avatar_url} alt={displayName} className="h-full w-full object-cover" />
                 ) : (
-                  <div className="h-full w-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm normal-case">
-                    {userProfile?.full_name ? userProfile.full_name.split(" ").slice(0, 2).map(n => n[0]).join("") : "SA"}
+                  <div className="h-full w-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
+                    {displayName.substring(0, 2).toUpperCase()}
                   </div>
                 )}
                 <input aria-label="Upload a photo" type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" disabled={isUploading} />
               </label>
-              <div>
-                <h3 className="text-sm font-bold text-foreground">{userProfile?.full_name || "Artisan"}</h3>
-                <p className="text-sm text-stone-600 font-sans">{userProfile?.school || "—"}</p>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="bg-primary/20 text-primary border border-primary/30 text-sm normal-case font-bold px-2 py-0.5 tracking-normal">
-                    My work
-                  </span>
-                </div>
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-foreground truncate">{displayName}</h3>
+                <p className="text-xs text-stone-600 truncate">
+                  {userProfile?.skill_category || userProfile?.school || "Independent Provider"}
+                </p>
+                <span className="bg-primary/20 text-primary border border-primary/30 text-xs font-bold px-2 py-0.5 mt-1 inline-flex items-center gap-1">
+                  {isBusiness && <Building2 className="h-3 w-3" />}
+                  {isBusiness ? "Business Owner" : "Independent Talent"}
+                </span>
               </div>
+            </div>
+
+            <div className="pt-3 border-t border-border flex flex-wrap gap-2">
+              <Link
+                href={storefrontPath}
+                className="flex-1 text-center border border-border text-xs font-bold px-3 py-2 hover:border-primary transition-colors flex items-center justify-center gap-1.5"
+              >
+                Public Storefront
+                <ExternalLink className="h-3.5 w-3.5" />
+              </Link>
+              <Link
+                href="/dashboard/client"
+                className="flex-1 text-center bg-primary/10 text-primary border border-primary/20 text-xs font-bold px-3 py-2 hover:bg-primary hover:text-primary-foreground transition-colors flex items-center justify-center gap-1.5"
+              >
+                <Briefcase className="h-3.5 w-3.5" />
+                Post a Job
+              </Link>
             </div>
           </div>
 
-          {/* Income status block */}
+          {/* Financial Status */}
           <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
             <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
               Financial Status
@@ -356,36 +550,36 @@ export default function ArtisanDashboard() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
-                <span className="text-sm text-stone-600 normal-case tracking-normal font-semibold">Available</span>
+                <span className="text-sm text-stone-600 font-semibold">Available</span>
                 <p className="text-xl font-bold text-foreground font-sans">₦{availableEarnings.toLocaleString()}</p>
               </div>
               <div className="space-y-1">
-                <span className="text-sm text-stone-600 normal-case tracking-normal font-semibold">Order amount on hold</span>
+                <span className="text-sm text-stone-600 font-semibold">Order amount on hold</span>
                 <p className="text-xl font-bold text-primary font-sans">₦{lockedEscrow.toLocaleString()}</p>
               </div>
             </div>
 
             <div className="border-t border-border pt-4 flex justify-between items-center">
               <div>
-                <span className="text-sm text-stone-600 normal-case tracking-normal">Total Completed</span>
+                <span className="text-sm text-stone-600">Total Completed</span>
                 <p className="text-sm font-semibold">₦{totalCompletedEarnings.toLocaleString()}</p>
               </div>
-              <button className="bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-4 py-2 hover:bg-foreground hover:text-background transition-colors flex items-center gap-1 cursor-pointer">
+              <span className="bg-primary/10 text-primary text-xs font-bold px-3 py-1.5 flex items-center gap-1">
                 <Wallet className="h-3.5 w-3.5" />
-                Payout
-              </button>
+                Orders
+              </span>
             </div>
           </div>
 
-          {/* Goals Milestone Tracker */}
+          {/* Goal Tracker */}
           <div className="bg-card rounded-2xl border border-border p-6 space-y-6">
             <div className="flex items-center justify-between">
               <span className="text-sm normal-case tracking-normal text-stone-600 font-bold">
-                Artisan Goal Tracker
+                Revenue Goal Tracker
               </span>
               <button
                 onClick={() => setIsEditingGoal(!isEditingGoal)}
-                className="text-sm text-primary normal-case font-bold hover:underline cursor-pointer"
+                className="text-sm text-primary font-bold hover:underline cursor-pointer"
               >
                 {isEditingGoal ? "Close" : "Edit"}
               </button>
@@ -394,8 +588,9 @@ export default function ArtisanDashboard() {
             {isEditingGoal ? (
               <div className="space-y-3 p-3 bg-background border border-border">
                 <div className="space-y-1">
-                  <label className="text-sm normal-case text-stone-600 font-semibold">What are you saving for?</label>
-                  <input aria-label="What are you saving for?"
+                  <label className="text-sm text-stone-600 font-semibold">What are you targeting?</label>
+                  <input
+                    aria-label="Goal name"
                     type="text"
                     value={goalName}
                     onChange={(e) => setGoalName(e.target.value)}
@@ -403,17 +598,18 @@ export default function ArtisanDashboard() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-sm normal-case text-stone-600 font-semibold">Your budget (₦)</label>
-                  <input aria-label="Your budget (₦)"
+                  <label className="text-sm text-stone-600 font-semibold">Target amount (₦)</label>
+                  <input
+                    aria-label="Target amount"
                     type="text"
                     value={goalTarget}
-                    onChange={(e) => setGoalTarget(e.target.value)}
+                    onChange={(e) => setGoalTarget(e.target.value.replace(/[^0-9]/g, ""))}
                     className="w-full bg-background border border-border text-sm p-2 outline-none focus:border-primary"
                   />
                 </div>
                 <button
                   onClick={() => setIsEditingGoal(false)}
-                  className="bg-primary text-primary-foreground w-full py-1.5 text-sm font-semibold normal-case tracking-normal hover:bg-foreground hover:text-background transition-colors cursor-pointer"
+                  className="bg-primary text-primary-foreground w-full py-1.5 text-sm font-semibold"
                 >
                   Save Goal
                 </button>
@@ -426,7 +622,7 @@ export default function ArtisanDashboard() {
                     Targeting: {goalName}
                   </h4>
                   <p className="text-sm text-stone-600 mt-1">
-                    Goal Target: ₦{parseFloat(goalTarget).toLocaleString()}
+                    Goal Target: ₦{parseFloat(goalTarget || "0").toLocaleString()}
                   </p>
                 </div>
 
@@ -436,90 +632,48 @@ export default function ArtisanDashboard() {
                     <span className="font-semibold text-primary">{progressPercent}%</span>
                   </div>
                   <div className="h-2 w-full bg-stone-100 overflow-hidden">
-                    <div
-                      className="h-full bg-primary transition-all duration-1000 ease-out"
-                      style={{ width: `${progressPercent}%` }}
-                    />
+                    <div className="h-full bg-primary transition-all duration-1000 ease-out" style={{ width: `${progressPercent}%` }} />
                   </div>
                 </div>
               </div>
             )}
           </div>
 
-          {/* Leveling Booster */}
-          <div className="bg-card rounded-2xl border border-border p-6 space-y-6">
+          {/* Profile Status */}
+          <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-sm normal-case tracking-normal text-stone-600 font-bold">
-                My profile status
+                Profile Status
               </span>
-              <span className={`text-sm normal-case font-bold px-2 py-0.5 border ${
-                artisanRank === "Gold Pro"
-                  ? "bg-amber-500/10 text-amber-600 border-amber-500/20 animate-pulse"
-                  : "bg-orange-500/10 text-orange-600 border-orange-500/20"
-              }`}>
-                {artisanRank} Badge
+              <span className="bg-orange-500/10 text-orange-600 border-orange-500/20 text-xs font-bold px-2 py-0.5 border">
+                {artisanRank}
               </span>
             </div>
-
-            <div className="space-y-4">
-              {artisanRank !== "Gold Pro" ? (
-                <>
-                  <div className="space-y-2">
-                    <h4 className="text-sm font-semibold text-stone-600">Path to Silver Badge:</h4>
-                    <div className="text-sm space-y-1 text-stone-600">
-                      <div className="flex justify-between">
-                        <span>Completed Jobs</span>
-                        <span className="font-semibold text-foreground">{userProfile?.completed_jobs ?? 0} / 5</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Rating Average</span>
-                        <span className="font-semibold text-foreground">{userProfile?.avg_rating?.toFixed(1) ?? "0.0"} / 4.5</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="border-t border-border pt-4 space-y-3">
-                    <div className="bg-primary/5 border border-primary/20 p-4 space-y-2">
-                      <h4 className="text-sm font-bold text-primary flex items-center gap-1.5">
-                        <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                        More tools are on the way
-                      </h4>
-                      <p className="text-sm text-stone-600 leading-normal font-normal">
-                        Additional business tools and visibility options are planned. Prices and availability will be announced before launch.
-                      </p>
-                    </div>
-                    <Link href="/#roadmap" className="button-secondary w-full">See what’s coming</Link>
-                  </div>
-                </>
-              ) : (
-                <div className="space-y-3">
-                  <div className="bg-amber-500/5 border border-amber-500/20 p-4 space-y-2">
-                    <h4 className="text-sm font-bold text-amber-600 flex items-center gap-1.5">
-                      <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                      Gold Pro profile
-                    </h4>
-                    <p className="text-sm text-stone-600 leading-normal font-normal">
-                      Your profile has Gold Pro status. You can manage your existing subscription below.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleCancelSubscription}
-                    className="w-full border border-border hover:border-red-500 hover:text-red-500 text-sm normal-case tracking-normal font-semibold py-2.5 transition-colors cursor-pointer"
-                  >
-                    Cancel Subscription
-                  </button>
-                </div>
-              )}
+            <div className="text-sm space-y-1 text-stone-600">
+              <div className="flex justify-between">
+                <span>Completed Orders</span>
+                <span className="font-semibold text-foreground">{userProfile?.completed_jobs ?? 0}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Rating Average</span>
+                <span className="font-semibold text-foreground">{userProfile?.avg_rating?.toFixed(1) ?? "0.0"}</span>
+              </div>
             </div>
+            {artisanRank === "Gold Pro" && (
+              <button
+                type="button"
+                onClick={handleCancelSubscription}
+                className="w-full border border-border hover:border-red-500 hover:text-red-500 text-sm font-semibold py-2 transition-colors"
+              >
+                Cancel Subscription
+              </button>
+            )}
           </div>
-
         </div>
 
-        {/* Right Columns: Orders & Listings (Spans 8 columns) */}
+        {/* Right Columns */}
         <div className="lg:col-span-8 space-y-8">
-
-          {/* Section A: Current jobs */}
+          {/* Active Orders */}
           <div className="space-y-4">
             <h2 className="font-sans text-2xl font-bold flex items-center gap-2">
               <Layers className="h-6 w-6 text-primary shrink-0" />
@@ -528,208 +682,478 @@ export default function ArtisanDashboard() {
 
             {orders.length === 0 ? (
               <div className="bg-card rounded-2xl border border-border p-6">
-                <p className="text-sm text-stone-600 text-center">No active contracts yet. Land your first gig to get started.</p>
+                <p className="text-sm text-stone-600 text-center">No active orders yet.</p>
               </div>
             ) : (
-              orders.filter(o => o.order_status !== "completed").map((order) => (
+              orders.filter((o) => o.order_status !== "completed").map((order) => (
                 <div key={order.id} className="bg-card rounded-2xl border border-border p-6 space-y-4">
                   <div className="flex justify-between items-center">
                     <div>
                       <h3 className="text-sm font-semibold text-foreground">{order.title}</h3>
                       <p className="text-sm text-stone-600 mt-0.5">
-                        Client: {order.client?.full_name || order.client?.company_name || "—"} • Budget: ₦{order.amount.toLocaleString()}
+                        Customer: {order.client?.company_name || order.client?.full_name || "—"} • Budget: ₦{order.amount.toLocaleString()}
                       </p>
                     </div>
-                    <span className={`text-sm normal-case font-bold px-2 py-0.5 border ${
-                      order.order_status === "delivered"
-                        ? "bg-amber-500/10 text-amber-600 border-amber-500/20"
-                        : order.order_status === "revision"
-                        ? "bg-red-500/10 text-red-600 border-red-500/20"
-                        : "bg-primary/10 text-primary border-primary/20"
-                    }`}>
-                      {order.order_status === "in_progress" ? "In Progress"
-                        : order.order_status === "delivered" ? "Review Pending"
-                        : order.order_status === "revision" ? "Revision Requested"
-                        : order.order_status}
+                    <span className="bg-primary/10 text-primary border-primary/20 text-xs font-bold px-2 py-0.5 border">
+                      {order.order_status === "in_progress"
+                        ? "In Progress"
+                        : order.order_status === "delivered"
+                          ? "Review Pending"
+                          : order.order_status}
                     </span>
                   </div>
-                  <p className="text-sm text-stone-600 leading-relaxed font-normal">
-                    {order.milestone || "Milestone details will appear here once set by the client."}
-                  </p>
                 </div>
               ))
             )}
           </div>
 
-          {/* Section B: Listings Tab Navigation */}
+          {/* Catalogue, Enquiries & Offers */}
           <div className="space-y-6">
-            <div className="flex justify-between items-center border-b border-border pb-2">
-              <div className="flex gap-6 text-sm font-semibold normal-case tracking-normal">
+            <div className="flex flex-wrap justify-between items-center gap-3 border-b border-border pb-2">
+              <div className="flex flex-wrap gap-5 text-sm font-semibold">
                 <button
                   onClick={() => setActiveSubTab("showcase")}
                   className={`pb-2.5 transition-all cursor-pointer ${activeSubTab === "showcase" ? "border-b-2 border-primary text-foreground" : "text-stone-600 hover:text-foreground"}`}
                 >
-                  My services
+                  Services ({gigs.length})
                 </button>
                 <button
                   onClick={() => setActiveSubTab("products")}
                   className={`pb-2.5 transition-all cursor-pointer ${activeSubTab === "products" ? "border-b-2 border-primary text-foreground" : "text-stone-600 hover:text-foreground"}`}
                 >
-                  My Products (Direct Shop)
+                  Products ({products.length})
+                </button>
+                <button
+                  onClick={() => setActiveSubTab("enquiries")}
+                  className={`pb-2.5 transition-all cursor-pointer flex items-center gap-1.5 ${activeSubTab === "enquiries" ? "border-b-2 border-primary text-foreground" : "text-stone-600 hover:text-foreground"}`}
+                >
+                  Enquiries ({enquiries.length})
+                  {newEnquiriesCount > 0 && (
+                    <span className="bg-primary text-primary-foreground text-[11px] font-bold px-1.5 py-0.5 rounded-full">
+                      {newEnquiriesCount}
+                    </span>
+                  )}
                 </button>
                 <button
                   onClick={() => setActiveSubTab("pitches")}
                   className={`pb-2.5 transition-all cursor-pointer ${activeSubTab === "pitches" ? "border-b-2 border-primary text-foreground" : "text-stone-600 hover:text-foreground"}`}
                 >
-                  My offers ({pitches.length})
+                  Job offers ({pitches.length})
                 </button>
               </div>
 
               {activeSubTab === "showcase" && (
                 <button
-                  onClick={() => setIsAddingGig(!isAddingGig)}
-                  className="bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-3 py-1.5 hover:bg-foreground hover:text-background transition-colors flex items-center gap-1 cursor-pointer"
+                  onClick={() => {
+                    if (isAddingGig) resetGigForm();
+                    else setIsAddingGig(true);
+                  }}
+                  className="bg-primary text-primary-foreground text-sm font-bold px-3 py-1.5 hover:bg-foreground hover:text-background transition-colors flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  Add service
+                  {isAddingGig ? "Cancel" : "Add service"}
                 </button>
               )}
 
               {activeSubTab === "products" && (
                 <button
-                  onClick={() => setIsAddingProduct(!isAddingProduct)}
-                  className="bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-3 py-1.5 hover:bg-foreground hover:text-background transition-colors flex items-center gap-1 cursor-pointer"
+                  onClick={() => {
+                    if (isAddingProduct) resetProductForm();
+                    else setIsAddingProduct(true);
+                  }}
+                  className="bg-primary text-primary-foreground text-sm font-bold px-3 py-1.5 hover:bg-foreground hover:text-background transition-colors flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  Add Product
+                  {isAddingProduct ? "Cancel" : "Add product"}
                 </button>
               )}
             </div>
 
-            {/* Add service form */}
-            {isAddingGig && (
-              <form onSubmit={handleAddGig} className="bg-card rounded-2xl border border-border p-5 space-y-4 animate-fade-in">
-                <h3 className="text-sm normal-case text-stone-600 font-bold">Add a service</h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Add / Edit Service Form */}
+            {activeSubTab === "showcase" && isAddingGig && (
+              <form onSubmit={handleSaveGig} className="bg-card rounded-2xl border border-border p-5 space-y-4">
+                <h3 className="text-sm font-bold text-stone-700">
+                  {editingGigId ? "Edit Service" : "Add a Service"}
+                </h3>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <label className="text-sm normal-case text-stone-600 font-bold block">Service Title</label>
-                    <input aria-label="Service Title"
+                    <label className="text-xs font-bold text-stone-600 block">Service Title *</label>
+                    <input
+                      aria-label="Service Title"
                       type="text"
-                      placeholder="e.g. I will build a website for your shop"
                       required
+                      placeholder="e.g. Custom Ankara Suit Tailoring"
                       value={newGigTitle}
                       onChange={(e) => setNewGigTitle(e.target.value)}
-                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
+                      className="w-full bg-background border border-border text-sm p-2.5"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-sm normal-case text-stone-600 font-bold block">Price from (₦)</label>
-                    <input aria-label="Price from (₦)"
-                      type="text"
-                      placeholder="e.g. 35000"
-                      required
-                      value={newGigPrice}
-                      onChange={(e) => setNewGigPrice(e.target.value.replace(/[^0-9]/g, ""))}
-                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-sm normal-case text-stone-600 font-bold block">Category</label>
-                    <select aria-label="Category"
+                    <label className="text-xs font-bold text-stone-600 block">Category *</label>
+                    <select
+                      aria-label="Service Category"
                       value={newGigCategory}
                       onChange={(e) => setNewGigCategory(e.target.value)}
-                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary h-[38px]"
+                      className="w-full bg-background border border-border text-sm p-2.5"
                     >
-                      <option value="Code & Dev">Code & Dev</option>
-                      <option value="Fashion & Crafts">Fashion & Crafts</option>
-                      <option value="Visual Media">Visual Media</option>
-                      <option value="Academics">Academics</option>
+                      {GIG_CATEGORIES.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
                     </select>
                   </div>
                 </div>
-                <button
-                  type="submit"
-                  disabled={isSavingGig}
-                  className="bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-6 py-2 hover:bg-foreground hover:text-background transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-2"
-                >
-                  {isSavingGig && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  Save service
-                </button>
-              </form>
-            )}
 
-            {/* Add Product form */}
-            {isAddingProduct && (
-              <form onSubmit={handleAddProduct} className="bg-card rounded-2xl border border-border p-5 space-y-4 animate-fade-in">
-                <h3 className="text-sm normal-case text-stone-600 font-bold">Add a product</h3>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                  <div className="space-y-1 md:col-span-2">
-                    <label className="text-sm normal-case text-stone-600 font-bold block">Product Name</label>
-                    <input aria-label="Product Name"
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-stone-600 block">Description</label>
+                  <textarea
+                    aria-label="Service Description"
+                    rows={3}
+                    value={newGigDesc}
+                    onChange={(e) => setNewGigDesc(e.target.value)}
+                    placeholder="What is included, requirements, and what the customer gets."
+                    className="w-full bg-background border border-border text-sm p-2.5 resize-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-stone-600 block">Pricing Type</label>
+                    <select
+                      aria-label="Pricing Type"
+                      value={newGigPricingType}
+                      onChange={(e) => setNewGigPricingType(e.target.value as ServicePricingType)}
+                      className="w-full bg-background border border-border text-sm p-2.5"
+                    >
+                      <option value="starting_at">Starting from</option>
+                      <option value="fixed">Fixed price</option>
+                      <option value="quote">Request quote</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-stone-600 block">
+                      {newGigPricingType === "quote" ? "Estimate (optional ₦)" : "Price (₦) *"}
+                    </label>
+                    <input
+                      aria-label="Service Price"
                       type="text"
-                      placeholder="e.g. Crocheted Handbag"
-                      required
-                      value={newProductTitle}
-                      onChange={(e) => setNewProductTitle(e.target.value)}
-                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
+                      required={newGigPricingType !== "quote"}
+                      placeholder="e.g. 25000"
+                      value={newGigPrice}
+                      onChange={(e) => setNewGigPrice(e.target.value.replace(/[^0-9]/g, ""))}
+                      className="w-full bg-background border border-border text-sm p-2.5"
                     />
                   </div>
+
                   <div className="space-y-1">
-                    <label className="text-sm normal-case text-stone-600 font-bold block">Price (₦)</label>
-                    <input aria-label="Price (₦)"
+                    <label className="text-xs font-bold text-stone-600 block">Delivery Days</label>
+                    <input
+                      aria-label="Delivery Days"
                       type="text"
-                      placeholder="e.g. 15000"
-                      required
-                      value={newProductPrice}
-                      onChange={(e) => setNewProductPrice(e.target.value.replace(/[^0-9]/g, ""))}
-                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
+                      value={newGigDeliveryDays}
+                      onChange={(e) => setNewGigDeliveryDays(e.target.value.replace(/[^0-9]/g, ""))}
+                      className="w-full bg-background border border-border text-sm p-2.5"
                     />
                   </div>
+
                   <div className="space-y-1">
-                    <label className="text-sm normal-case text-stone-600 font-bold block">How many are available?</label>
-                    <input aria-label="How many are available?"
+                    <label className="text-xs font-bold text-stone-600 block">Session Duration</label>
+                    <input
+                      aria-label="Session Duration"
                       type="text"
-                      placeholder="e.g. 3"
-                      required
-                      value={newProductStock}
-                      onChange={(e) => setNewProductStock(e.target.value.replace(/[^0-9]/g, ""))}
-                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
+                      placeholder="e.g. 90 mins"
+                      value={newGigDuration}
+                      onChange={(e) => setNewGigDuration(e.target.value)}
+                      className="w-full bg-background border border-border text-sm p-2.5"
                     />
                   </div>
                 </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-stone-600 block">Fulfilment Mode</label>
+                    <select
+                      aria-label="Fulfilment Mode"
+                      value={newGigDeliveryMode}
+                      onChange={(e) => setNewGigDeliveryMode(e.target.value as DeliveryMode)}
+                      className="w-full bg-background border border-border text-sm p-2.5"
+                    >
+                      {(Object.keys(DELIVERY_MODE_LABELS) as DeliveryMode[]).map((m) => (
+                        <option key={m} value={m}>{DELIVERY_MODE_LABELS[m]}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-stone-600 block">Listing Photo</label>
+                    <div className="flex gap-2">
+                      <input
+                        aria-label="Service Photo URL"
+                        type="text"
+                        placeholder="Upload or paste URL"
+                        value={newGigImageUrl}
+                        onChange={(e) => setNewGigImageUrl(e.target.value)}
+                        className="flex-1 bg-background border border-border text-sm p-2.5"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => gigPhotoRef.current?.click()}
+                        className="border border-border px-3 text-xs font-semibold hover:border-primary"
+                      >
+                        <ImagePlus className="h-4 w-4" />
+                      </button>
+                      <input
+                        ref={gigPhotoRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const url = await uploadListingImage(file, "gig");
+                          if (url) setNewGigImageUrl(url);
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-stone-600 block">Status</label>
+                    <select
+                      aria-label="Listing Status"
+                      value={newGigStatus}
+                      onChange={(e) => setNewGigStatus(e.target.value as ListingStatus)}
+                      className="w-full bg-background border border-border text-sm p-2.5"
+                    >
+                      <option value="published">Published (Live)</option>
+                      <option value="draft">Draft (Hidden)</option>
+                    </select>
+                  </div>
+                </div>
+
                 <button
                   type="submit"
-                  disabled={isSavingProduct}
-                  className="bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-6 py-2 hover:bg-foreground hover:text-background transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-2"
+                  disabled={isSavingGig}
+                  className="bg-primary text-primary-foreground text-sm font-bold px-6 py-2.5 hover:bg-foreground hover:text-background transition-colors disabled:opacity-50 flex items-center gap-2"
                 >
-                  {isSavingProduct && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  Save Product
+                  {isSavingGig && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {editingGigId ? "Update service" : "Save service"}
                 </button>
               </form>
             )}
 
-            {/* Sub-tab 1: Gigs List (Borderless Design) */}
+            {/* Add / Edit Product Form */}
+            {activeSubTab === "products" && isAddingProduct && (
+              <form onSubmit={handleSaveProduct} className="bg-card rounded-2xl border border-border p-5 space-y-4">
+                <h3 className="text-sm font-bold text-stone-700">
+                  {editingProductId ? "Edit Product" : "Add a Product"}
+                </h3>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-stone-600 block">Product Name *</label>
+                    <input
+                      aria-label="Product Name"
+                      type="text"
+                      required
+                      placeholder="e.g. Handmade Leather Tote Bag"
+                      value={newProductTitle}
+                      onChange={(e) => setNewProductTitle(e.target.value)}
+                      className="w-full bg-background border border-border text-sm p-2.5"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-stone-600 block">Category *</label>
+                    <select
+                      aria-label="Product Category"
+                      value={newProductCategory}
+                      onChange={(e) => setNewProductCategory(e.target.value)}
+                      className="w-full bg-background border border-border text-sm p-2.5"
+                    >
+                      {GIG_CATEGORIES.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-stone-600 block">Description</label>
+                  <textarea
+                    aria-label="Product Description"
+                    rows={3}
+                    value={newProductDesc}
+                    onChange={(e) => setNewProductDesc(e.target.value)}
+                    placeholder="Materials, sizing, condition, or delivery details."
+                    className="w-full bg-background border border-border text-sm p-2.5 resize-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-stone-600 block">Price (₦) *</label>
+                    <input
+                      aria-label="Product Price"
+                      type="text"
+                      required
+                      placeholder="e.g. 15000"
+                      value={newProductPrice}
+                      onChange={(e) => setNewProductPrice(e.target.value.replace(/[^0-9]/g, ""))}
+                      className="w-full bg-background border border-border text-sm p-2.5"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-stone-600 block">Stock Available</label>
+                    <input
+                      aria-label="Stock Available"
+                      type="text"
+                      required
+                      value={newProductStock}
+                      onChange={(e) => setNewProductStock(e.target.value.replace(/[^0-9]/g, ""))}
+                      className="w-full bg-background border border-border text-sm p-2.5"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-stone-600 block">Variants (comma separated)</label>
+                    <input
+                      aria-label="Product Variants"
+                      type="text"
+                      placeholder="e.g. Small, Medium, Large"
+                      value={newProductVariants}
+                      onChange={(e) => setNewProductVariants(e.target.value)}
+                      className="w-full bg-background border border-border text-sm p-2.5"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-stone-600 block">Fulfilment</label>
+                    <select
+                      aria-label="Product Delivery Mode"
+                      value={newProductDeliveryMode}
+                      onChange={(e) => setNewProductDeliveryMode(e.target.value as ProductDeliveryMode)}
+                      className="w-full bg-background border border-border text-sm p-2.5"
+                    >
+                      <option value="both">Pickup & Delivery</option>
+                      <option value="delivery">Delivery only</option>
+                      <option value="pickup">Pickup only</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-stone-600 block">Product Photo</label>
+                    <div className="flex gap-2">
+                      <input
+                        aria-label="Product Photo URL"
+                        type="text"
+                        placeholder="Upload or paste URL"
+                        value={newProductImageUrl}
+                        onChange={(e) => setNewProductImageUrl(e.target.value)}
+                        className="flex-1 bg-background border border-border text-sm p-2.5"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => productPhotoRef.current?.click()}
+                        className="border border-border px-3 text-xs font-semibold hover:border-primary"
+                      >
+                        <ImagePlus className="h-4 w-4" />
+                      </button>
+                      <input
+                        ref={productPhotoRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const url = await uploadListingImage(file, "product");
+                          if (url) setNewProductImageUrl(url);
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-stone-600 block">Status</label>
+                    <select
+                      aria-label="Product Status"
+                      value={newProductStatus}
+                      onChange={(e) => setNewProductStatus(e.target.value as ListingStatus)}
+                      className="w-full bg-background border border-border text-sm p-2.5"
+                    >
+                      <option value="published">Published (Live)</option>
+                      <option value="draft">Draft (Hidden)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isSavingProduct}
+                  className="bg-primary text-primary-foreground text-sm font-bold px-6 py-2.5 hover:bg-foreground hover:text-background transition-colors disabled:opacity-50 flex items-center gap-2"
+                >
+                  {isSavingProduct && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {editingProductId ? "Update product" : "Save product"}
+                </button>
+              </form>
+            )}
+
+            {/* Services List */}
             {activeSubTab === "showcase" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {gigs.length === 0 ? (
                   <div className="col-span-full bg-card rounded-2xl border border-border p-8 text-center">
-                    <p className="text-sm text-stone-600">You haven’t added any services yet. Choose Add service to tell people what you offer.</p>
+                    <p className="text-sm text-stone-600">You haven’t added any services yet.</p>
                   </div>
                 ) : (
                   gigs.map((gig) => {
-                    const Icon = categoryIcon(gig.category);
+                    const status = gig.status || (gig.is_active ? "published" : "draft");
                     return (
-                      <div key={gig.id} className="bg-card rounded-2xl border border-border hover:bg-stone-50 p-5 flex flex-col justify-between min-h-44 transition-all duration-300">
+                      <div key={gig.id} className="bg-card rounded-2xl border border-border p-5 flex flex-col justify-between gap-4">
                         <div>
-                          <div className="flex justify-between items-start">
-                            <span className="text-sm normal-case tracking-normal text-stone-600 font-sans">{gig.category}</span>
-                            <span className="text-sm font-bold font-sans text-primary">₦{gig.starting_price.toLocaleString()}</span>
+                          <div className="flex justify-between items-start gap-2">
+                            <span className="text-xs text-stone-600 font-semibold">{gig.category}</span>
+                            <span className={`text-[11px] font-bold px-2 py-0.5 border ${
+                              status === "published"
+                                ? "bg-green-500/10 text-green-700 border-green-500/20"
+                                : status === "archived"
+                                  ? "bg-stone-200 text-stone-600 border-stone-300"
+                                  : "bg-amber-500/10 text-amber-700 border-amber-500/20"
+                            }`}>
+                              {status}
+                            </span>
                           </div>
-                          <h4 className="font-sans text-sm font-semibold text-foreground mt-2 leading-snug">{gig.title}</h4>
+                          <h4 className="font-sans text-sm font-bold text-foreground mt-2">{gig.title}</h4>
+                          <p className="text-sm font-bold text-primary mt-1">
+                            {gig.pricing_type === "quote"
+                              ? "Request quote"
+                              : `₦${gig.starting_price.toLocaleString()}`}
+                          </p>
                         </div>
-                        <div className="flex justify-between items-center text-sm text-stone-600 border-t border-border pt-2.5 mt-4">
-                          <span>Standard Delivery: {gig.delivery_days} days</span>
-                          <Link href={`/gig/${gig.id}`} className="text-primary underline underline-offset-4">View service</Link>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs">
+                          <div className="flex items-center gap-2">
+                            <button type="button" onClick={() => startEditGig(gig)} className="text-stone-700 hover:text-primary font-semibold flex items-center gap-1">
+                              <Edit3 className="h-3.5 w-3.5" /> Edit
+                            </button>
+                            {status === "published" ? (
+                              <button type="button" onClick={() => handleGigStatusChange(gig.id, "draft")} className="text-stone-700 hover:text-primary font-semibold flex items-center gap-1">
+                                <EyeOff className="h-3.5 w-3.5" /> Unpublish
+                              </button>
+                            ) : (
+                              <button type="button" onClick={() => handleGigStatusChange(gig.id, "published")} className="text-green-700 hover:underline font-semibold flex items-center gap-1">
+                                <Eye className="h-3.5 w-3.5" /> Publish
+                              </button>
+                            )}
+                            {status !== "archived" && (
+                              <button type="button" onClick={() => handleGigStatusChange(gig.id, "archived")} className="text-stone-500 hover:text-red-600 font-semibold flex items-center gap-1">
+                                <Archive className="h-3.5 w-3.5" /> Archive
+                              </button>
+                            )}
+                          </div>
+                          <Link href={`/gig/${gig.id}`} className="text-primary underline font-semibold">View</Link>
                         </div>
                       </div>
                     );
@@ -738,26 +1162,109 @@ export default function ArtisanDashboard() {
               </div>
             )}
 
-            {/* Sub-tab 2: Products List (Borderless Design) */}
+            {/* Products List */}
             {activeSubTab === "products" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {products.length === 0 ? (
                   <div className="col-span-full bg-card rounded-2xl border border-border p-8 text-center">
-                    <p className="text-sm text-stone-600">You haven’t added any products yet. Choose Add product to create your first listing.</p>
+                    <p className="text-sm text-stone-600">You haven’t added any products yet.</p>
                   </div>
                 ) : (
-                  products.map((prod) => (
-                    <div key={prod.id} className="bg-card rounded-2xl border border-border hover:bg-stone-50 p-5 flex flex-col justify-between min-h-44 transition-all duration-300">
-                      <div>
-                        <div className="flex justify-between items-start">
-                          <span className="text-sm normal-case tracking-normal text-stone-600 font-sans">{prod.category}</span>
-                          <span className="text-sm font-bold font-sans text-primary">₦{prod.price.toLocaleString()}</span>
+                  products.map((prod) => {
+                    const status = prod.status || (prod.is_active ? "published" : "draft");
+                    return (
+                      <div key={prod.id} className="bg-card rounded-2xl border border-border p-5 flex flex-col justify-between gap-4">
+                        <div>
+                          <div className="flex justify-between items-start gap-2">
+                            <span className="text-xs text-stone-600 font-semibold">{prod.category}</span>
+                            <span className={`text-[11px] font-bold px-2 py-0.5 border ${
+                              status === "published"
+                                ? "bg-green-500/10 text-green-700 border-green-500/20"
+                                : status === "archived"
+                                  ? "bg-stone-200 text-stone-600 border-stone-300"
+                                  : "bg-amber-500/10 text-amber-700 border-amber-500/20"
+                            }`}>
+                              {status}
+                            </span>
+                          </div>
+                          <h4 className="font-sans text-sm font-bold text-foreground mt-2">{prod.title}</h4>
+                          <div className="flex items-center justify-between mt-1 text-xs text-stone-600">
+                            <span className="text-sm font-bold text-primary">₦{prod.price.toLocaleString()}</span>
+                            <span>{prod.in_stock} in stock</span>
+                          </div>
                         </div>
-                        <h4 className="font-sans text-sm font-semibold text-foreground mt-2 leading-snug">{prod.title}</h4>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs">
+                          <div className="flex items-center gap-2">
+                            <button type="button" onClick={() => startEditProduct(prod)} className="text-stone-700 hover:text-primary font-semibold flex items-center gap-1">
+                              <Edit3 className="h-3.5 w-3.5" /> Edit
+                            </button>
+                            {status === "published" ? (
+                              <button type="button" onClick={() => handleProductStatusChange(prod.id, "draft")} className="text-stone-700 hover:text-primary font-semibold flex items-center gap-1">
+                                <EyeOff className="h-3.5 w-3.5" /> Unpublish
+                              </button>
+                            ) : (
+                              <button type="button" onClick={() => handleProductStatusChange(prod.id, "published")} className="text-green-700 hover:underline font-semibold flex items-center gap-1">
+                                <Eye className="h-3.5 w-3.5" /> Publish
+                              </button>
+                            )}
+                            {status !== "archived" && (
+                              <button type="button" onClick={() => handleProductStatusChange(prod.id, "archived")} className="text-stone-500 hover:text-red-600 font-semibold flex items-center gap-1">
+                                <Archive className="h-3.5 w-3.5" /> Archive
+                              </button>
+                            )}
+                          </div>
+                          <Link href={`/product/${prod.id}`} className="text-primary underline font-semibold">View</Link>
+                        </div>
                       </div>
-                      <div className="flex justify-between items-center text-sm text-stone-600 border-t border-border pt-2.5 mt-4">
-                        <span>Available: <strong>{prod.in_stock}</strong></span>
-                        <Link href={`/product/${prod.id}`} className="text-primary underline underline-offset-4">View product</Link>
+                    );
+                  })
+                )}
+              </div>
+            )}
+
+            {/* Customer Enquiries */}
+            {activeSubTab === "enquiries" && (
+              <div className="space-y-4">
+                {enquiries.length === 0 ? (
+                  <div className="bg-card rounded-2xl border border-border p-8 text-center">
+                    <MessageSquare className="h-7 w-7 text-stone-400 mx-auto mb-2" />
+                    <p className="text-sm text-stone-600">No direct enquiries yet. Share your storefront link to start receiving customer requests.</p>
+                  </div>
+                ) : (
+                  enquiries.map((enq) => (
+                    <div key={enq.id} className="bg-card rounded-2xl border border-border p-5 space-y-3">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <h4 className="text-sm font-bold">{enq.sender_name}</h4>
+                          <p className="text-xs text-stone-600">
+                            {[enq.sender_email, enq.sender_phone].filter(Boolean).join(" · ")}
+                            {enq.listing_title ? ` · Re: ${enq.listing_title}` : ""}
+                          </p>
+                        </div>
+                        <span className={`text-xs font-bold px-2 py-0.5 border ${
+                          enq.status === "new"
+                            ? "bg-primary/15 text-primary border-primary/30"
+                            : "bg-stone-100 text-stone-600 border-border"
+                        }`}>
+                          {enq.status}
+                        </span>
+                      </div>
+                      <p className="text-sm text-stone-700 leading-relaxed whitespace-pre-wrap">{enq.message}</p>
+                      <div className="flex items-center justify-between pt-2 border-t border-border text-xs text-stone-500">
+                        <span>{new Date(enq.created_at).toLocaleDateString("en-NG", { month: "short", day: "numeric", year: "numeric" })}</span>
+                        <div className="flex gap-3">
+                          {enq.status !== "replied" && (
+                            <button type="button" onClick={() => handleEnquiryStatus(enq.id, "replied")} className="text-primary font-bold hover:underline">
+                              Mark Replied
+                            </button>
+                          )}
+                          {enq.status !== "closed" && (
+                            <button type="button" onClick={() => handleEnquiryStatus(enq.id, "closed")} className="text-stone-600 font-semibold hover:underline">
+                              Close
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   ))
@@ -765,7 +1272,7 @@ export default function ArtisanDashboard() {
               </div>
             )}
 
-            {/* Sub-tab 3: Pitches List */}
+            {/* Job Offers */}
             {activeSubTab === "pitches" && (
               <div className="space-y-4">
                 {pitches.length === 0 ? (
@@ -774,34 +1281,24 @@ export default function ArtisanDashboard() {
                   </div>
                 ) : (
                   pitches.map((pitch) => (
-                    <div key={pitch.id} className="bg-card rounded-2xl border border-border hover:bg-stone-50 p-5 flex justify-between items-center transition-all duration-300">
+                    <div key={pitch.id} className="bg-card rounded-2xl border border-border p-5 flex justify-between items-center">
                       <div>
                         <h4 className="font-sans text-sm font-semibold text-foreground">{pitch.project?.title || "Untitled Project"}</h4>
                         <p className="text-sm text-stone-600 mt-1 font-sans">
-                          Client: {pitch.project?.client?.full_name || "—"} • Your price: ₦{pitch.bid_price.toLocaleString()} • Sent: {new Date(pitch.created_at).toLocaleDateString("en-NG", { month: "long", day: "numeric", year: "numeric" })}
+                          Client: {pitch.project?.client?.full_name || "—"} • Your price: ₦{pitch.bid_price.toLocaleString()}
                         </p>
                       </div>
-                      <span className={`text-sm normal-case font-bold px-2 py-0.5 shrink-0 border ${
-                        pitch.status === "accepted"
-                          ? "bg-green-500/10 text-green-600 border-green-500/20"
-                          : pitch.status === "rejected"
-                          ? "bg-red-500/10 text-red-600 border-red-500/20"
-                          : "bg-primary/10 text-primary border-primary/20"
-                      }`}>
-                        {pitch.status === "pending" ? "Awaiting Review" : pitch.status === "accepted" ? "Accepted (Funding Locked)" : pitch.status}
+                      <span className="text-xs font-bold px-2 py-0.5 border bg-primary/10 text-primary border-primary/20">
+                        {pitch.status}
                       </span>
                     </div>
                   ))
                 )}
               </div>
             )}
-
           </div>
-
         </div>
-
       </main>
-
     </div>
   );
 }

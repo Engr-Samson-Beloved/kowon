@@ -15,7 +15,9 @@ import {
 } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
+import ReportButton from "@/components/report-button";
 import brandStyles from "@/components/brand.module.css";
+import { fetchPublicProfilesMap, getStorefrontPath, isProviderRole } from "@/lib/auth-helpers";
 import type { Project, Proposal, Profile } from "@/lib/types";
 
 export default function ProjectDetailPage(props: { params: Promise<{ id: string }> }) {
@@ -38,11 +40,14 @@ export default function ProjectDetailPage(props: { params: Promise<{ id: string 
     const fetchData = async () => {
       const { data: projectData } = await supabase
         .from("projects")
-        .select("*, client:profiles(*)")
+        .select("*")
         .eq("id", id)
         .single();
 
-      if (projectData) setProject(projectData as any);
+      if (projectData) {
+        const profilesMap = await fetchPublicProfilesMap([projectData.client_id]);
+        setProject({ ...(projectData as Project), client: profilesMap[projectData.client_id] } as any);
+      }
 
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
@@ -117,7 +122,7 @@ export default function ProjectDetailPage(props: { params: Promise<{ id: string 
 
   const client = project.client;
   const isOwnProject = currentUser?.id === project.client_id;
-  const isArtisan = currentProfile?.role === "student";
+  const isArtisan = isProviderRole(currentProfile?.role);
   const alreadyProposed = !!existingProposal || submitted;
 
   return (
@@ -209,11 +214,14 @@ export default function ProjectDetailPage(props: { params: Promise<{ id: string 
                     </div>
                   </div>
                   <Link
-                    href={`/profile/${client.id}`}
+                    href={getStorefrontPath(client)}
                     className="block text-center border border-border hover:border-primary text-sm normal-case tracking-normal font-semibold px-4 py-2.5 transition-colors"
                   >
                     View Client Profile
                   </Link>
+                  <div className="pt-2 border-t border-border flex justify-center">
+                    <ReportButton targetType="project" targetId={project.id} targetLabel={project.title} />
+                  </div>
                 </div>
               )}
 

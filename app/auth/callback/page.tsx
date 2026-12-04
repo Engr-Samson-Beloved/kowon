@@ -12,9 +12,11 @@ import {
   getDashboardPath,
   getSafeRedirect,
 } from "@/lib/auth-helpers";
-import { BUSINESS_CATEGORIES } from "@/lib/types";
-import { Sparkles, User, Briefcase, Building2, AlertCircle, ArrowRight } from "lucide-react";
+import { BUSINESS_CATEGORIES, SKILL_CATEGORIES } from "@/lib/types";
+import { Sparkles, User, Briefcase, Building2, Wrench, AlertCircle, ArrowRight } from "lucide-react";
 import BrandShell from "@/components/brand-shell";
+
+type OAuthRoleChoice = "business" | "talent" | "customer";
 
 function AuthCallbackContent() {
   const router = useRouter();
@@ -24,9 +26,9 @@ function AuthCallbackContent() {
 
   const [loading, setLoading] = useState(true);
   const [roleMissing, setRoleMissing] = useState(false);
-  const [selectedRole, setSelectedRole] = useState<"student" | "client" | null>(null);
+  const [selectedRole, setSelectedRole] = useState<OAuthRoleChoice | null>(null);
   const [companyName, setCompanyName] = useState("");
-  const [businessCategory, setBusinessCategory] = useState("");
+  const [categoryChoice, setCategoryChoice] = useState("");
   const [savingRole, setSavingRole] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -36,7 +38,6 @@ function AuthCallbackContent() {
 
     const completeAuth = async () => {
       try {
-        // 1. Check for OAuth provider errors in query or hash
         const queryError = searchParams.get("error_description") || searchParams.get("error");
         let hashError: string | null = null;
         if (typeof window !== "undefined" && window.location.hash) {
@@ -57,7 +58,6 @@ function AuthCallbackContent() {
         const finalRedirect = redirectFromQuery || redirectFromStorage;
         setResolvedRedirect(finalRedirect);
 
-        // 2. Retrieve session (awaits Supabase auto-initialization) or exchange PKCE authorization code
         const code = searchParams.get("code");
         let {
           data: { session },
@@ -69,7 +69,6 @@ function AuthCallbackContent() {
           session = exchanged.data.session;
           error = exchanged.error;
 
-          // If detectSessionInUrl exchanged the same one-time code concurrently, verify active session
           if (!session) {
             const fallback = await supabase.auth.getSession();
             if (fallback.data.session) {
@@ -88,7 +87,6 @@ function AuthCallbackContent() {
           return;
         }
 
-        // 3. Persist middleware cookie and clean sensitive OAuth query/hash params from URL
         syncAuthCookie(true);
         if (typeof window !== "undefined" && (code || window.location.hash)) {
           window.history.replaceState({}, "", "/auth/callback");
@@ -102,37 +100,32 @@ function AuthCallbackContent() {
           .maybeSingle();
 
         const metaRole = user.user_metadata?.role;
+        const validKnownRoles = ["customer", "business", "talent", "admin", "student", "client", "artisan"];
         const hasConfiguredProfile = Boolean(
           existingProfile &&
-            (existingProfile.company_name ||
+            (existingProfile.role === "admin" ||
+              existingProfile.company_name ||
               existingProfile.school ||
               existingProfile.skill_category ||
               existingProfile.bio)
         );
 
-        const resolvedRole =
-          metaRole === "student" || metaRole === "artisan" || metaRole === "client"
-            ? metaRole
-            : hasConfiguredProfile
-              ? existingProfile?.role
-              : null;
+        const resolvedRole = validKnownRoles.includes(metaRole)
+          ? metaRole === "artisan"
+            ? "talent"
+            : metaRole
+          : hasConfiguredProfile
+            ? existingProfile?.role
+            : null;
 
-        if (resolvedRole === "student" || resolvedRole === "artisan") {
+        if (resolvedRole) {
           await Promise.race([
-            ensureUserProfile(user, { role: "student" }).catch(() => null),
+            ensureUserProfile(user, { role: resolvedRole }).catch(() => null),
             new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
           ]);
-          router.replace(finalRedirect || "/dashboard/artisan");
-          router.refresh();
-        } else if (resolvedRole === "client") {
-          await Promise.race([
-            ensureUserProfile(user, { role: "client" }).catch(() => null),
-            new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
-          ]);
-          router.replace(finalRedirect || "/dashboard/client");
+          router.replace(finalRedirect || getDashboardPath(resolvedRole));
           router.refresh();
         } else {
-          // First-time Google sign-in: let the user choose Talent vs Business Owner
           setRoleMissing(true);
           setLoading(false);
         }
@@ -149,8 +142,8 @@ function AuthCallbackContent() {
   const handleSaveRole = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedRole) return;
-    if (selectedRole === "client" && !companyName.trim()) {
-      setErrorMsg("Please enter your business or organisation name.");
+    if (selectedRole === "business" && !companyName.trim()) {
+      setErrorMsg("Please enter your business or brand name.");
       return;
     }
 
@@ -158,14 +151,11 @@ function AuthCallbackContent() {
     setErrorMsg("");
 
     try {
-      const metadataUpdate =
-        selectedRole === "client"
-          ? {
-              role: "client",
-              company_name: companyName.trim(),
-              skill: businessCategory || null,
-            }
-          : { role: "student" };
+      const metadataUpdate = {
+        role: selectedRole,
+        company_name: selectedRole === "business" ? companyName.trim() : null,
+        skill: selectedRole !== "customer" ? categoryChoice || null : null,
+      };
 
       const { data: updatedAuth, error: updateError } = await supabase.auth.updateUser({
         data: metadataUpdate,
@@ -185,8 +175,8 @@ function AuthCallbackContent() {
         await Promise.race([
           ensureUserProfile(activeUser, {
             role: selectedRole,
-            company_name: selectedRole === "client" ? companyName.trim() : null,
-            skill_category: selectedRole === "client" ? businessCategory || null : null,
+            company_name: selectedRole === "business" ? companyName.trim() : null,
+            skill_category: selectedRole !== "customer" ? categoryChoice || null : null,
           }).catch(() => null),
           new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
         ]);
@@ -195,7 +185,7 @@ function AuthCallbackContent() {
       setSavingRole(false);
       const nextRoute =
         resolvedRedirect ||
-        (selectedRole === "client" ? "/profile/edit?onboarding=1" : getDashboardPath(selectedRole));
+        (selectedRole === "customer" ? getDashboardPath(selectedRole) : "/profile/edit?onboarding=1");
       router.replace(nextRoute);
       router.refresh();
     } catch (err: any) {
@@ -222,7 +212,7 @@ function AuthCallbackContent() {
         <div className="text-center space-y-2">
           <h1>Find your <em>place.</em></h1>
           <p className="text-sm text-stone-600 font-normal">
-            Choose what you want to do. We’ll set up your profile next.
+            Choose how you want to use KÓ WON. We’ll take you straight there.
           </p>
         </div>
 
@@ -235,20 +225,47 @@ function AuthCallbackContent() {
 
         <form onSubmit={handleSaveRole} className="space-y-6">
           <fieldset className="auth-role-options">
-            <legend>What would you like to do?</legend>
-            <button type="button" aria-pressed={selectedRole === "student"} onClick={() => setSelectedRole("student")}>
-              <User size={22} aria-hidden="true" /><span>Offer my services<small>Share your skills with customers</small></span>
+            <legend>How will you use KÓ WON?</legend>
+            <button
+              type="button"
+              aria-pressed={selectedRole === "business"}
+              onClick={() => {
+                setSelectedRole("business");
+                setCategoryChoice("");
+              }}
+            >
+              <Building2 size={22} aria-hidden="true" />
+              <span>Business owner<small>Create a storefront & publish products or services</small></span>
             </button>
-            <button type="button" aria-pressed={selectedRole === "client"} onClick={() => setSelectedRole("client")}>
-              <Briefcase size={22} aria-hidden="true" /><span>Business / Hire talent<small>Create a business profile or post a job</small></span>
+            <button
+              type="button"
+              aria-pressed={selectedRole === "talent"}
+              onClick={() => {
+                setSelectedRole("talent");
+                setCategoryChoice("");
+              }}
+            >
+              <Wrench size={22} aria-hidden="true" />
+              <span>Independent talent<small>Offer your skills & portfolio (no degree required)</small></span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={selectedRole === "customer"}
+              onClick={() => {
+                setSelectedRole("customer");
+                setCategoryChoice("");
+              }}
+            >
+              <User size={22} aria-hidden="true" />
+              <span>Customer<small>Discover businesses, book services or post jobs</small></span>
             </button>
           </fieldset>
 
-          {selectedRole === "client" && (
+          {selectedRole === "business" && (
             <div className="space-y-4">
               <div className="space-y-1.5">
                 <label htmlFor="oauth-company" className="text-sm text-stone-600 font-semibold block">
-                  Business or organisation name
+                  Business or brand name
                 </label>
                 <div className="flex items-center bg-background border border-border focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all duration-300">
                   <Building2 className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
@@ -272,8 +289,8 @@ function AuthCallbackContent() {
                   <Briefcase className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
                   <select
                     id="oauth-industry"
-                    value={businessCategory}
-                    onChange={(e) => setBusinessCategory(e.target.value)}
+                    value={categoryChoice}
+                    onChange={(e) => setCategoryChoice(e.target.value)}
                     className="w-full bg-transparent border-none outline-none text-sm text-foreground py-3.5 pr-4"
                   >
                     <option value="">Select your industry (optional)</option>
@@ -288,9 +305,33 @@ function AuthCallbackContent() {
             </div>
           )}
 
+          {selectedRole === "talent" && (
+            <div className="space-y-1.5">
+              <label htmlFor="oauth-skill" className="text-sm text-stone-600 font-semibold block">
+                Primary skill / trade
+              </label>
+              <div className="flex items-center bg-background border border-border focus-within:border-primary transition-all duration-300">
+                <Wrench className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
+                <select
+                  id="oauth-skill"
+                  value={categoryChoice}
+                  onChange={(e) => setCategoryChoice(e.target.value)}
+                  className="w-full bg-transparent border-none outline-none text-sm text-foreground py-3.5 pr-4"
+                >
+                  <option value="">Select main category (optional)</option>
+                  {SKILL_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat} className="text-black bg-white">
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
+
           <button
             type="submit"
-            disabled={!selectedRole || savingRole || (selectedRole === "client" && !companyName.trim())}
+            disabled={!selectedRole || savingRole || (selectedRole === "business" && !companyName.trim())}
             className="w-full bg-primary text-primary-foreground font-semibold normal-case text-sm tracking-normal py-4 hover:bg-foreground hover:text-background transition-all duration-300 flex items-center justify-center gap-2 group disabled:opacity-50"
           >
             {savingRole ? (

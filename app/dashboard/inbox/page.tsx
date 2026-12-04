@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
-import { ensureUserProfile } from "@/lib/auth-helpers";
+import { ensureUserProfile, fetchPublicProfilesMap } from "@/lib/auth-helpers";
 import type { Profile, Order, Message } from "@/lib/types";
 
 // Conversation built from an order
@@ -54,18 +54,24 @@ export default function InboxPage() {
   const fetchConversations = useCallback(async (uid: string) => {
     const { data: orders } = await supabase
       .from("orders")
-      .select("*, client:profiles!orders_client_id_fkey(*), artisan:profiles!orders_artisan_id_fkey(*)")
+      .select("*")
       .or(`client_id.eq.${uid},artisan_id.eq.${uid}`)
       .neq("order_status", "cancelled")
       .order("updated_at", { ascending: false });
 
     if (!orders) return;
 
+    const otherIds = orders.map((o: any) => (o.client_id === uid ? o.artisan_id : o.client_id));
+    const profilesMap = await fetchPublicProfilesMap(otherIds);
+
     // Get latest message for each order
     const convs: Conversation[] = [];
     for (const order of orders) {
       const isClient = order.client_id === uid;
-      const otherPerson = isClient ? (order as any).artisan : (order as any).client;
+      const otherPerson = profilesMap[isClient ? order.artisan_id : order.client_id] || {
+        id: isClient ? order.artisan_id : order.client_id,
+        full_name: "KÓ WON Member",
+      };
 
       // Fetch latest message
       const { data: latestMsg } = await supabase
@@ -102,10 +108,13 @@ export default function InboxPage() {
     setMessagesLoading(true);
     const { data } = await supabase
       .from("messages")
-      .select("*, sender:profiles(full_name, avatar_url)")
+      .select("*")
       .eq("order_id", orderId)
       .order("created_at", { ascending: true });
-    if (data) setMessages(data as any);
+    if (data) {
+      const profilesMap = await fetchPublicProfilesMap(data.map((m: any) => m.sender_id));
+      setMessages(data.map((m: any) => ({ ...m, sender: profilesMap[m.sender_id] })) as any);
+    }
     setMessagesLoading(false);
   }, []);
 
@@ -150,35 +159,26 @@ export default function InboxPage() {
     await fetchMessages(activeOrderId);
   };
 
-  // Escrow actions
+  // Escrow actions via authorized RPCs
   const handleEscrowAction = async (action: "release" | "revision") => {
     if (!activeOrderId || !userId) return;
 
     if (action === "release") {
-      await supabase.from("orders").update({
-        escrow_status: "released",
-        order_status: "completed",
-        completed_at: new Date().toISOString(),
-      }).eq("id", activeOrderId);
-
-      // System message
-      await supabase.from("messages").insert({
-        order_id: activeOrderId,
-        sender_id: userId,
-        content: `🔒 Escrow payment approved! ₦${activeConv?.amount.toLocaleString()} has been released to the Artisan.`,
-        is_system: true,
+      const { error } = await supabase.rpc("complete_order_and_release", {
+        p_order_id: activeOrderId,
       });
+      if (error) {
+        alert("Could not complete order: " + error.message);
+        return;
+      }
     } else {
-      await supabase.from("orders").update({
-        order_status: "revision",
-      }).eq("id", activeOrderId);
-
-      await supabase.from("messages").insert({
-        order_id: activeOrderId,
-        sender_id: userId,
-        content: "⚠️ Revision requested by Client. Please review deliverables and resubmit.",
-        is_system: true,
+      const { error } = await supabase.rpc("request_order_revision", {
+        p_order_id: activeOrderId,
       });
+      if (error) {
+        alert("Could not request revision: " + error.message);
+        return;
+      }
     }
 
     await fetchMessages(activeOrderId);
@@ -188,7 +188,14 @@ export default function InboxPage() {
   const handleArtisanSubmit = async () => {
     if (!activeOrderId || !userId) return;
 
-    await supabase.from("orders").update({ order_status: "delivered" }).eq("id", activeOrderId);
+    const { error } = await supabase.rpc("mark_order_delivered", {
+      p_order_id: activeOrderId,
+    });
+    if (error) {
+      alert("Could not mark delivered: " + error.message);
+      return;
+    }
+
     await supabase.from("messages").insert({
       order_id: activeOrderId,
       sender_id: userId,

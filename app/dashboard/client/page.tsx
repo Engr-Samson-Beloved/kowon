@@ -21,7 +21,8 @@ import {
 } from "lucide-react";
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
-import { ensureUserProfile } from "@/lib/auth-helpers";
+import { ensureUserProfile, fetchPublicProfilesMap } from "@/lib/auth-helpers";
+import { GIG_CATEGORIES } from "@/lib/types";
 import type { Profile, Order, Project, Proposal } from "@/lib/types";
 
 interface ClientFinancials {
@@ -50,6 +51,7 @@ export default function ClientDashboard() {
 
   // New tender form
   const [newTenderTitle, setNewTenderTitle] = useState("");
+  const [newTenderCategory, setNewTenderCategory] = useState<string>(GIG_CATEGORIES[0]);
   const [newTenderBudget, setNewTenderBudget] = useState("");
   const [newTenderDesc, setNewTenderDesc] = useState("");
   const [isSavingTender, setIsSavingTender] = useState(false);
@@ -58,28 +60,43 @@ export default function ClientDashboard() {
   const fetchOrders = useCallback(async (uid: string) => {
     const { data } = await supabase
       .from("orders")
-      .select("*, artisan:profiles!orders_artisan_id_fkey(id, full_name, school, avatar_url, rank)")
+      .select("*")
       .eq("client_id", uid)
       .order("created_at", { ascending: false });
-    if (data) setOrders(data as any);
+    if (data) {
+      const profilesMap = await fetchPublicProfilesMap(data.map((o: any) => o.artisan_id));
+      setOrders(data.map((o: any) => ({ ...o, artisan: profilesMap[o.artisan_id] })) as any);
+    }
   }, []);
 
   const fetchProjects = useCallback(async (uid: string) => {
     const { data } = await supabase
       .from("projects")
-      .select("*, proposals(*, artisan:profiles(id, full_name, school, skills, avg_rating))")
+      .select("*, proposals(*)")
       .eq("client_id", uid)
       .order("created_at", { ascending: false });
-    if (data) setProjects(data as any);
+    if (data) {
+      const artisanIds = data.flatMap((proj: any) => (proj.proposals || []).map((p: any) => p.artisan_id));
+      const profilesMap = await fetchPublicProfilesMap(artisanIds);
+      setProjects(
+        data.map((proj: any) => ({
+          ...proj,
+          proposals: (proj.proposals || []).map((p: any) => ({ ...p, artisan: profilesMap[p.artisan_id] })),
+        })) as any
+      );
+    }
   }, []);
 
   const fetchFinancials = useCallback(async (uid: string) => {
     const { data } = await supabase.rpc("get_client_financials", { uid });
     if (data) {
-      setFinancials({
-        locked_escrow: data.locked_escrow ?? 0,
-        total_spent: data.total_spent ?? 0,
-      });
+      const row = Array.isArray(data) ? data[0] : data;
+      if (row) {
+        setFinancials({
+          locked_escrow: row.locked_escrow ?? 0,
+          total_spent: row.total_spent ?? 0,
+        });
+      }
     }
   }, []);
 
@@ -96,7 +113,7 @@ export default function ClientDashboard() {
 
       setUserId(user.id);
 
-      const ensured = await ensureUserProfile(user, { role: "client" });
+      const ensured = await ensureUserProfile(user);
       if (ensured) setProfile(ensured);
 
       await Promise.all([
@@ -143,9 +160,9 @@ export default function ClientDashboard() {
       client_id: userId,
       title: newTenderTitle,
       description: newTenderDesc,
-      category: "Code & Dev",
+      category: newTenderCategory,
       budget: parseFloat(newTenderBudget),
-      school_limit: "Open to All Schools",
+      school_limit: "Open to All",
     });
 
     if (error) { alert("Failed: " + error.message); }
@@ -157,43 +174,32 @@ export default function ClientDashboard() {
     setIsSavingTender(false);
   };
 
-  // Hire artisan (accept proposal)
-  const handleHireArtisan = async (projectId: string, proposal: Proposal & { artisan?: Profile }) => {
+  // Hire artisan (accept proposal via authorized RPC)
+  const handleHireArtisan = async (_projectId: string, proposal: Proposal & { artisan?: Profile }) => {
     if (!userId) return;
-    const project = projects.find(p => p.id === projectId);
-    if (!project) return;
 
-    // Create order
-    const { error: orderError } = await supabase.from("orders").insert({
-      client_id: userId,
-      artisan_id: proposal.artisan_id,
-      project_id: projectId,
-      proposal_id: proposal.id,
-      title: project.title,
-      amount: proposal.bid_price,
-      escrow_status: "locked",
-      order_status: "in_progress",
-      milestone: "Initial Draft",
+    const { error: hireError } = await supabase.rpc("accept_project_proposal", {
+      p_proposal_id: proposal.id,
     });
-    if (orderError) { alert("Failed to hire: " + orderError.message); return; }
-
-    // Accept this proposal, reject others
-    await supabase.from("proposals").update({ status: "accepted" }).eq("id", proposal.id);
-    await supabase.from("proposals").update({ status: "rejected" }).eq("project_id", projectId).neq("id", proposal.id);
-    await supabase.from("projects").update({ status: "hired" }).eq("id", projectId);
+    if (hireError) {
+      alert("Failed to hire: " + hireError.message);
+      return;
+    }
 
     setActiveTenderForBids(null);
     await Promise.all([fetchOrders(userId), fetchProjects(userId), fetchFinancials(userId)]);
   };
 
-  // Release escrow
+  // Release escrow via authorized RPC
   const handleReleaseEscrow = async (orderId: string) => {
     if (!userId) return;
-    await supabase.from("orders").update({
-      escrow_status: "released",
-      order_status: "completed",
-      completed_at: new Date().toISOString(),
-    }).eq("id", orderId);
+    const { error } = await supabase.rpc("complete_order_and_release", {
+      p_order_id: orderId,
+    });
+    if (error) {
+      alert("Failed to release order: " + error.message);
+      return;
+    }
 
     setActiveCollabForReview(null);
     await Promise.all([fetchOrders(userId), fetchFinancials(userId)]);
@@ -233,14 +239,16 @@ export default function ClientDashboard() {
           </div>
         </div>
 
-        {(!profile?.company_name || !profile?.bio || !profile?.location) && (
+        {(!profile?.bio || !profile?.location) && (
           <div className="lg:col-span-12 bg-card rounded-2xl border border-primary/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
               <Building2 className="h-5 w-5 text-primary shrink-0 mt-0.5" />
               <div>
-                <h2 className="text-sm font-bold">Complete your business profile</h2>
+                <h2 className="text-sm font-bold">
+                  {profile?.role === "business" ? "Complete your business storefront" : "Complete your profile"}
+                </h2>
                 <p className="text-sm text-stone-600 mt-0.5">
-                  Add your business name, industry, location, and description so talent know who they’re working with.
+                  Add your location and details so businesses and talent know who they’re working with.
                 </p>
               </div>
             </div>
@@ -248,7 +256,7 @@ export default function ClientDashboard() {
               href="/profile/edit?onboarding=1"
               className="bg-primary text-primary-foreground text-sm font-bold px-4 py-2.5 hover:bg-foreground hover:text-background transition-colors shrink-0 text-center"
             >
-              Set up business profile
+              Update profile
             </Link>
           </div>
         )}
@@ -424,12 +432,21 @@ export default function ClientDashboard() {
             {isPostingTender && (
               <form onSubmit={handlePostTender} className="bg-card rounded-2xl border border-border p-5 space-y-4">
                 <h3 className="text-sm normal-case text-stone-600 font-bold">Tell us what you need</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-1">
                     <label className="text-sm normal-case text-stone-600 font-bold block">Job title</label>
                     <input aria-label="Job title" type="text" required value={newTenderTitle} onChange={(e) => setNewTenderTitle(e.target.value)}
                       placeholder="e.g. I need a website for my shop"
                       className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-sm normal-case text-stone-600 font-bold block">Category</label>
+                    <select aria-label="Category" value={newTenderCategory} onChange={(e) => setNewTenderCategory(e.target.value)}
+                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary">
+                      {GIG_CATEGORIES.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
                   </div>
                   <div className="space-y-1">
                     <label className="text-sm normal-case text-stone-600 font-bold block">Your budget (₦)</label>

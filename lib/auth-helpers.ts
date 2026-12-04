@@ -1,5 +1,5 @@
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
-import type { Profile } from "@/lib/types";
+import type { Profile, UserRole } from "@/lib/types";
 
 export const GOOGLE_OAUTH_REDIRECT_URL = "https://kowon.ng/auth/callback";
 
@@ -11,14 +11,93 @@ export interface AuthUserLike {
   user_metadata?: Record<string, any>;
 }
 
+export function normalizeRole(role?: string | null): UserRole {
+  if (
+    role === "customer" ||
+    role === "business" ||
+    role === "talent" ||
+    role === "admin" ||
+    role === "student" ||
+    role === "client"
+  ) {
+    return role;
+  }
+  return "customer";
+}
+
+export function isProviderRole(role?: string | null): boolean {
+  return role === "business" || role === "talent" || role === "student";
+}
+
+export function isBusinessRole(role?: string | null): boolean {
+  return role === "business" || role === "client";
+}
+
+export function isTalentRole(role?: string | null): boolean {
+  return role === "talent" || role === "student";
+}
+
+export function isCustomerRole(role?: string | null): boolean {
+  return role === "customer" || role === "client";
+}
+
 export function getDashboardPath(role?: string | null): string {
-  return role === "client" ? "/dashboard/client" : "/dashboard/artisan";
+  if (role === "admin") return "/admin";
+  if (role === "business" || role === "talent" || role === "student") {
+    return "/dashboard/artisan";
+  }
+  return "/dashboard/client";
+}
+
+export function getStorefrontPath(profile?: Pick<Profile, "id" | "slug"> | null, fallbackId?: string): string {
+  if (profile?.slug) return `/s/${encodeURIComponent(profile.slug)}`;
+  const id = profile?.id || fallbackId;
+  return id ? `/profile/${id}` : "/marketplace";
+}
+
+export function slugifyHandle(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+}
+
+export function formatWhatsAppUrl(phone: string, text?: string): string | null {
+  const digits = phone.replace(/[^\d]/g, "");
+  if (!digits) return null;
+  const normalized = digits.startsWith("0") && digits.length === 11 ? `234${digits.slice(1)}` : digits;
+  const query = text ? `?text=${encodeURIComponent(text)}` : "";
+  return `https://wa.me/${normalized}${query}`;
 }
 
 export function getSafeRedirect(redirectParam: string | null): string | null {
   if (!redirectParam) return null;
   if (!redirectParam.startsWith("/") || redirectParam.startsWith("//")) return null;
   return redirectParam;
+}
+
+/**
+ * Fetches approved public profile rows from the `public_profiles` view
+ * (never querying private columns from `public.profiles` for other users).
+ */
+export async function fetchPublicProfilesMap(
+  ids: Array<string | null | undefined>
+): Promise<Record<string, Profile>> {
+  const uniqueIds = Array.from(new Set(ids.filter((id): id is string => Boolean(id))));
+  if (uniqueIds.length === 0) return {};
+
+  const { data } = await supabase
+    .from("public_profiles")
+    .select("*")
+    .in("id", uniqueIds);
+
+  const map: Record<string, Profile> = {};
+  for (const row of (data || []) as Profile[]) {
+    map[row.id] = row;
+  }
+  return map;
 }
 
 export function savePostAuthRedirect(path: string | null): void {
@@ -52,12 +131,13 @@ export function consumePostAuthRedirect(): string | null {
 export async function ensureUserProfile(
   user: AuthUserLike,
   overrides?: {
-    role?: "student" | "client";
+    role?: UserRole;
     full_name?: string;
     school?: string | null;
     skill_category?: string | null;
     company_name?: string | null;
     location?: string | null;
+    slug?: string | null;
   }
 ): Promise<Profile | null> {
   syncAuthCookie(true);
@@ -69,10 +149,9 @@ export async function ensureUserProfile(
     .eq("id", user.id)
     .maybeSingle();
 
-  const resolvedRole: "student" | "client" =
+  const resolvedRole: UserRole =
     overrides?.role ||
-    (existing?.role as "student" | "client" | undefined) ||
-    (meta.role === "client" ? "client" : "student");
+    normalizeRole((existing?.role as string | undefined) || (meta.role as string | undefined));
 
   const resolvedName =
     overrides?.full_name ||
@@ -105,11 +184,15 @@ export async function ensureUserProfile(
     return existing as Profile;
   }
 
+  const baseName = overrides?.company_name || resolvedName || "";
+  const suggestedSlug = overrides?.slug ?? (baseName ? `${slugifyHandle(baseName)}-${user.id.slice(0, 4)}` : null);
+
   const payload = {
     id: user.id,
     email: user.email ?? null,
     full_name: resolvedName,
     role: resolvedRole,
+    slug: suggestedSlug,
     school: overrides?.school ?? meta.school ?? null,
     skill_category: overrides?.skill_category ?? meta.skill ?? meta.skill_category ?? null,
     company_name: overrides?.company_name ?? meta.company_name ?? null,

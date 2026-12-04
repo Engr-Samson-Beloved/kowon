@@ -3,11 +3,18 @@
 // Maps 1:1 with Supabase database tables
 // ============================================================
 
+export type UserRole = "customer" | "business" | "talent" | "admin" | "student" | "client";
+export type DeliveryMode = "online" | "in_person" | "home_service" | "both";
+export type ListingStatus = "draft" | "published" | "archived";
+export type ServicePricingType = "fixed" | "starting_at" | "quote";
+export type ProductDeliveryMode = "pickup" | "delivery" | "both";
+
 export interface Profile {
   id: string;
   full_name: string;
   email: string | null;
-  role: "student" | "client";
+  role: UserRole;
+  slug: string | null;
   school: string | null;
   skill_category: string | null;
   company_name: string | null;
@@ -16,8 +23,16 @@ export interface Profile {
   portfolio_url: string | null;
   phone: string | null;
   location: string | null;
+  service_area: string | null;
+  operating_hours: string | null;
+  delivery_mode: DeliveryMode | null;
+  whatsapp_number: string | null;
+  whatsapp_enabled: boolean;
+  gallery_urls: string[];
   rank: "Bronze" | "Silver" | "Gold Pro";
   is_verified: boolean;
+  identity_verified: boolean;
+  business_verified: boolean;
   is_subscribed: boolean;
   skills: string[];
   completed_jobs: number;
@@ -37,8 +52,13 @@ export interface Gig {
   category: string;
   skills: string[];
   starting_price: number;
+  pricing_type: ServicePricingType;
   delivery_days: number;
+  duration_label: string | null;
+  delivery_mode: DeliveryMode;
+  home_service: boolean;
   image_url: string | null;
+  status: ListingStatus;
   is_active: boolean;
   avg_rating: number;
   total_reviews: number;
@@ -58,6 +78,9 @@ export interface Product {
   price: number;
   image_url: string | null;
   in_stock: number;
+  variants: string[];
+  delivery_mode: ProductDeliveryMode;
+  status: ListingStatus;
   is_active: boolean;
   total_sold: number;
   created_at: string;
@@ -152,14 +175,46 @@ export interface Message {
 export interface VerificationRequest {
   id: string;
   user_id: string;
+  verification_type: "identity" | "business";
   document_url: string;
+  notes: string | null;
   status: "pending" | "approved" | "rejected";
   reviewed_at: string | null;
   created_at: string;
+  user?: Profile;
+}
+
+export interface Enquiry {
+  id: string;
+  sender_id: string | null;
+  recipient_id: string;
+  sender_name: string;
+  sender_email: string | null;
+  sender_phone: string | null;
+  listing_type: "profile" | "service" | "product";
+  listing_id: string | null;
+  listing_title: string | null;
+  message: string;
+  preferred_channel: "in_app" | "whatsapp";
+  status: "new" | "replied" | "closed";
+  created_at: string;
+}
+
+export interface Report {
+  id: string;
+  reporter_id: string | null;
+  target_type: "profile" | "gig" | "product" | "project";
+  target_id: string;
+  reason: string;
+  details: string | null;
+  status: "open" | "reviewed" | "resolved" | "dismissed";
+  admin_notes: string | null;
+  created_at: string;
+  reviewed_at: string | null;
 }
 
 // ============================================================
-// UI Helper Types
+// UI Helper Types & Constants
 // ============================================================
 
 export type GigCategory =
@@ -216,6 +271,8 @@ export const SKILL_CATEGORIES = [
   "Electrical & PC Repair",
   "Graphic Design & Branding",
   "Content Writing & Digital Marketing",
+  "Catering & Events",
+  "Cleaning & Home Maintenance",
 ] as const;
 
 export const BUSINESS_CATEGORIES = [
@@ -227,6 +284,14 @@ export const BUSINESS_CATEGORIES = [
   "Beauty & Wellness",
   "Education & Training",
   "Real Estate & Construction",
+  "Cleaning & Home Services",
   "Professional & Consulting Services",
   "Other Business",
 ] as const;
+
+export const DELIVERY_MODE_LABELS: Record<DeliveryMode, string> = {
+  online: "Online / Remote",
+  in_person: "In-person / Walk-in",
+  home_service: "Home service",
+  both: "Online & In-person",
+};

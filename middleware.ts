@@ -5,6 +5,7 @@ import type { NextRequest } from "next/server";
 const PROTECTED_ROUTES = [
   "/dashboard",
   "/profile/edit",
+  "/admin",
 ];
 
 export async function middleware(request: NextRequest) {
@@ -37,5 +38,6 @@ export const config = {
   matcher: [
     "/dashboard/:path*",
     "/profile/edit",
+    "/admin/:path*",
   ],
 };

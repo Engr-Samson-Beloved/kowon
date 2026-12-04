@@ -13,7 +13,10 @@ import {
 } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
+import EnquiryActions from "@/components/enquiry-actions";
+import ReportButton from "@/components/report-button";
 import brandStyles from "@/components/brand.module.css";
+import { fetchPublicProfilesMap, getStorefrontPath } from "@/lib/auth-helpers";
 import type { Product, Profile } from "@/lib/types";
 
 export default function ProductDetailPage(props: { params: Promise<{ id: string }> }) {
@@ -29,11 +32,14 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
     const fetchData = async () => {
       const { data: productData } = await supabase
         .from("products")
-        .select("*, artisan:profiles(*)")
+        .select("*")
         .eq("id", id)
         .single();
 
-      if (productData) setProduct(productData as any);
+      if (productData) {
+        const profilesMap = await fetchPublicProfilesMap([productData.artisan_id]);
+        setProduct({ ...(productData as Product), artisan: profilesMap[productData.artisan_id] } as any);
+      }
 
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
@@ -55,15 +61,8 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
     if (!currentUser || !product) return;
     setBuying(true);
 
-    const { error: orderError } = await supabase.from("orders").insert({
-      client_id: currentUser.id,
-      artisan_id: product.artisan_id,
-      product_id: product.id,
-      title: product.title,
-      amount: product.price,
-      escrow_status: "locked",
-      order_status: "in_progress",
-      milestone: "Product Dispatch",
+    const { error: orderError } = await supabase.rpc("create_product_order", {
+      p_product_id: product.id,
     });
 
     if (orderError) {
@@ -71,12 +70,6 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
       setBuying(false);
       return;
     }
-
-    // Decrement stock
-    await supabase
-      .from("products")
-      .update({ in_stock: Math.max(product.in_stock - 1, 0) })
-      .eq("id", product.id);
 
     router.push("/dashboard/client");
   };
@@ -140,25 +133,44 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
               </p>
             </div>
 
-            {/* Stock Status */}
-            <div className="bg-card rounded-2xl border border-border p-6 flex items-center gap-4">
-              <ShoppingBag className="h-5 w-5 text-primary shrink-0" />
-              <div>
-                <span className="text-sm normal-case text-stone-600 font-bold block">Availability</span>
-                <div className="flex items-center gap-2 mt-1">
-                  {product.in_stock > 0 ? (
-                    <>
-                      <CheckCircle className="h-4 w-4 text-green-500" />
-                      <span className="text-sm font-semibold text-green-500">{product.in_stock} in stock</span>
-                    </>
-                  ) : (
-                    <>
-                      <AlertCircle className="h-4 w-4 text-red-500" />
-                      <span className="text-sm font-semibold text-red-500">Out of stock</span>
-                    </>
-                  )}
+            {/* Stock, Variants & Fulfilment Status */}
+            <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
+              <div className="flex items-center gap-4">
+                <ShoppingBag className="h-5 w-5 text-primary shrink-0" />
+                <div>
+                  <span className="text-sm normal-case text-stone-600 font-bold block">Availability & Fulfilment</span>
+                  <div className="flex flex-wrap items-center gap-3 mt-1">
+                    {product.in_stock > 0 ? (
+                      <span className="text-sm font-semibold text-green-600 flex items-center gap-1.5">
+                        <CheckCircle className="h-4 w-4" /> {product.in_stock} in stock
+                      </span>
+                    ) : (
+                      <span className="text-sm font-semibold text-red-500 flex items-center gap-1.5">
+                        <AlertCircle className="h-4 w-4" /> Out of stock
+                      </span>
+                    )}
+                    <span className="text-xs text-stone-600 bg-stone-100 px-2 py-0.5 rounded">
+                      {product.delivery_mode === "pickup"
+                        ? "Pickup only"
+                        : product.delivery_mode === "delivery"
+                          ? "Delivery available"
+                          : "Pickup & Delivery"}
+                    </span>
+                  </div>
                 </div>
               </div>
+              {product.variants && product.variants.length > 0 && (
+                <div className="pt-3 border-t border-border">
+                  <span className="text-xs font-bold text-stone-600 block mb-2">Available Options / Variants</span>
+                  <div className="flex flex-wrap gap-2">
+                    {product.variants.map((v) => (
+                      <span key={v} className="text-xs font-semibold px-2.5 py-1 border border-border bg-background">
+                        {v}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {product.total_sold > 0 && (
@@ -177,14 +189,24 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
                   <span className="text-2xl font-bold font-sans text-primary">₦{product.price.toLocaleString()}</span>
                 </div>
 
+                <EnquiryActions
+                  recipientId={seller.id}
+                  recipientName={seller.company_name || seller.full_name}
+                  listingType="product"
+                  listingId={product.id}
+                  listingTitle={product.title}
+                  whatsappNumber={seller.whatsapp_number || seller.phone}
+                  whatsappEnabled={seller.whatsapp_enabled}
+                />
+
                 {!currentUser ? (
                   <Link
-                    href="/auth/login"
+                    href={`/auth/login?redirect=/product/${product.id}`}
                     className="block text-center bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-4 py-3 hover:bg-foreground hover:text-background transition-colors"
                   >
                     Sign in to order
                   </Link>
-                ) : product.in_stock > 0 ? (
+                ) : product.in_stock > 0 && currentUser.id !== product.artisan_id ? (
                   <button
                     onClick={handleBuy}
                     disabled={buying}
@@ -192,11 +214,15 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
                   >
                     {buying ? "Processing..." : "Request this product"}
                   </button>
-                ) : (
+                ) : product.in_stock <= 0 ? (
                   <div className="text-center text-sm text-stone-600 py-2 border border-border">
                     Currently out of stock
                   </div>
-                )}
+                ) : null}
+
+                <div className="pt-2 border-t border-border flex justify-center">
+                  <ReportButton targetType="product" targetId={product.id} targetLabel={product.title} />
+                </div>
               </div>
 
               {/* Seller Card */}
@@ -204,28 +230,30 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
                 <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">Seller</span>
                 <div className="flex items-center gap-3">
                   {seller.avatar_url ? (
-                    <img src={seller.avatar_url} alt={seller.full_name} className="h-12 w-12 rounded-full object-cover border border-border" />
+                    <img src={seller.avatar_url} alt={seller.company_name || seller.full_name} className="h-12 w-12 rounded-full object-cover border border-border" />
                   ) : (
                     <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm normal-case">
-                      {seller.full_name?.substring(0, 2)}
+                      {(seller.company_name || seller.full_name)?.substring(0, 2)}
                     </div>
                   )}
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <h3 className="text-sm font-bold">{seller.full_name}</h3>
-                      {seller.is_verified && <ShieldCheck className="h-3.5 w-3.5 text-primary" />}
+                      <h3 className="text-sm font-bold">{seller.company_name || seller.full_name}</h3>
+                      {(seller.is_verified || seller.identity_verified || seller.business_verified) && (
+                        <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                      )}
                     </div>
                     <p className="text-sm text-stone-600 flex items-center gap-1 mt-0.5">
                       <MapPin className="h-3 w-3 shrink-0" />
-                      {seller.school || "Nigeria"}
+                      {seller.location || seller.school || "Nigeria"}
                     </p>
                   </div>
                 </div>
                 <Link
-                  href={`/profile/${seller.id}`}
+                  href={getStorefrontPath(seller)}
                   className="block text-center border border-border hover:border-primary text-sm normal-case tracking-normal font-semibold px-4 py-2.5 transition-colors"
                 >
-                  See seller profile
+                  See storefront
                 </Link>
               </div>
             </div>

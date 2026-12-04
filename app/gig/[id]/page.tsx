@@ -15,7 +15,11 @@ import {
 } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
+import EnquiryActions from "@/components/enquiry-actions";
+import ReportButton from "@/components/report-button";
 import brandStyles from "@/components/brand.module.css";
+import { fetchPublicProfilesMap, getStorefrontPath } from "@/lib/auth-helpers";
+import { DELIVERY_MODE_LABELS } from "@/lib/types";
 import type { Gig, Review, Profile } from "@/lib/types";
 
 export default function GigDetailPage(props: { params: Promise<{ id: string }> }) {
@@ -30,25 +34,31 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
 
   useEffect(() => {
     const fetchData = async () => {
-      // Fetch gig with artisan profile
+      // Fetch gig
       const { data: gigData } = await supabase
         .from("gigs")
-        .select("*, artisan:profiles(*)")
+        .select("*")
         .eq("id", id)
         .single();
 
       if (gigData) {
-        setGig(gigData as any);
-
-        // Fetch reviews for this artisan
         const { data: reviewData } = await supabase
           .from("reviews")
-          .select("*, reviewer:profiles(full_name, avatar_url)")
+          .select("*")
           .eq("reviewee_id", gigData.artisan_id)
           .order("created_at", { ascending: false })
           .limit(10);
 
-        if (reviewData) setReviews(reviewData as any);
+        const rawReviews = (reviewData || []) as Review[];
+        const profilesMap = await fetchPublicProfilesMap([
+          gigData.artisan_id,
+          ...rawReviews.map((r) => r.reviewer_id),
+        ]);
+
+        setGig({ ...(gigData as Gig), artisan: profilesMap[gigData.artisan_id] } as any);
+        setReviews(
+          rawReviews.map((r) => ({ ...r, reviewer: profilesMap[r.reviewer_id] })) as any
+        );
       }
 
       // Check current user
@@ -72,15 +82,8 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
     if (!currentUser || !gig) return;
     setHiring(true);
 
-    const { error } = await supabase.from("orders").insert({
-      client_id: currentUser.id,
-      artisan_id: gig.artisan_id,
-      gig_id: gig.id,
-      title: gig.title,
-      amount: gig.starting_price,
-      escrow_status: "locked",
-      order_status: "in_progress",
-      milestone: "Initial Delivery",
+    const { error } = await supabase.rpc("create_gig_order", {
+      p_gig_id: gig.id,
     });
 
     if (error) {
@@ -190,13 +193,22 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
             )}
 
             {/* Delivery Info */}
-            <div className="bg-card rounded-2xl border border-border p-6 flex items-center gap-6">
+            <div className="bg-card rounded-2xl border border-border p-6 flex flex-wrap items-center gap-6">
               <div className="flex items-center gap-2">
                 <Clock className="h-4 w-4 text-primary shrink-0" />
                 <div>
-                  <span className="text-sm normal-case text-stone-600 font-bold block">Delivery Time</span>
-                  <span className="text-sm font-semibold">{gig.delivery_days} days</span>
+                  <span className="text-sm normal-case text-stone-600 font-bold block">Delivery & Duration</span>
+                  <span className="text-sm font-semibold">
+                    {gig.duration_label ? `${gig.duration_label} · ` : ""}
+                    {gig.delivery_days} day{gig.delivery_days === 1 ? "" : "s"}
+                  </span>
                 </div>
+              </div>
+              <div>
+                <span className="text-sm normal-case text-stone-600 font-bold block">Service Mode</span>
+                <span className="text-sm font-semibold">
+                  {DELIVERY_MODE_LABELS[gig.delivery_mode] || "Online & In-person"}
+                </span>
               </div>
             </div>
 
@@ -244,26 +256,43 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
               <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="text-sm normal-case tracking-normal text-stone-600 font-bold">
-                    Starting Price
+                    {gig.pricing_type === "quote"
+                      ? "Pricing"
+                      : gig.pricing_type === "fixed"
+                        ? "Fixed Price"
+                        : "Starting Price"}
                   </span>
                   <span className="text-2xl font-bold font-sans text-primary">
-                    ₦{gig.starting_price.toLocaleString()}
+                    {gig.pricing_type === "quote"
+                      ? "Request Quote"
+                      : `₦${gig.starting_price.toLocaleString()}`}
                   </span>
                 </div>
                 <div className="text-sm text-stone-600 flex items-center gap-1">
                   <Clock className="h-3 w-3" />
-                  Delivery in {gig.delivery_days} days
+                  {DELIVERY_MODE_LABELS[gig.delivery_mode] || "Online & In-person"} · {gig.delivery_days} days
                 </div>
+
+                {/* Direct Enquiry & WhatsApp */}
+                <EnquiryActions
+                  recipientId={artisan.id}
+                  recipientName={artisan.company_name || artisan.full_name}
+                  listingType="service"
+                  listingId={gig.id}
+                  listingTitle={gig.title}
+                  whatsappNumber={artisan.whatsapp_number || artisan.phone}
+                  whatsappEnabled={artisan.whatsapp_enabled}
+                />
 
                 {/* CTA */}
                 {!currentUser ? (
                   <Link
-                    href="/auth/login"
+                    href={`/auth/login?redirect=/gig/${gig.id}`}
                     className="block text-center bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-4 py-3 hover:bg-foreground hover:text-background transition-colors"
                   >
                     Sign in to request this service
                   </Link>
-                ) : currentProfile?.role === "client" ? (
+                ) : currentUser.id !== gig.artisan_id ? (
                   <button
                     onClick={handleHire}
                     disabled={hiring}
@@ -271,14 +300,14 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
                   >
                     {hiring ? "Creating your order…" : "Request this service"}
                   </button>
-                ) : (
-                  <div className="text-center text-sm text-stone-600 py-2">
-                    Switch to a Client account to hire.
-                  </div>
-                )}
+                ) : null}
+
+                <div className="pt-2 border-t border-border flex justify-center">
+                  <ReportButton targetType="gig" targetId={gig.id} targetLabel={gig.title} />
+                </div>
               </div>
 
-              {/* Artisan Profile Card */}
+              {/* Artisan / Business Profile Card */}
               <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
                 <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
                   About the service provider
@@ -286,20 +315,22 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
 
                 <div className="flex items-center gap-3">
                   {artisan.avatar_url ? (
-                    <img src={artisan.avatar_url} alt={artisan.full_name} className="h-12 w-12 rounded-full object-cover border border-border" />
+                    <img src={artisan.avatar_url} alt={artisan.company_name || artisan.full_name} className="h-12 w-12 rounded-full object-cover border border-border" />
                   ) : (
                     <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm normal-case">
-                      {artisan.full_name?.substring(0, 2)}
+                      {(artisan.company_name || artisan.full_name)?.substring(0, 2)}
                     </div>
                   )}
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <h3 className="text-sm font-bold">{artisan.full_name}</h3>
-                      {artisan.is_verified && <ShieldCheck className="h-3.5 w-3.5 text-primary" />}
+                      <h3 className="text-sm font-bold">{artisan.company_name || artisan.full_name}</h3>
+                      {(artisan.is_verified || artisan.identity_verified || artisan.business_verified) && (
+                        <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                      )}
                     </div>
                     <p className="text-sm text-stone-600 flex items-center gap-1 mt-0.5">
                       <MapPin className="h-3 w-3 shrink-0" />
-                      {artisan.school || "Nigeria"}
+                      {artisan.location || artisan.school || "Nigeria"}
                     </p>
                   </div>
                 </div>
@@ -313,21 +344,11 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
                   <span>{artisan.completed_jobs} jobs done</span>
                 </div>
 
-                <span className={`text-sm normal-case font-bold px-2 py-0.5 border inline-block ${
-                  artisan.rank === "Gold Pro"
-                    ? "bg-amber-500/10 text-amber-600 border-amber-500/20"
-                    : artisan.rank === "Silver"
-                    ? "bg-slate-400/10 text-slate-400 border-slate-400/20"
-                    : "bg-orange-500/10 text-orange-600 border-orange-500/20"
-                }`}>
-                  {artisan.rank} Badge
-                </span>
-
                 <Link
-                  href={`/profile/${artisan.id}`}
+                  href={getStorefrontPath(artisan)}
                   className="block text-center border border-border hover:border-primary text-sm normal-case tracking-normal font-semibold px-4 py-2.5 transition-colors"
                 >
-                  See profile
+                  See storefront
                 </Link>
               </div>
 

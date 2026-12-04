@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BrandShell from "@/components/brand-shell";
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
-import { ensureUserProfile, GOOGLE_OAUTH_REDIRECT_URL } from "@/lib/auth-helpers";
+import { ensureUserProfile, getDashboardPath, GOOGLE_OAUTH_REDIRECT_URL } from "@/lib/auth-helpers";
 import { BUSINESS_CATEGORIES, NIGERIAN_UNIVERSITIES, SKILL_CATEGORIES } from "@/lib/types";
 import {
   User,
@@ -17,15 +17,18 @@ import {
   GraduationCap,
   Wrench,
   Building2,
+  MapPin,
   Sparkles,
   ShieldAlert,
   Check,
   ChevronRight
 } from "lucide-react";
 
+type PublicSignupRole = "business" | "talent" | "customer";
+
 export default function SignupPage() {
   const router = useRouter();
-  const [role, setRole] = useState<"student" | "client">("student");
+  const [role, setRole] = useState<PublicSignupRole>("business");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,6 +37,7 @@ export default function SignupPage() {
   const [skill, setSkill] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [businessCategory, setBusinessCategory] = useState("");
+  const [location, setLocation] = useState("");
 
   // Multi-step states
   const [step, setStep] = useState<1 | 2>(1);
@@ -45,7 +49,6 @@ export default function SignupPage() {
   const [notice, setNotice] = useState("");
   const [resending, setResending] = useState(false);
 
-  // Live password strength calculation
   const getPasswordStrength = () => {
     if (!password) return 0;
     let strength = 0;
@@ -58,6 +61,7 @@ export default function SignupPage() {
   };
 
   const strengthScore = getPasswordStrength();
+  const postSignupHref = role === "customer" ? "/dashboard/client" : "/profile/edit?onboarding=1";
 
   const finishRegistration = async (user: { id: string; email?: string | null; user_metadata?: Record<string, any> }) => {
     syncAuthCookie(true);
@@ -65,16 +69,21 @@ export default function SignupPage() {
       ensureUserProfile(user, {
         role,
         full_name: fullName.trim(),
-        school: role === "student" ? school : null,
-        skill_category: role === "student" ? skill : (businessCategory || null),
-        company_name: role === "client" ? companyName.trim() : null,
+        school: role === "talent" ? school || null : null,
+        skill_category:
+          role === "talent"
+            ? skill || null
+            : role === "business"
+              ? businessCategory || null
+              : null,
+        company_name: role === "business" ? companyName.trim() : null,
+        location: location.trim() || null,
       }).catch(() => null),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
     ]);
 
     setRegistrationSuccess(true);
-    const nextPath = role === "student" ? "/dashboard/artisan" : "/profile/edit?onboarding=1";
-    router.replace(nextPath);
+    router.replace(postSignupHref);
     router.refresh();
   };
 
@@ -85,8 +94,8 @@ export default function SignupPage() {
     const cleanCompany = companyName.trim();
 
     if (!cleanName || !cleanEmail || !password) return;
-    if (role === "student" && (!school || !skill)) return;
-    if (role === "client" && !cleanCompany) return;
+    if (role === "talent" && !skill) return;
+    if (role === "business" && !cleanCompany) return;
 
     setIsLoading(true);
     setErrorMsg("");
@@ -100,9 +109,15 @@ export default function SignupPage() {
           data: {
             full_name: cleanName,
             role,
-            school: role === "student" ? school : null,
-            skill: role === "student" ? skill : (businessCategory || null),
-            company_name: role === "client" ? cleanCompany : null,
+            school: role === "talent" ? school || null : null,
+            skill:
+              role === "talent"
+                ? skill
+                : role === "business"
+                  ? businessCategory || null
+                  : null,
+            company_name: role === "business" ? cleanCompany : null,
+            location: location.trim() || null,
           }
         }
       });
@@ -151,9 +166,7 @@ export default function SignupPage() {
         await finishRegistration(data.user);
       } else {
         setRegistrationSuccess(true);
-        setTimeout(() => {
-          router.push(role === "student" ? "/dashboard/artisan" : "/profile/edit?onboarding=1");
-        }, 1200);
+        router.replace(postSignupHref);
       }
     } catch (err: any) {
       setErrorMsg(err?.message || "Unable to verify code. Please try again.");
@@ -196,8 +209,6 @@ export default function SignupPage() {
     }
   };
 
-  const postSignupHref = role === "student" ? "/dashboard/artisan" : "/profile/edit?onboarding=1";
-
   return (
     <BrandShell mode="signup">
       <div className="space-y-8">
@@ -217,20 +228,20 @@ export default function SignupPage() {
             <Sparkles className="h-10 w-10 text-primary mx-auto" />
             <h3 className="font-sans text-xl font-bold">Your account is ready</h3>
             <p className="text-sm text-neutral-600">
-              {role === "client"
-                ? "Welcome to KÓ WON. Next, let’s finish setting up your business profile."
-                : "Welcome to KÓ WON. Taking you to your account…"}
+              {role === "customer"
+                ? "Welcome to KÓ WON. Taking you to your dashboard…"
+                : "Welcome to KÓ WON. Next, finish setting up your storefront and shareable link."}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <Link
                 href={postSignupHref}
                 className="inline-block bg-primary text-primary-foreground font-semibold normal-case text-sm tracking-normal px-6 py-3 hover:bg-foreground hover:text-background transition-all duration-300"
               >
-                {role === "client" ? "Set up business profile" : "Go to my account"}
+                {role === "customer" ? "Go to my dashboard" : "Set up storefront"}
               </Link>
-              {role === "client" && (
+              {role !== "customer" && (
                 <Link
-                  href="/dashboard/client"
+                  href={getDashboardPath(role)}
                   className="inline-block border border-border text-foreground font-semibold normal-case text-sm px-6 py-3 hover:border-primary transition-all duration-300"
                 >
                   Skip to dashboard
@@ -249,26 +260,30 @@ export default function SignupPage() {
               )}
 
               <fieldset className="auth-role-options">
-                <legend>What would you like to do?</legend>
-                <button type="button" aria-pressed={role === "student"} onClick={() => setRole("student")}>
-                  <GraduationCap size={22} aria-hidden="true" />
-                  <span>Offer my services<small>For students sharing their skills</small></span>
+                <legend>How will you use KÓ WON?</legend>
+                <button type="button" aria-pressed={role === "business"} onClick={() => setRole("business")}>
+                  <Building2 size={22} aria-hidden="true" />
+                  <span>Business owner<small>Create a storefront, list products or services & get customers</small></span>
                 </button>
-                <button type="button" aria-pressed={role === "client"} onClick={() => setRole("client")}>
-                  <Briefcase size={22} aria-hidden="true" />
-                  <span>Business / Hire talent<small>Create a business profile or post a job</small></span>
+                <button type="button" aria-pressed={role === "talent"} onClick={() => setRole("talent")}>
+                  <Wrench size={22} aria-hidden="true" />
+                  <span>Independent talent<small>Offer your skills & portfolio (no degree required)</small></span>
+                </button>
+                <button type="button" aria-pressed={role === "customer"} onClick={() => setRole("customer")}>
+                  <User size={22} aria-hidden="true" />
+                  <span>Customer<small>Find businesses, buy products, book services or post jobs</small></span>
                 </button>
               </fieldset>
 
               {/* Full Name */}
               <div className="space-y-1.5">
                 <label htmlFor="name" className="text-sm normal-case tracking-normal text-stone-600 font-semibold block">
-                  {role === "client" ? "Your Full Name" : "Full Name"}
+                  {role === "business" ? "Owner / Contact Full Name" : "Full Name"}
                 </label>
                 <div className="flex items-center bg-background border border-border focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all duration-300">
                   <User className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
                   <input
-                    aria-label={role === "client" ? "Your Full Name" : "Full Name"}
+                    aria-label={role === "business" ? "Owner or Contact Full Name" : "Full Name"}
                     id="name"
                     autoComplete="name"
                     type="text"
@@ -303,73 +318,20 @@ export default function SignupPage() {
                 <p className="text-xs text-stone-600">Use an email you can open to confirm your account.</p>
               </div>
 
-              {/* Conditional Fields: Student vs Business Owner / Client */}
-              {role === "student" ? (
+              {/* Role-specific fields */}
+              {role === "business" && (
                 <>
-                  {/* University Dropdown */}
-                  <div className="space-y-1.5">
-                    <label htmlFor="school" className="text-sm normal-case tracking-normal text-stone-600 font-semibold block">
-                      University / Institution
-                    </label>
-                    <div className="flex items-center bg-background border border-border focus-within:border-primary transition-all duration-300">
-                      <GraduationCap className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
-                      <select
-                        aria-label="University / Institution"
-                        id="school"
-                        required
-                        value={school}
-                        onChange={(e) => setSchool(e.target.value)}
-                        className="w-full bg-transparent border-none outline-none text-sm text-foreground py-3.5 pr-4 select-none"
-                      >
-                        <option value="" disabled>Select your campus</option>
-                        {NIGERIAN_UNIVERSITIES.map((univ) => (
-                          <option key={univ} value={univ} className="text-black bg-white">
-                            {univ}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* Skill Category */}
-                  <div className="space-y-1.5">
-                    <label htmlFor="skill" className="text-sm normal-case tracking-normal text-stone-600 font-semibold block">
-                      What do you do?
-                    </label>
-                    <div className="flex items-center bg-background border border-border focus-within:border-primary transition-all duration-300">
-                      <Wrench className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
-                      <select
-                        aria-label="What do you do?"
-                        id="skill"
-                        required
-                        value={skill}
-                        onChange={(e) => setSkill(e.target.value)}
-                        className="w-full bg-transparent border-none outline-none text-sm text-foreground py-3.5 pr-4"
-                      >
-                        <option value="" disabled>Select main category</option>
-                        {SKILL_CATEGORIES.map((cat) => (
-                          <option key={cat} value={cat} className="text-black bg-white">
-                            {cat}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <>
-                  {/* Business Owner: Company / Business Name */}
                   <div className="space-y-1.5">
                     <label htmlFor="company" className="text-sm normal-case tracking-normal text-stone-600 font-semibold block">
-                      Business or organisation name
+                      Business or brand name
                     </label>
                     <div className="flex items-center bg-background border border-border focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all duration-300">
                       <Building2 className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
                       <input
-                        aria-label="Business or organisation name"
+                        aria-label="Business or brand name"
                         id="company"
                         type="text"
-                        placeholder="e.g. Acme Studio Ltd or Self-employed"
+                        placeholder="e.g. Ada Stitches & Tailoring"
                         required
                         value={companyName}
                         onChange={(e) => setCompanyName(e.target.value)}
@@ -378,7 +340,6 @@ export default function SignupPage() {
                     </div>
                   </div>
 
-                  {/* Business Industry */}
                   <div className="space-y-1.5">
                     <label htmlFor="business-category" className="text-sm normal-case tracking-normal text-stone-600 font-semibold block">
                       Industry / business type
@@ -402,6 +363,77 @@ export default function SignupPage() {
                     </div>
                   </div>
                 </>
+              )}
+
+              {role === "talent" && (
+                <>
+                  <div className="space-y-1.5">
+                    <label htmlFor="skill" className="text-sm normal-case tracking-normal text-stone-600 font-semibold block">
+                      Primary skill / trade
+                    </label>
+                    <div className="flex items-center bg-background border border-border focus-within:border-primary transition-all duration-300">
+                      <Wrench className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
+                      <select
+                        aria-label="Primary skill or trade"
+                        id="skill"
+                        required
+                        value={skill}
+                        onChange={(e) => setSkill(e.target.value)}
+                        className="w-full bg-transparent border-none outline-none text-sm text-foreground py-3.5 pr-4"
+                      >
+                        <option value="" disabled>Select main category</option>
+                        {SKILL_CATEGORIES.map((cat) => (
+                          <option key={cat} value={cat} className="text-black bg-white">
+                            {cat}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="school" className="text-sm normal-case tracking-normal text-stone-600 font-semibold block">
+                      University / Institution <span className="font-normal text-stone-500">(optional — no degree required)</span>
+                    </label>
+                    <div className="flex items-center bg-background border border-border focus-within:border-primary transition-all duration-300">
+                      <GraduationCap className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
+                      <select
+                        aria-label="University or Institution (optional)"
+                        id="school"
+                        value={school}
+                        onChange={(e) => setSchool(e.target.value)}
+                        className="w-full bg-transparent border-none outline-none text-sm text-foreground py-3.5 pr-4 select-none"
+                      >
+                        <option value="">Not affiliated / Skip</option>
+                        {NIGERIAN_UNIVERSITIES.map((univ) => (
+                          <option key={univ} value={univ} className="text-black bg-white">
+                            {univ}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {(role === "business" || role === "talent") && (
+                <div className="space-y-1.5">
+                  <label htmlFor="signup-location" className="text-sm normal-case tracking-normal text-stone-600 font-semibold block">
+                    Area / City <span className="font-normal text-stone-500">(optional)</span>
+                  </label>
+                  <div className="flex items-center bg-background border border-border focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all duration-300">
+                    <MapPin className="h-4 w-4 text-stone-600 mx-3 shrink-0" />
+                    <input
+                      aria-label="Area or City"
+                      id="signup-location"
+                      type="text"
+                      placeholder="e.g. Yaba, Lagos"
+                      value={location}
+                      onChange={(e) => setLocation(e.target.value)}
+                      className="w-full bg-transparent border-none outline-none text-sm text-foreground placeholder-neutral-400 py-3.5 pr-4"
+                    />
+                  </div>
+                </div>
               )}
 
               {/* Password Fields */}
@@ -433,7 +465,6 @@ export default function SignupPage() {
                   </button>
                 </div>
 
-                {/* Password Strength Indicator */}
                 {password && (
                   <div className="space-y-1 pt-1">
                     <div className="flex gap-1.5">
@@ -459,7 +490,6 @@ export default function SignupPage() {
                 )}
               </div>
 
-              {/* Submit Action */}
               <button
                 type="submit"
                 disabled={isLoading || googleLoading || resending}
@@ -494,7 +524,6 @@ export default function SignupPage() {
             </div>
           </>
         ) : (
-          /* STEP 2: VERIFICATION OTP CODE OR EMAIL LINK */
           <form aria-busy={isLoading} onSubmit={handleVerifyOTP} className="space-y-6 animate-fade-in">
             {errorMsg && (
               <div role="alert" className="bg-red-500/10 border border-red-500/20 p-4 text-sm text-red-600 font-semibold flex items-center gap-2">

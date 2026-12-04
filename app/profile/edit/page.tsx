@@ -5,9 +5,20 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
-import { ensureUserProfile, getDashboardPath } from "@/lib/auth-helpers";
-import { BUSINESS_CATEGORIES, NIGERIAN_UNIVERSITIES, SKILL_CATEGORIES } from "@/lib/types";
-import type { Profile } from "@/lib/types";
+import {
+  ensureUserProfile,
+  getDashboardPath,
+  getStorefrontPath,
+  isProviderRole,
+  slugifyHandle,
+} from "@/lib/auth-helpers";
+import {
+  BUSINESS_CATEGORIES,
+  DELIVERY_MODE_LABELS,
+  NIGERIAN_UNIVERSITIES,
+  SKILL_CATEGORIES,
+} from "@/lib/types";
+import type { DeliveryMode, Profile, UserRole, VerificationRequest } from "@/lib/types";
 import {
   Camera,
   X,
@@ -26,34 +37,58 @@ import {
   Briefcase,
   ExternalLink,
   ArrowRight,
+  Clock,
+  ShieldCheck,
+  Share2,
+  Check,
+  ImagePlus,
+  Trash2,
+  Wrench,
+  Truck,
 } from "lucide-react";
 
 const BIO_MAX = 500;
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+const ALLOWED_MIME = ["image/jpeg", "image/png", "image/webp"];
 
-function computeCompletion(p: Partial<Profile> & { role?: "student" | "client" }): number {
-  const isBusiness = p.role === "client";
+function computeCompletion(p: Partial<Profile> & { role?: UserRole }): number {
+  if (p.role === "customer" || p.role === "client") {
+    const customerFields: { key: keyof Profile; weight: number }[] = [
+      { key: "full_name", weight: 40 },
+      { key: "avatar_url", weight: 20 },
+      { key: "location", weight: 20 },
+      { key: "phone", weight: 20 },
+    ];
+    return customerFields.reduce((acc, f) => {
+      const val = p[f.key];
+      return acc + (typeof val === "string" && val.trim().length > 0 ? f.weight : 0);
+    }, 0);
+  }
+
+  const isBusiness = p.role === "business";
   const fields: { key: keyof Profile; weight: number }[] = isBusiness
     ? [
-        { key: "company_name", weight: 20 },
+        { key: "company_name", weight: 15 },
         { key: "full_name", weight: 10 },
+        { key: "slug", weight: 10 },
         { key: "avatar_url", weight: 15 },
         { key: "bio", weight: 15 },
         { key: "skill_category", weight: 10 },
         { key: "location", weight: 10 },
+        { key: "operating_hours", weight: 5 },
         { key: "phone", weight: 5 },
-        { key: "portfolio_url", weight: 10 },
         { key: "skills", weight: 5 },
       ]
     : [
         { key: "full_name", weight: 15 },
+        { key: "slug", weight: 10 },
         { key: "avatar_url", weight: 15 },
         { key: "bio", weight: 15 },
-        { key: "school", weight: 10 },
-        { key: "skill_category", weight: 10 },
+        { key: "skill_category", weight: 15 },
         { key: "skills", weight: 10 },
-        { key: "phone", weight: 5 },
         { key: "location", weight: 10 },
-        { key: "portfolio_url", weight: 10 },
+        { key: "phone", weight: 5 },
+        { key: "portfolio_url", weight: 5 },
       ];
 
   let score = 0;
@@ -63,7 +98,7 @@ function computeCompletion(p: Partial<Profile> & { role?: "student" | "client" }
       score += f.weight;
     }
   }
-  return score;
+  return Math.min(score, 100);
 }
 
 function ProfileEditContent() {
@@ -71,15 +106,20 @@ function ProfileEditContent() {
   const searchParams = useSearchParams();
   const isOnboarding = searchParams.get("onboarding") === "1";
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+  const verifyDocInputRef = useRef<HTMLInputElement>(null);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadingGallery, setUploadingGallery] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
   const [userId, setUserId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [role, setRole] = useState<"student" | "client">("student");
+  const [role, setRole] = useState<UserRole>("business");
+  const [slug, setSlug] = useState("");
   const [fullName, setFullName] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [bio, setBio] = useState("");
@@ -87,10 +127,27 @@ function ProfileEditContent() {
   const [skillInput, setSkillInput] = useState("");
   const [portfolioUrl, setPortfolioUrl] = useState("");
   const [phone, setPhone] = useState("");
+  const [whatsappNumber, setWhatsappNumber] = useState("");
+  const [whatsappEnabled, setWhatsappEnabled] = useState(false);
   const [location, setLocation] = useState("");
+  const [serviceArea, setServiceArea] = useState("");
+  const [operatingHours, setOperatingHours] = useState("");
+  const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>("both");
   const [school, setSchool] = useState("");
   const [skillCategory, setSkillCategory] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
+
+  // Verification request
+  const [verificationType, setVerificationType] = useState<"identity" | "business">("identity");
+  const [verificationDocUrl, setVerificationDocUrl] = useState("");
+  const [verificationNotes, setVerificationNotes] = useState("");
+  const [latestVerification, setLatestVerification] = useState<VerificationRequest | null>(null);
+  const [submittingVerification, setSubmittingVerification] = useState(false);
+
+  // Account deletion
+  const [deleteConfirm, setDeleteConfirm] = useState("");
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -111,41 +168,73 @@ function ProfileEditContent() {
       const meta = user.user_metadata || {};
 
       if (profile) {
-        setRole(profile.role === "client" ? "client" : "student");
+        const normalized =
+          profile.role === "student"
+            ? "talent"
+            : profile.role === "client"
+              ? "customer"
+              : profile.role;
+        setRole(normalized);
+        setSlug(profile.slug || "");
         setFullName(profile.full_name || meta.full_name || "");
         setCompanyName(profile.company_name || meta.company_name || "");
         setBio(profile.bio || "");
         setSkills(profile.skills || []);
         setPortfolioUrl(profile.portfolio_url || "");
         setPhone(profile.phone || "");
+        setWhatsappNumber(profile.whatsapp_number || profile.phone || "");
+        setWhatsappEnabled(Boolean(profile.whatsapp_enabled));
         setLocation(profile.location || "");
+        setServiceArea(profile.service_area || "");
+        setOperatingHours(profile.operating_hours || "");
+        setDeliveryMode((profile.delivery_mode as DeliveryMode) || "both");
         setSchool(profile.school || meta.school || "");
         setSkillCategory(profile.skill_category || meta.skill || "");
         setAvatarUrl(profile.avatar_url || null);
-      } else {
-        setRole(meta.role === "client" ? "client" : "student");
-        setFullName(meta.full_name || "");
-        setCompanyName(meta.company_name || "");
-        setSchool(meta.school || "");
-        setSkillCategory(meta.skill || "");
+        setGalleryUrls(profile.gallery_urls || []);
+        setVerificationType(normalized === "business" ? "business" : "identity");
       }
+
+      const { data: vReq } = await supabase
+        .from("verification_requests")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (vReq) setLatestVerification(vReq as VerificationRequest);
 
       setLoading(false);
     };
 
-    load();
+    void load();
   }, [router]);
+
+  const validateImageFile = (file: File): string | null => {
+    if (!ALLOWED_MIME.includes(file.type)) {
+      return "Please upload a JPG, PNG, or WebP image.";
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      return "Image must be 2MB or smaller.";
+    }
+    return null;
+  };
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !userId) return;
+    const validationErr = validateImageFile(file);
+    if (validationErr) {
+      setFeedback({ type: "error", message: validationErr });
+      return;
+    }
 
     setUploading(true);
     setFeedback(null);
 
     try {
       const ext = file.name.split(".").pop() || "png";
-      const filePath = `${userId}/avatar.${ext}`;
+      const filePath = `${userId}/avatar-${Date.now()}.${ext}`;
 
       const { error: uploadError } = await supabase.storage
         .from("avatars")
@@ -177,12 +266,115 @@ function ProfileEditContent() {
           { onConflict: "id" }
         );
 
-      setFeedback({ type: "success", message: role === "client" ? "Business logo updated." : "Avatar updated." });
+      setFeedback({ type: "success", message: role === "business" ? "Business logo updated." : "Photo updated." });
     } catch {
       setFeedback({ type: "error", message: "Failed to upload image." });
     } finally {
       setUploading(false);
     }
+  };
+
+  const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !userId) return;
+    if (galleryUrls.length >= 6) {
+      setFeedback({ type: "error", message: "You can upload up to 6 work sample photos." });
+      return;
+    }
+    const validationErr = validateImageFile(file);
+    if (validationErr) {
+      setFeedback({ type: "error", message: validationErr });
+      return;
+    }
+
+    setUploadingGallery(true);
+    setFeedback(null);
+
+    try {
+      const ext = file.name.split(".").pop() || "png";
+      const filePath = `${userId}/gallery-${Date.now()}.${ext}`;
+      const { error: uploadError } = await supabase.storage
+        .from("avatars")
+        .upload(filePath, file, { upsert: true });
+
+      if (uploadError) {
+        setFeedback({ type: "error", message: `Upload failed: ${uploadError.message}` });
+        setUploadingGallery(false);
+        return;
+      }
+
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from("avatars").getPublicUrl(filePath);
+
+      const nextGallery = [...galleryUrls, publicUrl];
+      setGalleryUrls(nextGallery);
+      await supabase
+        .from("profiles")
+        .update({ gallery_urls: nextGallery, updated_at: new Date().toISOString() })
+        .eq("id", userId);
+      setFeedback({ type: "success", message: "Work sample photo added." });
+    } catch {
+      setFeedback({ type: "error", message: "Could not upload gallery photo." });
+    } finally {
+      setUploadingGallery(false);
+    }
+  };
+
+  const handleRemoveGalleryPhoto = async (index: number) => {
+    const next = galleryUrls.filter((_, i) => i !== index);
+    setGalleryUrls(next);
+    if (userId) {
+      await supabase.from("profiles").update({ gallery_urls: next }).eq("id", userId);
+    }
+  };
+
+  const handleVerifyDocUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !userId) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setFeedback({ type: "error", message: "Verification document must be 5MB or smaller." });
+      return;
+    }
+    const ext = file.name.split(".").pop() || "pdf";
+    const filePath = `${userId}/verify-${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from("avatars").upload(filePath, file, { upsert: true });
+    if (error) {
+      setFeedback({ type: "error", message: `Document upload failed: ${error.message}` });
+      return;
+    }
+    const {
+      data: { publicUrl },
+    } = supabase.storage.from("avatars").getPublicUrl(filePath);
+    setVerificationDocUrl(publicUrl);
+  };
+
+  const handleSubmitVerification = async () => {
+    if (!userId || !verificationDocUrl.trim()) {
+      setFeedback({ type: "error", message: "Upload or paste a verification document link first." });
+      return;
+    }
+    setSubmittingVerification(true);
+    const { data, error } = await supabase
+      .from("verification_requests")
+      .insert({
+        user_id: userId,
+        verification_type: verificationType,
+        document_url: verificationDocUrl.trim(),
+        notes: verificationNotes.trim() || null,
+      })
+      .select("*")
+      .single();
+
+    if (error) {
+      setFeedback({ type: "error", message: `Could not submit verification: ${error.message}` });
+    } else {
+      setLatestVerification(data as VerificationRequest);
+      setVerificationDocUrl("");
+      setVerificationNotes("");
+      setFeedback({ type: "success", message: "Verification request submitted for review." });
+    }
+    setSubmittingVerification(false);
   };
 
   const handleAddSkill = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -204,11 +396,10 @@ function ProfileEditContent() {
     if (e) e.preventDefault();
     if (!userId) return;
 
-    if (role === "client" && !companyName.trim()) {
-      setFeedback({ type: "error", message: "Please enter your business or organisation name." });
+    if (role === "business" && !companyName.trim()) {
+      setFeedback({ type: "error", message: "Please enter your business or brand name." });
       return;
     }
-
     if (!fullName.trim()) {
       setFeedback({ type: "error", message: "Please enter your full name." });
       return;
@@ -217,8 +408,9 @@ function ProfileEditContent() {
     setSaving(true);
     setFeedback(null);
 
-    const cleanCompany = role === "client" ? companyName.trim() : null;
-    const cleanSchool = role === "student" ? school || null : null;
+    const cleanCompany = role === "business" ? companyName.trim() : null;
+    const cleanSchool = role === "talent" || role === "student" ? school || null : null;
+    const cleanSlug = slugifyHandle(slug || (cleanCompany || fullName));
 
     const { error } = await supabase
       .from("profiles")
@@ -227,16 +419,23 @@ function ProfileEditContent() {
           id: userId,
           email: userEmail,
           role,
+          slug: cleanSlug || null,
           full_name: fullName.trim(),
           company_name: cleanCompany,
           bio: bio.trim() || null,
           skills,
           portfolio_url: portfolioUrl.trim() || null,
           phone: phone.trim() || null,
+          whatsapp_number: whatsappNumber.trim() || null,
+          whatsapp_enabled: whatsappEnabled,
           location: location.trim() || null,
+          service_area: serviceArea.trim() || null,
+          operating_hours: operatingHours.trim() || null,
+          delivery_mode: deliveryMode,
           school: cleanSchool,
           skill_category: skillCategory || null,
           avatar_url: avatarUrl,
+          gallery_urls: galleryUrls,
           updated_at: new Date().toISOString(),
         },
         { onConflict: "id" }
@@ -247,6 +446,8 @@ function ProfileEditContent() {
       setSaving(false);
       return;
     }
+
+    setSlug(cleanSlug);
 
     await supabase.auth.updateUser({
       data: {
@@ -261,14 +462,46 @@ function ProfileEditContent() {
 
     setFeedback({
       type: "success",
-      message: role === "client" ? "Business profile saved successfully." : "Profile saved successfully.",
+      message: role === "business" ? "Business storefront saved successfully." : "Profile saved successfully.",
     });
     setSaving(false);
   };
 
-  const isBusiness = role === "client";
+  const handleDeleteAccount = async () => {
+    if (deleteConfirm !== "DELETE") return;
+    setDeletingAccount(true);
+    const { error } = await supabase.rpc("delete_own_account");
+    if (error) {
+      setFeedback({ type: "error", message: `Could not delete account: ${error.message}` });
+      setDeletingAccount(false);
+      return;
+    }
+    await supabase.auth.signOut();
+    syncAuthCookie(false);
+    router.replace("/");
+    router.refresh();
+  };
+
+  const isBusiness = role === "business";
+  const isTalent = role === "talent" || role === "student";
+  const isProvider = isProviderRole(role);
+  const publicPath = getStorefrontPath({ id: userId || "", slug: slug || null });
+
+  const handleCopyLink = async () => {
+    const fullUrl =
+      typeof window !== "undefined" ? `${window.location.origin}${publicPath}` : `https://kowon.ng${publicPath}`;
+    try {
+      await navigator.clipboard.writeText(fullUrl);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // Ignore clipboard error
+    }
+  };
+
   const completion = computeCompletion({
     role,
+    slug,
     full_name: fullName,
     company_name: companyName,
     avatar_url: avatarUrl,
@@ -278,6 +511,7 @@ function ProfileEditContent() {
     skills,
     phone,
     location,
+    operating_hours: operatingHours,
     portfolio_url: portfolioUrl,
   });
 
@@ -304,23 +538,25 @@ function ProfileEditContent() {
               <h1 className="font-sans text-2xl font-bold">
                 {isBusiness
                   ? isOnboarding
-                    ? "Create Your Business Profile"
-                    : "Business Profile"
-                  : "Edit Profile"}
+                    ? "Create Your Business Storefront"
+                    : "Business Storefront"
+                  : isTalent
+                    ? "Talent Profile & Storefront"
+                    : "Your Profile"}
               </h1>
               <p className="text-sm text-stone-600 mt-1">
-                {isBusiness
-                  ? "Showcase your business so students and local talent know who they’re working with."
-                  : "Keep your profile complete to attract more clients."}
+                {isProvider
+                  ? "Add your contact details, availability, delivery mode, and work samples."
+                  : "Keep your contact info up to date when booking or posting jobs."}
               </p>
             </div>
             <div className="flex items-center gap-3 shrink-0">
               {userId && (
                 <Link
-                  href={`/profile/${userId}`}
+                  href={publicPath}
                   className="border border-border text-sm font-semibold px-3.5 py-2 hover:border-primary transition-colors flex items-center gap-1.5"
                 >
-                  View Profile
+                  Preview Storefront
                   <ExternalLink className="h-3.5 w-3.5" />
                 </Link>
               )}
@@ -335,51 +571,63 @@ function ProfileEditContent() {
           </div>
 
           {/* Account Type Switcher */}
-          <div className="bg-card rounded-2xl border border-border p-6 space-y-3">
-            <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
-              Profile Type
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button
-                type="button"
-                aria-pressed={role === "student"}
-                onClick={() => setRole("student")}
-                className={`p-4 border text-left transition-colors flex items-start gap-3 cursor-pointer ${
-                  role === "student"
-                    ? "border-primary bg-primary/5"
-                    : "border-border hover:border-stone-400"
-                }`}
-              >
-                <GraduationCap className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-                <div>
-                  <span className="text-sm font-bold block">Talent / Student</span>
-                  <span className="text-xs text-stone-600">Offer skills, services, and products</span>
-                </div>
-              </button>
-              <button
-                type="button"
-                aria-pressed={role === "client"}
-                onClick={() => setRole("client")}
-                className={`p-4 border text-left transition-colors flex items-start gap-3 cursor-pointer ${
-                  role === "client"
-                    ? "border-primary bg-primary/5"
-                    : "border-border hover:border-stone-400"
-                }`}
-              >
-                <Building2 className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-                <div>
-                  <span className="text-sm font-bold block">Business Owner / Client</span>
-                  <span className="text-xs text-stone-600">Create a business profile & hire talent</span>
-                </div>
-              </button>
+          {role !== "admin" && (
+            <div className="bg-card rounded-2xl border border-border p-6 space-y-3">
+              <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
+                Account Role
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <button
+                  type="button"
+                  aria-pressed={role === "business"}
+                  onClick={() => setRole("business")}
+                  className={`p-3.5 border text-left transition-colors flex items-start gap-2.5 cursor-pointer ${
+                    role === "business" ? "border-primary bg-primary/5" : "border-border hover:border-stone-400"
+                  }`}
+                >
+                  <Building2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                  <div>
+                    <span className="text-sm font-bold block">Business</span>
+                    <span className="text-xs text-stone-600">Storefront & catalogue</span>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={isTalent}
+                  onClick={() => setRole("talent")}
+                  className={`p-3.5 border text-left transition-colors flex items-start gap-2.5 cursor-pointer ${
+                    isTalent ? "border-primary bg-primary/5" : "border-border hover:border-stone-400"
+                  }`}
+                >
+                  <Wrench className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                  <div>
+                    <span className="text-sm font-bold block">Talent</span>
+                    <span className="text-xs text-stone-600">Skills & services</span>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={role === "customer" || role === "client"}
+                  onClick={() => setRole("customer")}
+                  className={`p-3.5 border text-left transition-colors flex items-start gap-2.5 cursor-pointer ${
+                    role === "customer" || role === "client" ? "border-primary bg-primary/5" : "border-border hover:border-stone-400"
+                  }`}
+                >
+                  <User className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                  <div>
+                    <span className="text-sm font-bold block">Customer</span>
+                    <span className="text-xs text-stone-600">Hire & buy</span>
+                  </div>
+                </button>
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Profile Completion */}
           <div className="bg-card rounded-2xl border border-border p-6">
             <div className="flex items-center justify-between mb-3">
               <span className="text-sm normal-case tracking-normal text-stone-600 font-bold">
-                {isBusiness ? "Business Profile Completion" : "Profile Completion"}
+                {isBusiness ? "Storefront Completion" : "Profile Completion"}
               </span>
               <span className="text-sm font-bold text-primary">{completion}%</span>
             </div>
@@ -389,13 +637,6 @@ function ProfileEditContent() {
                 style={{ width: `${completion}%` }}
               />
             </div>
-            {completion < 100 && (
-              <p className="text-sm text-stone-600 mt-2">
-                {isBusiness
-                  ? "Complete your business details to build trust with talent on KÓ WON."
-                  : "Complete all fields to reach 100% and increase visibility."}
-              </p>
-            )}
           </div>
 
           {/* Feedback Banner */}
@@ -417,49 +658,71 @@ function ProfileEditContent() {
                 {feedback.message}
               </div>
               {feedback.type === "success" && userId && (
-                <Link href={`/profile/${userId}`} className="font-bold underline shrink-0">
-                  View public profile
+                <Link href={publicPath} className="font-bold underline shrink-0">
+                  View storefront
                 </Link>
               )}
+            </div>
+          )}
+
+          {/* Shareable Link */}
+          {isProvider && (
+            <div className="bg-card rounded-2xl border border-border p-6 space-y-3">
+              <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
+                Shareable Storefront Link
+              </span>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <div className="flex items-center flex-1 bg-background border border-border px-3">
+                  <span className="text-xs text-stone-500 shrink-0">kowon.ng/s/</span>
+                  <input
+                    aria-label="Storefront URL handle"
+                    type="text"
+                    value={slug}
+                    onChange={(e) => setSlug(slugifyHandle(e.target.value))}
+                    placeholder="your-business-name"
+                    className="w-full bg-transparent border-none outline-none text-sm py-2.5 pl-1"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyLink}
+                  className="border border-border px-4 py-2 text-sm font-semibold hover:border-primary transition-colors flex items-center justify-center gap-1.5"
+                >
+                  {copiedLink ? <Check className="h-4 w-4 text-green-600" /> : <Share2 className="h-4 w-4" />}
+                  {copiedLink ? "Copied" : "Copy link"}
+                </button>
+              </div>
             </div>
           )}
 
           {/* Avatar / Logo Section */}
           <div className="bg-card rounded-2xl border border-border p-6">
             <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block mb-4">
-              {isBusiness ? "Business Logo or Photo" : "Profile Photo"}
+              {isBusiness ? "Business Logo or Storefront Photo" : "Profile Photo"}
             </span>
             <div className="flex items-center gap-6">
               <button
                 type="button"
-                aria-label={isBusiness ? "Change your business logo" : "Change your profile photo"}
+                aria-label="Change photo"
                 onClick={() => fileInputRef.current?.click()}
                 className="relative h-24 w-24 rounded-full bg-stone-100 border-2 border-dashed border-border hover:border-primary flex items-center justify-center overflow-hidden group cursor-pointer transition-colors"
               >
                 {avatarUrl ? (
-                  <img
-                    src={avatarUrl}
-                    alt={isBusiness ? "Business logo" : "Avatar"}
-                    className="h-full w-full object-cover"
-                  />
+                  <img src={avatarUrl} alt="Profile" className="h-full w-full object-cover" />
                 ) : isBusiness ? (
                   <Building2 className="h-8 w-8 text-stone-600" />
                 ) : (
                   <User className="h-8 w-8 text-stone-600" />
                 )}
                 <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                  {uploading ? (
-                    <Loader2 className="h-5 w-5 animate-spin text-white" />
-                  ) : (
-                    <Camera className="h-5 w-5 text-white" />
-                  )}
+                  {uploading ? <Loader2 className="h-5 w-5 animate-spin text-white" /> : <Camera className="h-5 w-5 text-white" />}
                 </div>
               </button>
               <input
                 aria-label="Upload a photo"
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
                 className="hidden"
                 onChange={handleAvatarUpload}
               />
@@ -473,206 +736,285 @@ function ProfileEditContent() {
           {/* Basic / Business Information */}
           <div className="bg-card rounded-2xl border border-border p-6 space-y-5">
             <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
-              {isBusiness ? "Business Information" : "Basic Information"}
+              {isBusiness ? "Business Details" : "Basic Information"}
             </span>
 
             {isBusiness && (
               <div>
-                <label className="text-sm normal-case tracking-normal text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
+                <label className="text-sm text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
                   <Building2 className="h-3 w-3" />
-                  Business / Organisation Name *
+                  Business / Brand Name *
                 </label>
                 <input
-                  aria-label="Business or Organisation Name"
+                  aria-label="Business or Brand Name"
                   type="text"
                   required
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
-                  className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary transition-colors"
-                  placeholder="e.g. Acme Studio Ltd"
+                  className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
+                  placeholder="e.g. Ada Stitches & Tailoring"
                 />
               </div>
             )}
 
-            {/* Full Name */}
             <div>
-              <label className="text-sm normal-case tracking-normal text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
+              <label className="text-sm text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
                 <User className="h-3 w-3" />
                 {isBusiness ? "Owner / Contact Person Name *" : "Full Name *"}
               </label>
               <input
-                aria-label={isBusiness ? "Owner or Contact Person Name" : "Full Name"}
+                aria-label="Full Name"
                 type="text"
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary transition-colors"
+                className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
                 placeholder="Your full name"
               />
             </div>
 
-            {/* Bio */}
-            <div>
-              <label className="text-sm normal-case tracking-normal text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
-                <FileText className="h-3 w-3" />
-                {isBusiness ? "About Your Business" : "Bio"}
-              </label>
-              <textarea
-                aria-label={isBusiness ? "About Your Business" : "Bio"}
-                value={bio}
-                onChange={(e) => {
-                  if (e.target.value.length <= BIO_MAX) setBio(e.target.value);
-                }}
-                rows={4}
-                className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary transition-colors resize-none"
-                placeholder={
-                  isBusiness
-                    ? "Tell talent what your business does, your story, and the kind of work you collaborate on."
-                    : "What do you do? What can you help a customer with?"
-                }
-              />
-              <div className="flex justify-end mt-1">
-                <span className={`text-sm ${bio.length >= BIO_MAX ? "text-red-400" : "text-stone-600"}`}>
-                  {bio.length}/{BIO_MAX}
-                </span>
+            {isProvider && (
+              <div>
+                <label className="text-sm text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
+                  <FileText className="h-3 w-3" />
+                  {isBusiness ? "About Your Business" : "About & Experience"}
+                </label>
+                <textarea
+                  aria-label="Bio"
+                  value={bio}
+                  onChange={(e) => {
+                    if (e.target.value.length <= BIO_MAX) setBio(e.target.value);
+                  }}
+                  rows={4}
+                  className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary resize-none"
+                  placeholder="Describe what you do, who you serve, and what customers can expect."
+                />
+                <div className="flex justify-end mt-1">
+                  <span className={`text-xs ${bio.length >= BIO_MAX ? "text-red-500" : "text-stone-600"}`}>
+                    {bio.length}/{BIO_MAX}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
+                  <Phone className="h-3 w-3" />
+                  Phone
+                </label>
+                <input
+                  aria-label="Phone"
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
+                  placeholder="+234 800 000 0000"
+                />
+              </div>
+
+              <div>
+                <label className="text-sm text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
+                  <MapPin className="h-3 w-3" />
+                  City / Neighbourhood
+                </label>
+                <input
+                  aria-label="Location"
+                  type="text"
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
+                  placeholder="e.g. Yaba, Lagos"
+                />
               </div>
             </div>
 
-            {/* Phone */}
-            <div>
-              <label className="text-sm normal-case tracking-normal text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
-                <Phone className="h-3 w-3" />
-                {isBusiness ? "Business Phone" : "Phone"}
-              </label>
-              <input
-                aria-label="Phone"
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary transition-colors"
-                placeholder="+234 800 000 0000"
-              />
-            </div>
+            {isProvider && (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
+                      <MapPin className="h-3 w-3" />
+                      Service Area
+                    </label>
+                    <input
+                      aria-label="Service Area"
+                      type="text"
+                      value={serviceArea}
+                      onChange={(e) => setServiceArea(e.target.value)}
+                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
+                      placeholder="e.g. Lagos Mainland & Island"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
+                      <Clock className="h-3 w-3" />
+                      Operating Hours
+                    </label>
+                    <input
+                      aria-label="Operating Hours"
+                      type="text"
+                      value={operatingHours}
+                      onChange={(e) => setOperatingHours(e.target.value)}
+                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
+                      placeholder="e.g. Mon–Sat, 9am–6pm"
+                    />
+                  </div>
+                </div>
 
-            {/* Location */}
-            <div>
-              <label className="text-sm normal-case tracking-normal text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
-                <MapPin className="h-3 w-3" />
-                Location
-              </label>
-              <input
-                aria-label="Location"
-                type="text"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary transition-colors"
-                placeholder="e.g. Ikeja, Lagos, Nigeria"
-              />
-            </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
+                      <Truck className="h-3 w-3" />
+                      Delivery / Service Mode
+                    </label>
+                    <select
+                      aria-label="Delivery Mode"
+                      value={deliveryMode}
+                      onChange={(e) => setDeliveryMode(e.target.value as DeliveryMode)}
+                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
+                    >
+                      {(Object.keys(DELIVERY_MODE_LABELS) as DeliveryMode[]).map((mode) => (
+                        <option key={mode} value={mode}>
+                          {DELIVERY_MODE_LABELS[mode]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-            {/* Portfolio / Website URL */}
-            <div>
-              <label className="text-sm normal-case tracking-normal text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
-                <LinkIcon className="h-3 w-3" />
-                {isBusiness ? "Business Website or Social Link" : "Portfolio URL"}
-              </label>
-              <input
-                aria-label={isBusiness ? "Business Website or Social Link" : "Portfolio URL"}
-                type="url"
-                value={portfolioUrl}
-                onChange={(e) => setPortfolioUrl(e.target.value)}
-                className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary transition-colors"
-                placeholder={isBusiness ? "https://yourbusiness.com" : "https://yourportfolio.com"}
-              />
-            </div>
+                  <div>
+                    <label className="text-sm text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
+                      <LinkIcon className="h-3 w-3" />
+                      Website / Portfolio URL
+                    </label>
+                    <input
+                      aria-label="Website or Portfolio URL"
+                      type="url"
+                      value={portfolioUrl}
+                      onChange={(e) => setPortfolioUrl(e.target.value)}
+                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
+                      placeholder="https://yourwebsite.com"
+                    />
+                  </div>
+                </div>
+
+                {/* WhatsApp Handoff with Consent */}
+                <div className="border border-border bg-background/60 p-4 rounded-xl space-y-3">
+                  <div>
+                    <label className="text-sm text-stone-600 font-bold block mb-1">
+                      WhatsApp Contact Number
+                    </label>
+                    <input
+                      aria-label="WhatsApp Number"
+                      type="tel"
+                      value={whatsappNumber}
+                      onChange={(e) => setWhatsappNumber(e.target.value)}
+                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
+                      placeholder="+234 800 000 0000"
+                    />
+                  </div>
+                  <label className="flex items-start gap-2.5 text-sm text-stone-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={whatsappEnabled}
+                      onChange={(e) => setWhatsappEnabled(e.target.checked)}
+                      className="mt-1"
+                    />
+                    <span>
+                      Show a <strong>Contact on WhatsApp</strong> button on my storefront and listings.
+                    </span>
+                  </label>
+                </div>
+              </>
+            )}
           </div>
 
-          {/* Industry or Education & Category */}
-          <div className="bg-card rounded-2xl border border-border p-6 space-y-5">
-            <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
-              {isBusiness ? "Industry & Category" : "Education & Category"}
-            </span>
+          {/* Category / Optional School */}
+          {isProvider && (
+            <div className="bg-card rounded-2xl border border-border p-6 space-y-5">
+              <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
+                {isBusiness ? "Industry & Category" : "Category & Optional Education"}
+              </span>
 
-            {!isBusiness && (
               <div>
-                <label className="text-sm normal-case tracking-normal text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
-                  <GraduationCap className="h-3 w-3" />
-                  School
+                <label className="text-sm text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
+                  {isBusiness ? <Briefcase className="h-3 w-3" /> : <Sparkles className="h-3 w-3" />}
+                  {isBusiness ? "Business Industry" : "Primary Skill Category"}
                 </label>
                 <select
-                  aria-label="School"
-                  value={school}
-                  onChange={(e) => setSchool(e.target.value)}
-                  className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary transition-colors cursor-pointer appearance-none"
+                  aria-label="Category"
+                  value={skillCategory}
+                  onChange={(e) => setSkillCategory(e.target.value)}
+                  className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
                 >
-                  <option value="">Select your university</option>
-                  {NIGERIAN_UNIVERSITIES.map((uni) => (
-                    <option key={uni} value={uni}>
-                      {uni}
+                  <option value="">Select a category</option>
+                  {(isBusiness ? BUSINESS_CATEGORIES : SKILL_CATEGORIES).map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
                     </option>
                   ))}
                 </select>
               </div>
-            )}
 
-            <div>
-              <label className="text-sm normal-case tracking-normal text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
-                {isBusiness ? <Briefcase className="h-3 w-3" /> : <Sparkles className="h-3 w-3" />}
-                {isBusiness ? "Business Industry" : "Skill Category"}
-              </label>
-              <select
-                aria-label={isBusiness ? "Business Industry" : "Skill Category"}
-                value={skillCategory}
-                onChange={(e) => setSkillCategory(e.target.value)}
-                className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary transition-colors cursor-pointer appearance-none"
-              >
-                <option value="">
-                  {isBusiness ? "Select your business industry" : "Select your primary category"}
-                </option>
-                {(isBusiness ? BUSINESS_CATEGORIES : SKILL_CATEGORIES).map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Skills / Focus Areas */}
-          <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
-            <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
-              {isBusiness ? "Services You Often Hire For / Focus Areas" : "Skills"}
-            </span>
-
-            <div className="flex flex-wrap gap-2">
-              {skills.map((skill) => (
-                <span
-                  key={skill}
-                  className="bg-primary/20 text-primary border border-primary/30 text-sm normal-case font-bold px-2 py-0.5 flex items-center gap-1.5"
-                >
-                  {skill}
-                  <button
-                    type="button"
-                    aria-label={`Remove ${skill}`}
-                    onClick={() => handleRemoveSkill(skill)}
-                    className="hover:text-red-400 transition-colors cursor-pointer"
+              {isTalent && (
+                <div>
+                  <label className="text-sm text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
+                    <GraduationCap className="h-3 w-3" />
+                    School / University <span className="font-normal text-stone-500">(optional — no degree required)</span>
+                  </label>
+                  <select
+                    aria-label="School"
+                    value={school}
+                    onChange={(e) => setSchool(e.target.value)}
+                    className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
                   >
-                    <X className="h-2.5 w-2.5" />
-                  </button>
-                </span>
-              ))}
+                    <option value="">Not affiliated / Skip</option>
+                    {NIGERIAN_UNIVERSITIES.map((uni) => (
+                      <option key={uni} value={uni}>
+                        {uni}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
+          )}
 
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1">
+          {/* Skills / Specialties */}
+          {isProvider && (
+            <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
+              <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
+                {isBusiness ? "Specialties & Services Offered" : "Skills"}
+              </span>
+
+              <div className="flex flex-wrap gap-2">
+                {skills.map((skill) => (
+                  <span
+                    key={skill}
+                    className="bg-primary/20 text-primary border border-primary/30 text-sm normal-case font-bold px-2.5 py-0.5 flex items-center gap-1.5"
+                  >
+                    {skill}
+                    <button
+                      type="button"
+                      aria-label={`Remove ${skill}`}
+                      onClick={() => handleRemoveSkill(skill)}
+                      className="hover:text-red-500 transition-colors cursor-pointer"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+
+              <div className="relative">
                 <input
-                  aria-label={isBusiness ? "Add a focus area" : "Add a skill"}
+                  aria-label="Add a skill or specialty"
                   type="text"
                   value={skillInput}
                   onChange={(e) => setSkillInput(e.target.value)}
                   onKeyDown={handleAddSkill}
-                  className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary transition-colors pr-20"
-                  placeholder={isBusiness ? "e.g. social media, product photography, tailoring" : "e.g. tailoring"}
+                  className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary pr-20"
+                  placeholder="e.g. bridal tailoring, small chops, AC repair"
                 />
                 <button
                   type="button"
@@ -687,13 +1029,55 @@ function ProfileEditContent() {
                 </button>
               </div>
             </div>
+          )}
 
-            <p className="text-sm text-stone-600">
-              {isBusiness
-                ? "Add tags for the kinds of work or projects your business regularly looks for."
-                : "Add the skills you offer, such as tailoring, photo editing, or website design."}
-            </p>
-          </div>
+          {/* Work Samples Gallery */}
+          {isProvider && (
+            <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
+                    Work Samples & Storefront Photos
+                  </span>
+                  <p className="text-xs text-stone-500 mt-0.5">Show up to 6 photos of your work or shop (max 2MB each).</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={uploadingGallery || galleryUrls.length >= 6}
+                  onClick={() => galleryInputRef.current?.click()}
+                  className="border border-border text-xs font-bold px-3 py-2 hover:border-primary transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  {uploadingGallery ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5" />}
+                  Add Photo
+                </button>
+                <input
+                  ref={galleryInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={handleGalleryUpload}
+                />
+              </div>
+
+              {galleryUrls.length > 0 && (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {galleryUrls.map((url, idx) => (
+                    <div key={`${url}-${idx}`} className="relative aspect-square border border-border rounded-xl overflow-hidden group">
+                      <img src={url} alt={`Sample ${idx + 1}`} className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        aria-label="Remove sample photo"
+                        onClick={() => handleRemoveGalleryPhoto(idx)}
+                        className="absolute top-2 right-2 bg-black/70 text-white p-1.5 rounded-full opacity-90 hover:bg-red-600 transition-colors"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Save Button */}
           <div className="flex items-center justify-between pt-2">
@@ -707,20 +1091,120 @@ function ProfileEditContent() {
             <button
               type="submit"
               disabled={saving}
-              className="bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-5 py-2.5 hover:bg-foreground hover:text-background transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-6 py-2.5 hover:bg-foreground hover:text-background transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-2"
             >
-              {saving ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Save className="h-3.5 w-3.5" />
-                  {isBusiness ? "Save Business Profile" : "Save Changes"}
-                </>
-              )}
+              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+              {saving ? "Saving..." : isBusiness ? "Save Business Storefront" : "Save Changes"}
             </button>
+          </div>
+
+          {/* Optional Trust & Verification */}
+          {isProvider && (
+            <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
+              <div className="flex items-start gap-3">
+                <ShieldCheck className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                <div>
+                  <span className="text-sm font-bold block">Optional Identity & Business Verification</span>
+                  <p className="text-xs text-stone-600 mt-0.5">
+                    Build extra trust with customers. CAC registration is <strong>not compulsory</strong> for independent artisans or informal businesses.
+                  </p>
+                </div>
+              </div>
+
+              {latestVerification && (
+                <div className="border border-border bg-background/60 p-3 text-xs flex items-center justify-between">
+                  <span>
+                    Latest request ({latestVerification.verification_type}): <strong>{latestVerification.status}</strong>
+                  </span>
+                  <span className="text-stone-500">
+                    {new Date(latestVerification.created_at).toLocaleDateString()}
+                  </span>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <select
+                  aria-label="Verification type"
+                  value={verificationType}
+                  onChange={(e) => setVerificationType(e.target.value as "identity" | "business")}
+                  className="bg-background border border-border text-sm p-2.5"
+                >
+                  <option value="identity">Identity Verification (ID / Portfolio)</option>
+                  <option value="business">Business Verification (CAC / Proof of Business)</option>
+                </select>
+                <div className="flex gap-2">
+                  <input
+                    aria-label="Verification document URL"
+                    type="text"
+                    value={verificationDocUrl}
+                    onChange={(e) => setVerificationDocUrl(e.target.value)}
+                    placeholder="Upload file or paste link"
+                    className="flex-1 bg-background border border-border text-sm p-2.5"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => verifyDocInputRef.current?.click()}
+                    className="border border-border px-3 text-xs font-semibold hover:border-primary"
+                  >
+                    Upload
+                  </button>
+                  <input
+                    ref={verifyDocInputRef}
+                    type="file"
+                    accept="image/*,.pdf"
+                    className="hidden"
+                    onChange={handleVerifyDocUpload}
+                  />
+                </div>
+              </div>
+
+              <input
+                aria-label="Verification notes"
+                type="text"
+                value={verificationNotes}
+                onChange={(e) => setVerificationNotes(e.target.value)}
+                placeholder="Optional note (e.g. portfolio link or business registration number)"
+                className="w-full bg-background border border-border text-sm p-2.5"
+              />
+
+              <button
+                type="button"
+                disabled={submittingVerification || !verificationDocUrl.trim()}
+                onClick={handleSubmitVerification}
+                className="border border-primary text-primary text-xs font-bold px-4 py-2 hover:bg-primary hover:text-primary-foreground transition-colors disabled:opacity-50"
+              >
+                {submittingVerification ? "Submitting..." : "Submit for Verification"}
+              </button>
+            </div>
+          )}
+
+          {/* Account Deletion */}
+          <div className="bg-card rounded-2xl border border-red-500/20 p-6 space-y-3">
+            <span className="text-sm font-bold text-red-700 flex items-center gap-1.5">
+              <Trash2 className="h-4 w-4" />
+              Delete Account
+            </span>
+            <p className="text-xs text-stone-600">
+              Permanently remove your account, storefront, and listings. Type <strong>DELETE</strong> below to enable deletion.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                aria-label="Type DELETE to confirm account deletion"
+                type="text"
+                value={deleteConfirm}
+                onChange={(e) => setDeleteConfirm(e.target.value)}
+                placeholder="Type DELETE"
+                className="flex-1 bg-background border border-border text-sm p-2.5"
+              />
+              <button
+                type="button"
+                disabled={deleteConfirm !== "DELETE" || deletingAccount}
+                onClick={handleDeleteAccount}
+                className="bg-red-600 text-white text-xs font-bold px-4 py-2.5 hover:bg-red-700 transition-colors disabled:opacity-50"
+              >
+                {deletingAccount ? "Deleting..." : "Delete My Account"}
+              </button>
+            </div>
           </div>
         </form>
       </main>
