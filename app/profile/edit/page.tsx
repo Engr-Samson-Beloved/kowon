@@ -209,6 +209,11 @@ function ProfileEditContent() {
       return;
     }
 
+    if (role === "client" && !location.trim()) {
+      setFeedback({ type: "error", message: "Please add your town or area and country." });
+      return;
+    }
+
     if (!fullName.trim()) {
       setFeedback({ type: "error", message: "Please enter your full name." });
       return;
@@ -558,16 +563,18 @@ function ProfileEditContent() {
             <div>
               <label className="text-sm normal-case tracking-normal text-stone-600 font-bold flex items-center gap-1.5 mb-1.5">
                 <MapPin className="h-3 w-3" />
-                Location
+                {isBusiness ? "Town or area and country *" : "Location"}
               </label>
               <input
-                aria-label="Location"
+                aria-label="Town or area and country"
+                required={isBusiness}
                 type="text"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary transition-colors"
-                placeholder="e.g. Ikeja, Lagos, Nigeria"
+                placeholder="e.g. Nairobi, Kenya or Ikeja, Lagos"
               />
+              <p className="text-sm text-stone-600 mt-2">Add your town and country so people can find your business. Avoid your exact home address.</p>
             </div>
 
             {/* Portfolio / Website URL */}

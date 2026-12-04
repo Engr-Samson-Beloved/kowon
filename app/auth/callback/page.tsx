@@ -26,6 +26,7 @@ function AuthCallbackContent() {
   const [roleMissing, setRoleMissing] = useState(false);
   const [selectedRole, setSelectedRole] = useState<"student" | "client" | null>(null);
   const [companyName, setCompanyName] = useState("");
+  const [businessLocation, setBusinessLocation] = useState("");
   const [businessCategory, setBusinessCategory] = useState("");
   const [savingRole, setSavingRole] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -149,7 +150,7 @@ function AuthCallbackContent() {
   const handleSaveRole = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedRole) return;
-    if (selectedRole === "client" && !companyName.trim()) {
+    if (selectedRole === "client" && (!companyName.trim() || !businessLocation.trim())) {
       setErrorMsg("Please enter your business or organisation name.");
       return;
     }
@@ -163,6 +164,7 @@ function AuthCallbackContent() {
           ? {
               role: "client",
               company_name: companyName.trim(),
+              location: businessLocation.trim(),
               skill: businessCategory || null,
             }
           : { role: "student" };
@@ -186,6 +188,7 @@ function AuthCallbackContent() {
           ensureUserProfile(activeUser, {
             role: selectedRole,
             company_name: selectedRole === "client" ? companyName.trim() : null,
+            location: selectedRole === "client" ? businessLocation.trim() : null,
             skill_category: selectedRole === "client" ? businessCategory || null : null,
           }).catch(() => null),
           new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
@@ -265,6 +268,11 @@ function AuthCallbackContent() {
               </div>
 
               <div className="space-y-1.5">
+                <label htmlFor="oauth-location" className="text-sm text-stone-600 font-semibold block">Town or area and country</label>
+                <input id="oauth-location" required value={businessLocation} onChange={e => setBusinessLocation(e.target.value)} placeholder="e.g. Nairobi, Kenya" className="w-full bg-background border border-border p-3" />
+                <p className="text-sm text-stone-600">Helps people find your business. No exact street address needed.</p>
+              </div>
+              <div className="space-y-1.5">
                 <label htmlFor="oauth-industry" className="text-sm text-stone-600 font-semibold block">
                   Industry / business type
                 </label>
@@ -290,7 +298,7 @@ function AuthCallbackContent() {
 
           <button
             type="submit"
-            disabled={!selectedRole || savingRole || (selectedRole === "client" && !companyName.trim())}
+            disabled={!selectedRole || savingRole || (selectedRole === "client" && (!companyName.trim() || !businessLocation.trim()))}
             className="w-full bg-primary text-primary-foreground font-semibold normal-case text-sm tracking-normal py-4 hover:bg-foreground hover:text-background transition-all duration-300 flex items-center justify-center gap-2 group disabled:opacity-50"
           >
             {savingRole ? (

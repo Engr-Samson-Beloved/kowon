@@ -76,6 +76,15 @@ export default function PublicProfilePage(props: { params: Promise<{ id: string 
 
       setProfile(profileData);
 
+        // Fetch products
+        const { data: productsData } = await supabase
+          .from("products")
+          .select("*")
+          .eq("artisan_id", id)
+          .eq("is_active", true)
+          .order("created_at", { ascending: false });
+        setProducts(productsData || []);
+
       if (profileData.role === "student") {
         // Fetch gigs
         const { data: gigsData } = await supabase
@@ -85,15 +94,6 @@ export default function PublicProfilePage(props: { params: Promise<{ id: string 
           .eq("is_active", true)
           .order("created_at", { ascending: false });
         setGigs(gigsData || []);
-
-        // Fetch products
-        const { data: productsData } = await supabase
-          .from("products")
-          .select("*")
-          .eq("artisan_id", id)
-          .eq("is_active", true)
-          .order("created_at", { ascending: false });
-        setProducts(productsData || []);
 
         // Fetch reviews
         const { data: reviewsData } = await supabase
@@ -162,6 +162,7 @@ export default function PublicProfilePage(props: { params: Promise<{ id: string 
 
   const clientTabs: { key: Tab; label: string; icon: React.ReactNode; count?: number }[] = [
     { key: "overview", label: "Business Overview", icon: <Building2 className="h-3.5 w-3.5" /> },
+    { key: "products", label: "Products", icon: <Package className="h-3.5 w-3.5" />, count: products.length },
     { key: "projects", label: "Open Projects", icon: <Briefcase className="h-3.5 w-3.5" />, count: projects.length },
   ];
 

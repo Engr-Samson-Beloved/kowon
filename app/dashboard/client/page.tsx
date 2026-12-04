@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
+import BusinessProducts from "@/components/business-products";
 import { ensureUserProfile } from "@/lib/auth-helpers";
 import type { Profile, Order, Project, Proposal } from "@/lib/types";
 
@@ -253,6 +254,7 @@ export default function ClientDashboard() {
           </div>
         )}
 
+        {userId && <BusinessProducts userId={userId} />}
         {/* Left: Summary */}
         <div className="lg:col-span-4 space-y-6">
           {/* Profile */}

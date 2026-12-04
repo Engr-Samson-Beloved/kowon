@@ -33,6 +33,7 @@ export default function SignupPage() {
   const [school, setSchool] = useState("");
   const [skill, setSkill] = useState("");
   const [companyName, setCompanyName] = useState("");
+  const [businessLocation, setBusinessLocation] = useState("");
   const [businessCategory, setBusinessCategory] = useState("");
 
   // Multi-step states
@@ -68,6 +69,7 @@ export default function SignupPage() {
         school: role === "student" ? school : null,
         skill_category: role === "student" ? skill : (businessCategory || null),
         company_name: role === "client" ? companyName.trim() : null,
+        location: role === "client" ? businessLocation.trim() : null,
       }).catch(() => null),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
     ]);
@@ -86,7 +88,7 @@ export default function SignupPage() {
 
     if (!cleanName || !cleanEmail || !password) return;
     if (role === "student" && (!school || !skill)) return;
-    if (role === "client" && !cleanCompany) return;
+    if (role === "client" && (!cleanCompany || !businessLocation.trim())) return;
 
     setIsLoading(true);
     setErrorMsg("");
@@ -103,6 +105,7 @@ export default function SignupPage() {
             school: role === "student" ? school : null,
             skill: role === "student" ? skill : (businessCategory || null),
             company_name: role === "client" ? cleanCompany : null,
+            location: role === "client" ? businessLocation.trim() : null,
           }
         }
       });
@@ -376,6 +379,12 @@ export default function SignupPage() {
                         className="w-full bg-transparent border-none outline-none text-sm text-foreground placeholder-neutral-400 py-3.5 pr-4"
                       />
                     </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="business-location" className="text-sm text-stone-600 font-semibold block">Town or area and country</label>
+                    <input id="business-location" type="text" required value={businessLocation} onChange={e => setBusinessLocation(e.target.value)} placeholder="e.g. Nairobi, Kenya" className="w-full bg-background border border-border p-3" />
+                    <p className="text-sm text-stone-600">This helps people find you. An exact street address is not needed.</p>
                   </div>
 
                   {/* Business Industry */}

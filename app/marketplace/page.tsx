@@ -32,6 +32,7 @@ function MarketplaceContent() {
   const [query, setQuery] = useState(params.get("q") || "");
   const [category, setCategory] = useState(params.get("category") || "All");
   const [price, setPrice] = useState("");
+  const [area, setArea] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [gigs, setGigs] = useState<Gig[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -55,7 +56,7 @@ function MarketplaceContent() {
           if (error) throw error;
           if (!cancelled) setProducts((data || []) as Product[]);
         } else {
-          const { data, error } = await supabase.from("projects").select("*, client:profiles(id, full_name, company_name)").eq("status", "open").order("created_at", { ascending: false });
+          const { data, error } = await supabase.from("projects").select("*, client:profiles(id, full_name, company_name, location)").eq("status", "open").order("created_at", { ascending: false });
           if (error) throw error;
           if (!cancelled) setProjects((data || []) as Project[]);
         }
@@ -72,10 +73,10 @@ function MarketplaceContent() {
     `${title} ${extra} ${categoryLabel(itemCategory)}`.toLowerCase().includes(query.trim().toLowerCase());
   const services = gigs.filter(g => matches(g.title, g.category, g.starting_price, g.artisan?.full_name));
   const shop = products.filter(p => matches(p.title, p.category, p.price, p.artisan?.full_name));
-  const jobs = projects.filter(p => matches(p.title, p.category, p.budget, p.description));
+  const jobs = projects.filter(p => matches(p.title, p.category, p.budget, p.description) && (!area.trim() || (p.client?.location || "").toLowerCase().includes(area.trim().toLowerCase())));
   const count = tab === "showcase" ? services.length : tab === "products" ? shop.length : jobs.length;
-  const filtered = Boolean(query || category !== "All" || price);
-  const clear = () => { setQuery(""); setCategory("All"); setPrice(""); };
+  const filtered = Boolean(query || category !== "All" || price || area);
+  const clear = () => { setQuery(""); setCategory("All"); setPrice(""); setArea(""); };
   const tabUrl = (id: string) => {
     const values = new URLSearchParams({ tab: id });
     if (query) values.set("q", query);
@@ -109,15 +110,17 @@ function MarketplaceContent() {
     </section>
     <div className={styles.marketRibbon}><span>MADE HERE. <BrandStar/> FOUND HERE.</span><span>DIFFERENT SKILLS. ONE SHARED SPIRIT.</span></div>
     <main className="marketplace-shell app-container py-10 sm:py-14">
+      <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-stone-600">Looking for a local business?</p><Link href="/businesses" className="button-secondary">Find businesses by area <ArrowUpRight size={17}/></Link></div>
       <nav className="market-tabs" aria-label="What would you like to do?">{tabs.map(({id,name,icon:Icon})=><Link key={id} href={tabUrl(id)} aria-current={tab === id ? "page" : undefined}><Icon size={19}/>{name}</Link>)}</nav>
       <section className="market-search-panel" aria-label="Search and filter listings">
         <div className="market-search"><Search size={21} aria-hidden="true"/><label className="sr-only" htmlFor="listing-search">Search {tab === "exchange" ? "jobs" : tab === "products" ? "products" : "services"}</label><input id="listing-search" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder={tab === "exchange" ? "Try: website, photography, tailoring…" : "What are you looking for?"}/></div>
         <button className="button-secondary" onClick={()=>setFiltersOpen(!filtersOpen)} aria-expanded={filtersOpen} aria-controls="market-filters"><SlidersHorizontal size={17}/>Price filter{price && <span className="filter-dot"/>}</button>
       </section>
+      {tab === "exchange" && <div className="mt-4"><label htmlFor="job-area" className="text-sm font-semibold">Find jobs by the business’s town or area</label><input id="job-area" type="search" className="block w-full max-w-md border border-border bg-white p-3 mt-2" placeholder="e.g. Nairobi" value={area} onChange={e=>setArea(e.target.value)} /><p className="text-sm text-stone-600 mt-2">Based on the business profile’s written location; this does not measure distance.</p></div>}
       {filtersOpen && <div id="market-filters" className="market-filters"><div><label htmlFor="max-price">{tab === "exchange" ? "Highest job budget (₦)" : "Most you want to spend (₦)"}</label><input id="max-price" type="number" min="0" inputMode="numeric" value={price} onChange={e=>setPrice(e.target.value)} placeholder="Any price"/><p>Leave this empty to see all prices.</p></div><button className="button-secondary" onClick={()=>setPrice("")}>Clear price</button></div>}
       <div className="category-options" role="group" aria-label="Choose a type of service">{categories.map(([value,label])=><button key={value} aria-pressed={category === value} onClick={()=>setCategory(value)}>{value === "All" ? "All categories" : label}</button>)}</div>
       <div className="results-heading" role="status" aria-live="polite"><span>{loading ? "Loading listings…" : error ? "Listings unavailable" : `${count} ${tab === "exchange" ? "job" : tab === "products" ? "product" : "service"}${count === 1 ? "" : "s"}${filtered ? " found" : " to explore"}`}</span>{filtered && <button onClick={clear}><X size={15}/>Clear all filters</button>}</div>
-      {loading ? <div className="listing-grid" aria-label="Loading listings" aria-busy="true">{[0,1,2,3,4,5].map(i=><div key={i} className="listing-card animate-pulse"><div className="listing-art bg-stone-200"/><div className="p-5 space-y-4"><div className="h-4 w-3/4 bg-stone-200 rounded"/><div className="h-3 w-1/2 bg-stone-200 rounded"/></div></div>)}</div> : error ? <div className="empty-state" role="alert"><RefreshCw size={30}/><h2>Let’s try that again.</h2><p>{error}</p><button className="button-primary" onClick={()=>setRetry(n=>n+1)}>Try again</button></div> : count === 0 ? <div className="empty-state"><Search size={32}/><h2>{filtered ? "No matches this time." : "New listings are on the way."}</h2><p>{filtered ? "Try a different word, choose another category, or clear your filters." : "You can explore another section or join the community to offer your skills."}</p>{filtered ? <button className="button-primary" onClick={clear}>Show all listings</button> : <Link className="button-primary" href="/auth/signup">Join KÓ WON<ArrowRight size={17}/></Link>}</div> : tab === "exchange" ? <div className="job-list">{jobs.map(project=><article key={project.id} className="job-card"><div><span className="category-label">{categoryLabel(project.category)}</span><h2><Link href={`/project/${project.id}`}>{project.title}</Link></h2><p className="line-clamp-2">{project.description}</p><span className="listing-person">Posted by {project.client?.company_name || project.client?.full_name || "a KÓ WON member"}</span></div><div className="job-action"><span>Job budget</span><strong>{money(project.budget)}</strong><Link className="button-primary" href={`/project/${project.id}`}>See job details<ArrowRight size={17}/></Link></div></article>)}</div> : <div className="listing-grid">{(tab === "showcase" ? services : shop).map(item=>{
+      {loading ? <div className="listing-grid" aria-label="Loading listings" aria-busy="true">{[0,1,2,3,4,5].map(i=><div key={i} className="listing-card animate-pulse"><div className="listing-art bg-stone-200"/><div className="p-5 space-y-4"><div className="h-4 w-3/4 bg-stone-200 rounded"/><div className="h-3 w-1/2 bg-stone-200 rounded"/></div></div>)}</div> : error ? <div className="empty-state" role="alert"><RefreshCw size={30}/><h2>Let’s try that again.</h2><p>{error}</p><button className="button-primary" onClick={()=>setRetry(n=>n+1)}>Try again</button></div> : count === 0 ? <div className="empty-state"><Search size={32}/><h2>{filtered ? "No matches this time." : "New listings are on the way."}</h2><p>{filtered ? "Try a different word, choose another category, or clear your filters." : "You can explore another section or join the community to offer your skills."}</p>{filtered ? <button className="button-primary" onClick={clear}>Show all listings</button> : <Link className="button-primary" href="/auth/signup">Join KÓ WON<ArrowRight size={17}/></Link>}</div> : tab === "exchange" ? <div className="job-list">{jobs.map(project=><article key={project.id} className="job-card"><div><span className="category-label">{categoryLabel(project.category)}</span><h2><Link href={`/project/${project.id}`}>{project.title}</Link></h2><p className="line-clamp-2">{project.description}</p><span className="listing-person">Posted by {project.client?.company_name || project.client?.full_name || "a KÓ WON member"} · {project.client?.location || "Location not provided"}</span></div><div className="job-action"><span>Job budget</span><strong>{money(project.budget)}</strong><Link className="button-primary" href={`/project/${project.id}`}>See job details<ArrowRight size={17}/></Link></div></article>)}</div> : <div className="listing-grid">{(tab === "showcase" ? services : shop).map(item=>{
         const isService = "starting_price" in item;
         const Icon = icons[item.category as keyof typeof icons] || Package;
         const href = `/${isService ? "gig" : "product"}/${item.id}`;
