@@ -197,7 +197,7 @@ export default function PublicProfileView({ identifier, mode }: PublicProfileVie
 
   if (loading) {
     return (
-      <div className={`${brandStyles.market} min-h-screen bg-background text-foreground`}>
+      <div className={`${brandStyles.market} ${brandStyles.storefront} min-h-screen bg-background text-foreground`}>
         <Navbar />
         <div className="flex items-center justify-center h-[60vh]">
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
@@ -208,7 +208,7 @@ export default function PublicProfileView({ identifier, mode }: PublicProfileVie
 
   if (notFound || !profile) {
     return (
-      <div className={`${brandStyles.market} min-h-screen bg-background text-foreground`}>
+      <div className={`${brandStyles.market} ${brandStyles.storefront} min-h-screen bg-background text-foreground`}>
         <Navbar />
         <div className="flex flex-col items-center justify-center h-[60vh] gap-4">
           <AlertCircle className="h-10 w-10 text-stone-600" />
@@ -265,10 +265,11 @@ export default function PublicProfileView({ identifier, mode }: PublicProfileVie
   );
 
   return (
-    <div className={`${brandStyles.market} min-h-screen bg-background text-foreground`}>
+    <div className={`${brandStyles.market} ${brandStyles.storefront} min-h-screen bg-background text-foreground`}>
       <Navbar />
 
       <main className="app-container w-full px-4 sm:px-6 lg:px-8 py-12">
+        <div className={brandStyles.storefrontIntro}><span>THE KÓ WON COMMUNITY</span><span>Good work starts with people. ✳</span></div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 max-w-7xl mx-auto">
           {/* Left Column — Storefront Card */}
           <aside className="lg:col-span-4 space-y-6">
@@ -501,6 +502,7 @@ export default function PublicProfileView({ identifier, mode }: PublicProfileVie
                 <button
                   key={tab.key}
                   onClick={() => setActiveTab(tab.key)}
+                  aria-pressed={activeTab === tab.key}
                   className={`flex items-center gap-1.5 text-sm normal-case tracking-normal font-bold px-4 py-3 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                     activeTab === tab.key
                       ? "border-primary text-primary"

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
+import brandStyles from "@/components/brand.module.css";
 import BusinessProducts from "@/components/business-products";
 import { ensureUserProfile, fetchPublicProfilesMap } from "@/lib/auth-helpers";
 import { GIG_CATEGORIES } from "@/lib/types";
@@ -211,7 +212,7 @@ export default function ClientDashboard() {
 
   if (pageLoading) {
     return (
-      <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
+      <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground flex flex-col font-sans`}>
         <Navbar />
         <div className="flex-1 flex items-center justify-center">
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
@@ -221,7 +222,7 @@ export default function ClientDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
+    <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground flex flex-col font-sans`}>
       <Navbar />
 
       <main className="app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
+import brandStyles from "@/components/brand.module.css";
 import type { Profile, Report, VerificationRequest } from "@/lib/types";
 
 export default function AdminPage() {
@@ -139,7 +140,7 @@ export default function AdminPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background text-foreground">
+      <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground`}>
         <Navbar />
         <div className="flex items-center justify-center h-[60vh]">
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
@@ -150,7 +151,7 @@ export default function AdminPage() {
 
   if (!authorized) {
     return (
-      <div className="min-h-screen bg-background text-foreground">
+      <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground`}>
         <Navbar />
         <div className="flex flex-col items-center justify-center h-[60vh] gap-4 px-4 text-center">
           <AlertCircle className="h-10 w-10 text-red-500" />
@@ -167,7 +168,7 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground`}>
       <Navbar />
 
       <main className="app-container w-full px-4 sm:px-6 lg:px-8 py-10 space-y-10">
