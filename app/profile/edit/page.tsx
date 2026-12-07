@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
+import brandStyles from "@/components/brand.module.css";
 import {
   ensureUserProfile,
   getDashboardPath,
@@ -518,7 +519,7 @@ function ProfileEditContent() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background text-foreground">
+      <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground`}>
         <Navbar />
         <div className="flex items-center justify-center h-[60vh]">
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
@@ -528,7 +529,7 @@ function ProfileEditContent() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground`}>
       <Navbar />
 
       <main className="app-container w-full px-4 sm:px-6 lg:px-8 py-12">
@@ -1218,7 +1219,7 @@ export default function ProfileEditPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-background text-foreground">
+        <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground`}>
           <Navbar />
           <div className="flex items-center justify-center h-[60vh]">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />

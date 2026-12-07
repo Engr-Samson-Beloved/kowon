@@ -76,8 +76,8 @@ export default function ReportButton({ targetType, targetId, targetLabel }: Repo
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-card rounded-2xl border border-border max-w-md w-full p-6 space-y-5 relative text-foreground">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-card border border-border max-w-md w-full p-6 space-y-5 relative text-foreground max-h-[90dvh] overflow-y-auto">
             <button
               type="button"
               aria-label="Close report dialog"
