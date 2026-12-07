@@ -12,10 +12,14 @@ import {
   Trash2,
   ExternalLink,
   AlertCircle,
+  Star,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
-import type { Profile, Report, VerificationRequest } from "@/lib/types";
+import { fetchPublicProfilesMap } from "@/lib/auth-helpers";
+import type { Profile, Report, Review, VerificationRequest } from "@/lib/types";
 
 export default function AdminPage() {
   const router = useRouter();
@@ -23,6 +27,7 @@ export default function AdminPage() {
   const [authorized, setAuthorized] = useState(false);
   const [reports, setReports] = useState<Report[]>([]);
   const [verifications, setVerifications] = useState<(VerificationRequest & { user?: Profile })[]>([]);
+  const [reviews, setReviews] = useState<(Review & { reviewer?: Profile; reviewee?: Profile })[]>([]);
   const [metrics, setMetrics] = useState({ profiles: 0, gigs: 0, products: 0, enquiries: 0 });
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -30,6 +35,7 @@ export default function AdminPage() {
     const [
       { data: reportsData },
       { data: verifyData },
+      { data: reviewsData },
       { count: pCount },
       { count: gCount },
       { count: prCount },
@@ -37,14 +43,27 @@ export default function AdminPage() {
     ] = await Promise.all([
       supabase.from("reports").select("*").order("created_at", { ascending: false }),
       supabase.from("verification_requests").select("*, user:profiles(*)").order("created_at", { ascending: false }),
+      supabase.from("reviews").select("*").order("created_at", { ascending: false }).limit(50),
       supabase.from("profiles").select("id", { count: "exact", head: true }),
       supabase.from("gigs").select("id", { count: "exact", head: true }),
       supabase.from("products").select("id", { count: "exact", head: true }),
       supabase.from("enquiries").select("id", { count: "exact", head: true }),
     ]);
 
+    const rawReviews = (reviewsData || []) as Review[];
+    const profileMap = await fetchPublicProfilesMap(
+      rawReviews.flatMap((r) => [r.reviewer_id, r.reviewee_id])
+    );
+
     setReports((reportsData || []) as Report[]);
     setVerifications((verifyData || []) as (VerificationRequest & { user?: Profile })[]);
+    setReviews(
+      rawReviews.map((r) => ({
+        ...r,
+        reviewer: profileMap[r.reviewer_id],
+        reviewee: profileMap[r.reviewee_id],
+      }))
+    );
     setMetrics({
       profiles: pCount ?? 0,
       gigs: gCount ?? 0,
@@ -92,6 +111,8 @@ export default function AdminPage() {
       await supabase.from("products").update({ is_active: false, status: "archived" }).eq("id", report.target_id);
     } else if (report.target_type === "project") {
       await supabase.from("projects").update({ status: "cancelled" }).eq("id", report.target_id);
+    } else if (report.target_type === "review") {
+      await supabase.from("reviews").update({ is_hidden: true }).eq("id", report.target_id);
     } else if (report.target_type === "profile") {
       await supabase
         .from("profiles")
@@ -133,6 +154,16 @@ export default function AdminPage() {
       await supabase.from("profiles").update(patch).eq("id", req.user_id);
     }
 
+    await loadAdminData();
+    setBusyId(null);
+  };
+
+  const handleToggleReviewVisibility = async (review: Review) => {
+    setBusyId(review.id);
+    await supabase
+      .from("reviews")
+      .update({ is_hidden: !review.is_hidden })
+      .eq("id", review.id);
     await loadAdminData();
     setBusyId(null);
   };
@@ -215,7 +246,9 @@ export default function AdminPage() {
                       ? `/product/${report.target_id}`
                       : report.target_type === "project"
                         ? `/project/${report.target_id}`
-                        : `/profile/${report.target_id}`;
+                        : report.target_type === "review"
+                          ? "#reviews-moderation"
+                          : `/profile/${report.target_id}`;
 
                 return (
                   <div key={report.id} className="bg-card rounded-2xl border border-border p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -248,7 +281,11 @@ export default function AdminPage() {
                           className="bg-red-600 text-white text-xs font-bold px-3.5 py-2 hover:bg-red-700 flex items-center gap-1.5"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
-                          {report.target_type === "profile" ? "Revoke Badges" : "Remove Listing"}
+                          {report.target_type === "profile"
+                            ? "Revoke Badges"
+                            : report.target_type === "review"
+                              ? "Hide Review"
+                              : "Remove Listing"}
                         </button>
                         <button
                           type="button"
@@ -325,6 +362,59 @@ export default function AdminPage() {
                       </button>
                     </div>
                   )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Reviews Moderation */}
+        <section id="reviews-moderation" className="space-y-4">
+          <h2 className="font-sans text-xl font-bold flex items-center gap-2">
+            <Star className="h-5 w-5 text-amber-500" />
+            Reviews Moderation ({reviews.length})
+          </h2>
+
+          {reviews.length === 0 ? (
+            <div className="bg-card rounded-2xl border border-border p-8 text-center text-sm text-stone-600">
+              No reviews submitted yet.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {reviews.map((review) => (
+                <div key={review.id} className="bg-card rounded-2xl border border-border p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-bold text-amber-600">{review.rating}/5 Stars</span>
+                      <span className="text-stone-500">
+                        By {review.reviewer?.company_name || review.reviewer?.full_name || review.reviewer_id}
+                        {" → "}
+                        {review.reviewee?.company_name || review.reviewee?.full_name || review.reviewee_id}
+                      </span>
+                      {review.is_hidden && (
+                        <span className="bg-red-500/10 text-red-600 border border-red-500/20 px-2 py-0.5 font-bold">
+                          Hidden
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-sm text-stone-700">
+                      {review.comment ? `"${review.comment}"` : "(No written comment)"}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={busyId === review.id}
+                    onClick={() => handleToggleReviewVisibility(review)}
+                    className={`border text-xs font-bold px-3.5 py-2 flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                      review.is_hidden
+                        ? "border-green-600 text-green-700 hover:bg-green-50"
+                        : "border-red-500/40 text-red-600 hover:bg-red-50"
+                    }`}
+                  >
+                    {review.is_hidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                    {review.is_hidden ? "Restore Review" : "Hide Review"}
+                  </button>
                 </div>
               ))}
             </div>

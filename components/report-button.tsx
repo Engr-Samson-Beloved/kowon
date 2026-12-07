@@ -5,7 +5,7 @@ import { Flag, X, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
 
 interface ReportButtonProps {
-  targetType: "profile" | "gig" | "product" | "project";
+  targetType: "profile" | "gig" | "product" | "project" | "review";
   targetId: string;
   targetLabel?: string;
 }

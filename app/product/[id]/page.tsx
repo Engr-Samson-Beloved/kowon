@@ -15,14 +15,16 @@ import { supabase } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
 import EnquiryActions from "@/components/enquiry-actions";
 import ReportButton from "@/components/report-button";
+import ReviewsSection, { type ReviewWithReviewer } from "@/components/reviews-section";
 import brandStyles from "@/components/brand.module.css";
 import { fetchPublicProfilesMap, getStorefrontPath } from "@/lib/auth-helpers";
-import type { Product, Profile } from "@/lib/types";
+import type { Product, Profile, Review } from "@/lib/types";
 
 export default function ProductDetailPage(props: { params: Promise<{ id: string }> }) {
   const { id } = React.use(props.params);
   const router = useRouter();
   const [product, setProduct] = useState<(Product & { artisan: Profile }) | null>(null);
+  const [reviews, setReviews] = useState<ReviewWithReviewer[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [currentProfile, setCurrentProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -37,8 +39,25 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
         .single();
 
       if (productData) {
-        const profilesMap = await fetchPublicProfilesMap([productData.artisan_id]);
+        const { data: reviewData } = await supabase
+          .from("reviews")
+          .select("*")
+          .eq("reviewee_id", productData.artisan_id)
+          .or("is_hidden.is.null,is_hidden.eq.false")
+          .order("created_at", { ascending: false })
+          .limit(10);
+
+        const rawReviews = (reviewData || []) as Review[];
+        const profilesMap = await fetchPublicProfilesMap([
+          productData.artisan_id,
+          ...rawReviews.map((r) => r.reviewer_id),
+        ]);
         setProduct({ ...(productData as Product), artisan: profilesMap[productData.artisan_id] } as any);
+        setReviews(rawReviews.map((r) => ({ ...r, reviewer: profilesMap[r.reviewer_id] })));
+        void supabase.rpc("record_public_view", {
+          p_target_type: "product",
+          p_target_id: productData.id,
+        });
       }
 
       const { data: { user } } = await supabase.auth.getUser();
@@ -176,6 +195,12 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
             {product.total_sold > 0 && (
               <p className="text-sm text-stone-600">{product.total_sold} sold</p>
             )}
+
+            <ReviewsSection
+              title="Seller & Product Reviews"
+              reviews={reviews}
+              emptyText="No customer reviews yet."
+            />
           </div>
 
           {/* RIGHT: Sidebar */}

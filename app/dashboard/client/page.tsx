@@ -17,14 +17,20 @@ import {
   Loader2,
   Building2,
   Edit3,
-  ExternalLink
+  ExternalLink,
+  Calendar,
+  MessageSquare,
+  Printer,
 } from "lucide-react";
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
 import BusinessProducts from "@/components/business-products";
+import OrderReviewAction from "@/components/order-review-modal";
+import BookingsPanel from "@/components/bookings-panel";
+import ReceiptModal, { type ReceiptData } from "@/components/receipt-modal";
 import { ensureUserProfile, fetchPublicProfilesMap } from "@/lib/auth-helpers";
 import { GIG_CATEGORIES } from "@/lib/types";
-import type { Profile, Order, Project, Proposal } from "@/lib/types";
+import type { Booking, Enquiry, Profile, Order, Project, Proposal, Review } from "@/lib/types";
 
 interface ClientFinancials {
   locked_escrow: number;
@@ -42,6 +48,10 @@ export default function ClientDashboard() {
 
   // Data
   const [orders, setOrders] = useState<(Order & { artisan?: Profile })[]>([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [sentEnquiries, setSentEnquiries] = useState<(Enquiry & { recipient?: Profile })[]>([]);
+  const [activeReceipt, setActiveReceipt] = useState<ReceiptData | null>(null);
+  const [myReviewsByOrder, setMyReviewsByOrder] = useState<Record<string, Review>>({});
   const [projects, setProjects] = useState<(Project & { proposals?: (Proposal & { artisan?: Profile })[] })[]>([]);
   const [financials, setFinancials] = useState<ClientFinancials>({ locked_escrow: 0, total_spent: 0 });
 
@@ -58,6 +68,44 @@ export default function ClientDashboard() {
   const [isSavingTender, setIsSavingTender] = useState(false);
 
   // Fetch helpers
+  const fetchReviewsByUser = useCallback(async (uid: string) => {
+    const { data } = await supabase
+      .from("reviews")
+      .select("*")
+      .eq("reviewer_id", uid);
+    if (data) {
+      const map: Record<string, Review> = {};
+      for (const r of data as Review[]) {
+        map[r.order_id] = r;
+      }
+      setMyReviewsByOrder(map);
+    }
+  }, []);
+
+  const fetchBookings = useCallback(async (uid: string) => {
+    const { data } = await supabase
+      .from("bookings")
+      .select("*")
+      .eq("customer_id", uid)
+      .order("created_at", { ascending: false });
+    if (data) {
+      const profilesMap = await fetchPublicProfilesMap(data.map((b: any) => b.provider_id));
+      setBookings(data.map((b: any) => ({ ...b, provider: profilesMap[b.provider_id] })) as Booking[]);
+    }
+  }, []);
+
+  const fetchSentEnquiries = useCallback(async (uid: string) => {
+    const { data } = await supabase
+      .from("enquiries")
+      .select("*")
+      .eq("sender_id", uid)
+      .order("created_at", { ascending: false });
+    if (data) {
+      const profilesMap = await fetchPublicProfilesMap(data.map((e: any) => e.recipient_id));
+      setSentEnquiries(data.map((e: any) => ({ ...e, recipient: profilesMap[e.recipient_id] })) as any);
+    }
+  }, []);
+
   const fetchOrders = useCallback(async (uid: string) => {
     const { data } = await supabase
       .from("orders")
@@ -119,14 +167,17 @@ export default function ClientDashboard() {
 
       await Promise.all([
         fetchOrders(user.id),
+        fetchBookings(user.id),
+        fetchSentEnquiries(user.id),
         fetchProjects(user.id),
         fetchFinancials(user.id),
+        fetchReviewsByUser(user.id),
       ]);
 
       setPageLoading(false);
     };
     init();
-  }, [fetchOrders, fetchProjects, fetchFinancials]);
+  }, [fetchOrders, fetchBookings, fetchSentEnquiries, fetchProjects, fetchFinancials, fetchReviewsByUser]);
 
   const activeHiresCount = orders.filter(o => o.order_status !== "completed" && o.order_status !== "cancelled").length;
 
@@ -204,6 +255,20 @@ export default function ClientDashboard() {
 
     setActiveCollabForReview(null);
     await Promise.all([fetchOrders(userId), fetchFinancials(userId)]);
+  };
+
+  const handleRequestRevision = async (orderId: string) => {
+    if (!userId) return;
+    const { error } = await supabase.rpc("request_order_revision", {
+      p_order_id: orderId,
+    });
+    if (error) {
+      alert("Failed to request revision: " + error.message);
+      return;
+    }
+
+    setActiveCollabForReview(null);
+    await fetchOrders(userId);
   };
 
   const selectedTender = projects.find(p => p.id === activeTenderForBids);
@@ -410,12 +475,86 @@ export default function ClientDashboard() {
                           Review Work
                         </button>
                       )}
+                      {order.order_status === "completed" && userId && (
+                        <OrderReviewAction
+                          orderId={order.id}
+                          orderTitle={order.title}
+                          revieweeId={order.artisan_id}
+                          revieweeName={order.artisan?.company_name || order.artisan?.full_name || "Provider"}
+                          currentUserId={userId}
+                          existingReview={myReviewsByOrder[order.id]}
+                          onSubmitted={() => fetchReviewsByUser(userId)}
+                        />
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActiveReceipt({
+                            reference: `ORD-${order.id.slice(0, 8).toUpperCase()}`,
+                            kind: "Order",
+                            title: order.title,
+                            providerName: order.artisan?.company_name || order.artisan?.full_name || "Provider",
+                            customerName: profile?.company_name || profile?.full_name || "Customer",
+                            statusLabel: order.order_status.replace("_", " "),
+                            dateLabel: new Date(order.created_at).toLocaleDateString("en-NG", {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                            }),
+                            amountLabel: `₦${order.amount.toLocaleString()}`,
+                            details: order.milestone || undefined,
+                          })
+                        }
+                        className="border border-border text-xs font-semibold px-3 py-1.5 hover:border-primary inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Printer className="h-3.5 w-3.5" /> Receipt
+                      </button>
                     </div>
                   </div>
                 ))}
               </div>
             )}
           </div>
+
+          {/* Bookings & Appointments */}
+          {userId && (
+            <div className="space-y-4">
+              <h2 className="font-sans text-2xl font-bold flex items-center gap-2">
+                <Calendar className="h-6 w-6 text-primary shrink-0" /> My Bookings
+              </h2>
+              <BookingsPanel
+                mode="customer"
+                bookings={bookings}
+                onRefresh={() => fetchBookings(userId)}
+                onOpenReceipt={setActiveReceipt}
+              />
+            </div>
+          )}
+
+          {/* Sent Enquiries */}
+          {sentEnquiries.length > 0 && (
+            <div className="space-y-4">
+              <h2 className="font-sans text-2xl font-bold flex items-center gap-2">
+                <MessageSquare className="h-6 w-6 text-primary shrink-0" /> Enquiries Sent ({sentEnquiries.length})
+              </h2>
+              <div className="space-y-3">
+                {sentEnquiries.map((enq) => (
+                  <div key={enq.id} className="bg-card rounded-2xl border border-border p-4 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold">
+                        To {enq.recipient?.company_name || enq.recipient?.full_name || "Provider"}
+                        {enq.listing_title ? ` · ${enq.listing_title}` : ""}
+                      </span>
+                      <span className="text-xs font-bold px-2 py-0.5 border border-border bg-background capitalize">
+                        {enq.status}
+                      </span>
+                    </div>
+                    <p className="text-xs text-stone-600 line-clamp-2">{enq.message}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Projects / Tenders */}
           <div className="space-y-4">
@@ -574,7 +713,7 @@ export default function ClientDashboard() {
                 <span className="text-xl font-bold font-sans">₦{selectedCollab.amount.toLocaleString()}</span>
               </div>
               <div className="flex gap-2">
-                <button onClick={() => setActiveCollabForReview(null)}
+                <button onClick={() => handleRequestRevision(selectedCollab.id)}
                   className="border border-border text-sm normal-case tracking-normal font-semibold px-4 py-2 hover:border-red-500 hover:text-red-500 transition-colors cursor-pointer">
                   Request Revisions
                 </button>
@@ -587,6 +726,8 @@ export default function ClientDashboard() {
           </div>
         </div>
       )}
+
+      <ReceiptModal receipt={activeReceipt} onClose={() => setActiveReceipt(null)} />
     </div>
   );
 }

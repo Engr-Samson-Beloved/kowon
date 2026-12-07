@@ -17,6 +17,7 @@ import { supabase } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
 import EnquiryActions from "@/components/enquiry-actions";
 import ReportButton from "@/components/report-button";
+import ReviewsSection from "@/components/reviews-section";
 import brandStyles from "@/components/brand.module.css";
 import { fetchPublicProfilesMap, getStorefrontPath } from "@/lib/auth-helpers";
 import { DELIVERY_MODE_LABELS } from "@/lib/types";
@@ -46,6 +47,7 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
           .from("reviews")
           .select("*")
           .eq("reviewee_id", gigData.artisan_id)
+          .or("is_hidden.is.null,is_hidden.eq.false")
           .order("created_at", { ascending: false })
           .limit(10);
 
@@ -59,6 +61,10 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
         setReviews(
           rawReviews.map((r) => ({ ...r, reviewer: profilesMap[r.reviewer_id] })) as any
         );
+        void supabase.rpc("record_public_view", {
+          p_target_type: "gig",
+          p_target_id: gigData.id,
+        });
       }
 
       // Check current user
@@ -213,39 +219,11 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
             </div>
 
             {/* Reviews Section */}
-            <div className="space-y-4">
-              <h2 className="font-sans text-xl font-bold">Reviews ({reviews.length})</h2>
-
-              {reviews.length === 0 ? (
-                <div className="bg-card rounded-2xl border border-border p-8 text-center">
-                  <p className="text-sm text-stone-600">No customer reviews yet.</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {reviews.map((review) => (
-                    <div key={review.id} className="bg-card rounded-2xl border border-border hover:bg-stone-50 p-5 space-y-2 transition-all duration-300">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <div className="h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center text-primary text-sm font-bold normal-case">
-                            {review.reviewer?.full_name?.substring(0, 2) || "?"}
-                          </div>
-                          <div>
-                            <span className="text-sm font-semibold">{review.reviewer?.full_name}</span>
-                            <div className="flex items-center gap-0.5 mt-0.5">{renderStars(review.rating)}</div>
-                          </div>
-                        </div>
-                        <span className="text-sm text-stone-600 font-sans">
-                          {new Date(review.created_at).toLocaleDateString()}
-                        </span>
-                      </div>
-                      {review.comment && (
-                        <p className="text-sm text-stone-600 leading-relaxed pl-9">&quot;{review.comment}&quot;</p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            <ReviewsSection
+              title="Reviews"
+              reviews={reviews}
+              emptyText="No customer reviews yet."
+            />
           </div>
 
           {/* RIGHT: Sticky Sidebar */}

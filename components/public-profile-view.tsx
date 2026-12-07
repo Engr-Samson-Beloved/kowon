@@ -136,6 +136,7 @@ export default function PublicProfileView({ identifier, mode }: PublicProfileVie
               .from("reviews")
               .select("*")
               .eq("reviewee_id", pid)
+              .or("is_hidden.is.null,is_hidden.eq.false")
               .order("created_at", { ascending: false }),
             supabase
               .from("projects")
@@ -144,6 +145,11 @@ export default function PublicProfileView({ identifier, mode }: PublicProfileVie
               .eq("status", "open")
               .order("created_at", { ascending: false }),
           ]);
+
+        void supabase.rpc("record_public_view", {
+          p_target_type: "profile",
+          p_target_id: pid,
+        });
 
         const loadedGigs = (gigsData || []) as Gig[];
         const loadedProducts = (productsData || []) as Product[];

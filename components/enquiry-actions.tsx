@@ -1,7 +1,17 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { MessageSquare, PhoneCall, X, CheckCircle2, AlertCircle, ExternalLink, Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  MessageSquare,
+  PhoneCall,
+  Calendar,
+  X,
+  CheckCircle2,
+  AlertCircle,
+  ExternalLink,
+  Loader2,
+} from "lucide-react";
 import { supabase } from "@/components/supabase-client";
 import { formatWhatsAppUrl } from "@/lib/auth-helpers";
 
@@ -24,7 +34,9 @@ export default function EnquiryActions({
   whatsappNumber = null,
   whatsappEnabled = false,
 }: EnquiryActionsProps) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [bookingOpen, setBookingOpen] = useState(false);
   const [whatsappConfirmOpen, setWhatsappConfirmOpen] = useState(false);
   const [senderId, setSenderId] = useState<string | null>(null);
   const [senderName, setSenderName] = useState("");
@@ -34,6 +46,16 @@ export default function EnquiryActions({
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
+
+  // Booking state
+  const [bookingDate, setBookingDate] = useState("");
+  const [bookingTime, setBookingTime] = useState("10:00 AM");
+  const [bookingMode, setBookingMode] = useState<"online" | "in_person" | "home_service">("in_person");
+  const [bookingArea, setBookingArea] = useState("");
+  const [bookingNotes, setBookingNotes] = useState("");
+  const [bookingSubmitting, setBookingSubmitting] = useState(false);
+  const [bookingSent, setBookingSent] = useState(false);
+  const [bookingError, setBookingError] = useState("");
 
   useEffect(() => {
     void supabase.auth.getUser().then(({ data }) => {
@@ -88,6 +110,50 @@ export default function EnquiryActions({
     setSubmitting(false);
   };
 
+  const handleOpenBooking = () => {
+    if (!senderId) {
+      const next = typeof window !== "undefined" ? window.location.pathname : "/marketplace";
+      router.push(`/auth/login?redirect=${encodeURIComponent(next)}`);
+      return;
+    }
+    setBookingSent(false);
+    setBookingError("");
+    setBookingOpen(true);
+  };
+
+  const handleSubmitBooking = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!senderId || !bookingDate || !bookingTime.trim() || !senderName.trim()) return;
+
+    setBookingSubmitting(true);
+    setBookingError("");
+
+    const { error: insertError } = await supabase.from("bookings").insert({
+      customer_id: senderId,
+      provider_id: recipientId,
+      gig_id: listingType === "service" ? listingId : null,
+      product_id: listingType === "product" ? listingId : null,
+      listing_title: listingTitle || `Booking with ${recipientName}`,
+      customer_name: senderName.trim(),
+      customer_phone: senderPhone.trim() || null,
+      delivery_mode: bookingMode,
+      requested_date: bookingDate,
+      requested_time: bookingTime.trim(),
+      location_area: bookingArea.trim() || null,
+      notes: bookingNotes.trim() || null,
+    });
+
+    if (insertError) {
+      setBookingError(insertError.message || "Could not submit booking request.");
+      setBookingSubmitting(false);
+      return;
+    }
+
+    setBookingSent(true);
+    setBookingNotes("");
+    setBookingSubmitting(false);
+  };
+
   return (
     <>
       <div className="space-y-2.5">
@@ -103,6 +169,17 @@ export default function EnquiryActions({
           <MessageSquare className="h-4 w-4 text-primary" />
           Send Direct Enquiry
         </button>
+
+        {listingType !== "product" && senderId !== recipientId && (
+          <button
+            type="button"
+            onClick={handleOpenBooking}
+            className="w-full border border-primary/40 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground text-sm font-bold px-4 py-2.5 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Calendar className="h-4 w-4" />
+            Request Appointment / Booking
+          </button>
+        )}
 
         {whatsappUrl && (
           <button
@@ -243,6 +320,181 @@ export default function EnquiryActions({
                   >
                     {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                     Send Enquiry
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Booking Request Modal */}
+      {bookingOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-card rounded-2xl border border-border max-w-md w-full p-6 space-y-5 relative text-foreground max-h-[90vh] overflow-y-auto">
+            <button
+              type="button"
+              aria-label="Close booking dialog"
+              onClick={() => setBookingOpen(false)}
+              className="absolute top-4 right-4 text-stone-600 hover:text-primary"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-primary block">
+                Appointment Request
+              </span>
+              <h3 className="font-sans text-lg font-bold mt-1">
+                Book {recipientName}
+              </h3>
+              {listingTitle && (
+                <p className="text-xs text-stone-600 mt-0.5">Service: {listingTitle}</p>
+              )}
+            </div>
+
+            {bookingSent ? (
+              <div className="space-y-4 py-2 text-center">
+                <CheckCircle2 className="h-10 w-10 text-green-600 mx-auto" />
+                <p className="text-sm text-stone-700">
+                  Booking request sent to <strong>{recipientName}</strong>. You can track acceptance, reschedule requests, or cancel from your dashboard.
+                </p>
+                <div className="flex justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setBookingOpen(false)}
+                    className="border border-border text-sm font-semibold px-4 py-2"
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBookingOpen(false);
+                      router.push("/dashboard/client");
+                    }}
+                    className="bg-primary text-primary-foreground text-sm font-bold px-5 py-2"
+                  >
+                    View My Bookings
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmitBooking} className="space-y-4">
+                {bookingError && (
+                  <div role="alert" className="bg-red-500/10 border border-red-500/20 p-3 text-xs text-red-600 font-semibold flex items-center gap-2">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    <span>{bookingError}</span>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label htmlFor="bk-date" className="text-xs font-bold text-stone-600 block">
+                      Preferred Date *
+                    </label>
+                    <input
+                      id="bk-date"
+                      type="date"
+                      required
+                      min={new Date().toISOString().split("T")[0]}
+                      value={bookingDate}
+                      onChange={(e) => setBookingDate(e.target.value)}
+                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="bk-time" className="text-xs font-bold text-stone-600 block">
+                      Preferred Time *
+                    </label>
+                    <input
+                      id="bk-time"
+                      type="text"
+                      required
+                      value={bookingTime}
+                      onChange={(e) => setBookingTime(e.target.value)}
+                      placeholder="e.g. 11:00 AM"
+                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label htmlFor="bk-mode" className="text-xs font-bold text-stone-600 block">
+                      Service Mode
+                    </label>
+                    <select
+                      id="bk-mode"
+                      value={bookingMode}
+                      onChange={(e) => setBookingMode(e.target.value as "online" | "in_person" | "home_service")}
+                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
+                    >
+                      <option value="in_person">In-person / Walk-in</option>
+                      <option value="home_service">Home service</option>
+                      <option value="online">Online / Remote</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="bk-phone" className="text-xs font-bold text-stone-600 block">
+                      Your Phone
+                    </label>
+                    <input
+                      id="bk-phone"
+                      type="tel"
+                      value={senderPhone}
+                      onChange={(e) => setSenderPhone(e.target.value)}
+                      placeholder="+234 800 000 0000"
+                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
+                    />
+                  </div>
+                </div>
+
+                {bookingMode !== "online" && (
+                  <div className="space-y-1">
+                    <label htmlFor="bk-area" className="text-xs font-bold text-stone-600 block">
+                      Town / Area
+                    </label>
+                    <input
+                      id="bk-area"
+                      type="text"
+                      value={bookingArea}
+                      onChange={(e) => setBookingArea(e.target.value)}
+                      placeholder="e.g. Ikeja, Lagos (avoid private street address until confirmed)"
+                      className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary"
+                    />
+                  </div>
+                )}
+
+                <div className="space-y-1">
+                  <label htmlFor="bk-notes" className="text-xs font-bold text-stone-600 block">
+                    Appointment Notes
+                  </label>
+                  <textarea
+                    id="bk-notes"
+                    rows={3}
+                    value={bookingNotes}
+                    onChange={(e) => setBookingNotes(e.target.value)}
+                    placeholder="What should they prepare or know ahead of time?"
+                    className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary resize-none"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setBookingOpen(false)}
+                    className="border border-border text-sm font-semibold px-4 py-2"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={bookingSubmitting}
+                    className="bg-primary text-primary-foreground text-sm font-bold px-5 py-2 hover:bg-foreground hover:text-background transition-colors disabled:opacity-50 flex items-center gap-2"
+                  >
+                    {bookingSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    Request Booking
                   </button>
                 </div>
               </form>

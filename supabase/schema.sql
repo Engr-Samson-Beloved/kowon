@@ -2,9 +2,9 @@
 -- KÓ WON V2.0 — Hardened, Non-Destructive Database Schema
 -- Safe to run on an empty database or re-run on an existing Supabase DB.
 -- Preserves all existing tables, rows, and user data.
--- Note: Only one guarded ALTER TABLE ... DROP CONSTRAINT IF EXISTS
--- remains (for upgrading V1's profiles_role_check) because PostgreSQL
--- does not support altering a CHECK constraint expression in place.
+-- Note: Only guarded ALTER TABLE ... DROP CONSTRAINT blocks remain
+-- (for upgrading V1's profiles_role_check and reports_target_type_check)
+-- because PostgreSQL does not support altering CHECK expressions in place.
 -- ============================================================
 
 -- ============================================================
@@ -158,6 +158,7 @@ CREATE TABLE IF NOT EXISTS public.reviews (
   reviewee_id UUID NOT NULL REFERENCES public.profiles(id),
   rating INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 5),
   comment TEXT,
+  is_hidden BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   UNIQUE(order_id, reviewer_id)
 );
@@ -215,7 +216,7 @@ CREATE TABLE IF NOT EXISTS public.enquiries (
 CREATE TABLE IF NOT EXISTS public.reports (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   reporter_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
-  target_type TEXT NOT NULL CHECK (target_type IN ('profile', 'gig', 'product', 'project')),
+  target_type TEXT NOT NULL CHECK (target_type IN ('profile', 'gig', 'product', 'project', 'review')),
   target_id UUID NOT NULL,
   reason TEXT NOT NULL,
   details TEXT,
@@ -223,6 +224,62 @@ CREATE TABLE IF NOT EXISTS public.reports (
   admin_notes TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   reviewed_at TIMESTAMPTZ
+);
+
+-- ============================================================
+-- 12. BOOKINGS — Appointment & service booking requests (Phase 2)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS public.bookings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  customer_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  provider_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  gig_id UUID REFERENCES public.gigs(id) ON DELETE SET NULL,
+  product_id UUID REFERENCES public.products(id) ON DELETE SET NULL,
+  listing_title TEXT NOT NULL,
+  customer_name TEXT NOT NULL,
+  customer_phone TEXT,
+  delivery_mode TEXT NOT NULL DEFAULT 'in_person' CHECK (delivery_mode IN ('online', 'in_person', 'home_service')),
+  requested_date DATE NOT NULL,
+  requested_time TEXT NOT NULL,
+  proposed_date DATE,
+  proposed_time TEXT,
+  location_area TEXT,
+  notes TEXT,
+  provider_note TEXT,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'rescheduled', 'declined', 'cancelled', 'in_progress', 'completed')),
+  arrival_confirmed_at TIMESTAMPTZ,
+  arrival_confirmed_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  completed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  CHECK (customer_id <> provider_id)
+);
+
+-- ============================================================
+-- 13. NOTIFICATIONS — Activity & alert history (Phase 2)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS public.notifications (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  type TEXT NOT NULL CHECK (type IN ('enquiry', 'booking', 'order', 'review', 'system')),
+  title TEXT NOT NULL,
+  body TEXT,
+  link TEXT,
+  is_read BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ============================================================
+-- 14. LISTING ANALYTICS — Aggregate view counters (no PII)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS public.listing_analytics (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  target_type TEXT NOT NULL CHECK (target_type IN ('profile', 'gig', 'product')),
+  target_id UUID NOT NULL,
+  view_count BIGINT NOT NULL DEFAULT 0,
+  last_viewed_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE(target_type, target_id)
 );
 
 -- ============================================================
@@ -275,6 +332,7 @@ ALTER TABLE public.products ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'publis
 
 ALTER TABLE public.verification_requests ADD COLUMN IF NOT EXISTS verification_type TEXT DEFAULT 'identity';
 ALTER TABLE public.verification_requests ADD COLUMN IF NOT EXISTS notes TEXT;
+ALTER TABLE public.reviews ADD COLUMN IF NOT EXISTS is_hidden BOOLEAN NOT NULL DEFAULT FALSE;
 
 -- ============================================================
 -- INDEXES — Performance optimization
@@ -309,6 +367,12 @@ CREATE INDEX IF NOT EXISTS idx_enquiries_recipient ON public.enquiries(recipient
 CREATE INDEX IF NOT EXISTS idx_enquiries_sender ON public.enquiries(sender_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_reports_status ON public.reports(status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_verification_user ON public.verification_requests(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_bookings_customer ON public.bookings(customer_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_bookings_provider ON public.bookings(provider_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_bookings_status ON public.bookings(status);
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON public.notifications(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_notifications_unread ON public.notifications(user_id, is_read) WHERE is_read = false;
+CREATE INDEX IF NOT EXISTS idx_listing_analytics_owner ON public.listing_analytics(owner_id);
 
 -- ============================================================
 -- SECURITY HELPER: Check if current user is an administrator
@@ -525,31 +589,69 @@ CREATE OR REPLACE TRIGGER on_auth_user_created
 -- ============================================================
 CREATE OR REPLACE FUNCTION public.update_profile_on_review()
 RETURNS TRIGGER AS $$
+DECLARE
+  target_reviewee_id UUID := COALESCE(NEW.reviewee_id, OLD.reviewee_id);
+  linked_gig_id UUID;
 BEGIN
   PERFORM set_config('kowon.trusted_profile_update', 'true', true);
 
   UPDATE public.profiles SET
-    avg_rating = (SELECT COALESCE(AVG(rating), 0) FROM public.reviews WHERE reviewee_id = NEW.reviewee_id),
-    total_reviews = (SELECT COUNT(*) FROM public.reviews WHERE reviewee_id = NEW.reviewee_id),
-    completed_jobs = (SELECT COUNT(*) FROM public.orders
-                      WHERE artisan_id = NEW.reviewee_id AND order_status = 'completed'),
+    avg_rating = (
+      SELECT COALESCE(ROUND(AVG(rating)::numeric, 1), 0.0)
+      FROM public.reviews
+      WHERE reviewee_id = target_reviewee_id AND COALESCE(is_hidden, FALSE) = FALSE
+    ),
+    total_reviews = (
+      SELECT COUNT(*)
+      FROM public.reviews
+      WHERE reviewee_id = target_reviewee_id AND COALESCE(is_hidden, FALSE) = FALSE
+    ),
+    completed_jobs = (
+      SELECT COUNT(*) FROM public.orders
+      WHERE artisan_id = target_reviewee_id AND order_status = 'completed'
+    ),
     updated_at = NOW()
-  WHERE id = NEW.reviewee_id;
+  WHERE id = target_reviewee_id;
 
   UPDATE public.profiles SET rank = CASE
     WHEN completed_jobs >= 20 AND avg_rating >= 4.5 THEN 'Gold Pro'
     WHEN completed_jobs >= 5 AND avg_rating >= 4.0 THEN 'Silver'
     ELSE 'Bronze'
   END
-  WHERE id = NEW.reviewee_id AND role IN ('student', 'talent', 'business');
+  WHERE id = target_reviewee_id AND role IN ('student', 'talent', 'business');
+
+  SELECT gig_id INTO linked_gig_id
+  FROM public.orders
+  WHERE id = COALESCE(NEW.order_id, OLD.order_id);
+
+  IF linked_gig_id IS NOT NULL THEN
+    UPDATE public.gigs g SET
+      avg_rating = COALESCE((
+        SELECT ROUND(AVG(r.rating)::numeric, 1)
+        FROM public.reviews r
+        JOIN public.orders o ON o.id = r.order_id
+        WHERE o.gig_id = linked_gig_id AND COALESCE(r.is_hidden, FALSE) = FALSE
+      ), 0.0),
+      total_reviews = (
+        SELECT COUNT(*)
+        FROM public.reviews r
+        JOIN public.orders o ON o.id = r.order_id
+        WHERE o.gig_id = linked_gig_id AND COALESCE(r.is_hidden, FALSE) = FALSE
+      )
+    WHERE g.id = linked_gig_id;
+  END IF;
 
   PERFORM set_config('kowon.trusted_profile_update', 'false', true);
-  RETURN NEW;
+  RETURN COALESCE(NEW, OLD);
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
 
 CREATE OR REPLACE TRIGGER on_review_created
   AFTER INSERT ON public.reviews
+  FOR EACH ROW EXECUTE FUNCTION public.update_profile_on_review();
+
+CREATE OR REPLACE TRIGGER on_review_modified
+  AFTER UPDATE OF rating, is_hidden OR DELETE ON public.reviews
   FOR EACH ROW EXECUTE FUNCTION public.update_profile_on_review();
 
 -- ============================================================
@@ -877,6 +979,9 @@ ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.verification_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.enquiries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reports ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.bookings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.listing_analytics ENABLE ROW LEVEL SECURITY;
 
 -- PROFILES (Direct table access strictly owner + admin only!)
 DO $$
@@ -1121,9 +1226,11 @@ END $$;
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='reviews' AND policyname='Reviews are publicly viewable') THEN
-    ALTER POLICY "Reviews are publicly viewable" ON public.reviews USING (true);
+    ALTER POLICY "Reviews are publicly viewable" ON public.reviews
+      USING (COALESCE(is_hidden, FALSE) = FALSE OR public.is_admin() OR auth.uid() = reviewer_id);
   ELSE
-    CREATE POLICY "Reviews are publicly viewable" ON public.reviews FOR SELECT USING (true);
+    CREATE POLICY "Reviews are publicly viewable" ON public.reviews
+      FOR SELECT USING (COALESCE(is_hidden, FALSE) = FALSE OR public.is_admin() OR auth.uid() = reviewer_id);
   END IF;
 
   IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='reviews' AND policyname='Reviewers can insert own reviews') THEN
@@ -1131,9 +1238,11 @@ BEGIN
       WITH CHECK (
         auth.uid() = reviewer_id
         AND reviewer_id <> reviewee_id
+        AND COALESCE(is_hidden, FALSE) = FALSE
         AND EXISTS (
           SELECT 1 FROM public.orders o
           WHERE o.id = order_id
+            AND o.order_status = 'completed'
             AND ((o.client_id = auth.uid() AND o.artisan_id = reviewee_id) OR (o.artisan_id = auth.uid() AND o.client_id = reviewee_id))
         )
       );
@@ -1142,12 +1251,20 @@ BEGIN
       FOR INSERT WITH CHECK (
         auth.uid() = reviewer_id
         AND reviewer_id <> reviewee_id
+        AND COALESCE(is_hidden, FALSE) = FALSE
         AND EXISTS (
           SELECT 1 FROM public.orders o
           WHERE o.id = order_id
+            AND o.order_status = 'completed'
             AND ((o.client_id = auth.uid() AND o.artisan_id = reviewee_id) OR (o.artisan_id = auth.uid() AND o.client_id = reviewee_id))
         )
       );
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='reviews' AND policyname='Admins can moderate reviews') THEN
+    CREATE POLICY "Admins can moderate reviews" ON public.reviews
+      FOR UPDATE USING (public.is_admin())
+      WITH CHECK (public.is_admin());
   END IF;
 END $$;
 
@@ -1342,3 +1459,299 @@ $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, auth, pg_temp;
 
 REVOKE ALL ON FUNCTION public.delete_own_account() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.delete_own_account() TO authenticated;
+
+-- ============================================================
+-- PHASE 2 (P1): BOOKINGS, NOTIFICATIONS & ANALYTICS
+-- ============================================================
+
+-- Allow 'review' target_type on existing reports tables
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conrelid = 'public.reports'::regclass
+      AND conname = 'reports_target_type_check'
+      AND pg_get_constraintdef(oid) NOT LIKE '%review%'
+  ) THEN
+    ALTER TABLE public.reports DROP CONSTRAINT reports_target_type_check;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conrelid = 'public.reports'::regclass
+      AND conname = 'reports_target_type_check'
+  ) THEN
+    ALTER TABLE public.reports ADD CONSTRAINT reports_target_type_check
+      CHECK (target_type IN ('profile', 'gig', 'product', 'project', 'review'));
+  END IF;
+END $$;
+
+-- Guard booking state transitions & immutable ownership fields
+CREATE OR REPLACE FUNCTION public.protect_booking_transitions()
+RETURNS TRIGGER AS $$
+DECLARE
+  uid UUID := auth.uid();
+  is_admin_user BOOLEAN := public.is_admin();
+BEGIN
+  IF is_admin_user THEN
+    NEW.updated_at := NOW();
+    RETURN NEW;
+  END IF;
+
+  IF uid IS NULL THEN
+    RAISE EXCEPTION 'Authentication required to update bookings';
+  END IF;
+
+  -- Prevent tampering with immutable parties or listing links
+  IF NEW.customer_id IS DISTINCT FROM OLD.customer_id
+     OR NEW.provider_id IS DISTINCT FROM OLD.provider_id
+     OR NEW.gig_id IS DISTINCT FROM OLD.gig_id
+     OR NEW.product_id IS DISTINCT FROM OLD.product_id THEN
+    RAISE EXCEPTION 'Forbidden: booking ownership fields cannot be changed';
+  END IF;
+
+  IF uid <> OLD.customer_id AND uid <> OLD.provider_id THEN
+    RAISE EXCEPTION 'Forbidden: only booking participants can update this booking';
+  END IF;
+
+  IF NEW.status IS DISTINCT FROM OLD.status THEN
+    IF uid = OLD.provider_id THEN
+      IF NOT (
+        (OLD.status = 'pending' AND NEW.status IN ('accepted', 'rescheduled', 'declined'))
+        OR (OLD.status = 'accepted' AND NEW.status IN ('rescheduled', 'in_progress', 'completed', 'cancelled'))
+        OR (OLD.status = 'rescheduled' AND NEW.status IN ('declined', 'cancelled'))
+        OR (OLD.status = 'in_progress' AND NEW.status IN ('completed', 'cancelled'))
+      ) THEN
+        RAISE EXCEPTION 'Invalid provider booking transition from % to %', OLD.status, NEW.status;
+      END IF;
+    ELSIF uid = OLD.customer_id THEN
+      IF NOT (
+        (OLD.status = 'rescheduled' AND NEW.status IN ('accepted', 'cancelled'))
+        OR (OLD.status IN ('pending', 'accepted', 'in_progress') AND NEW.status = 'cancelled')
+      ) THEN
+        RAISE EXCEPTION 'Invalid customer booking transition from % to %', OLD.status, NEW.status;
+      END IF;
+    END IF;
+  END IF;
+
+  IF NEW.status = 'completed' AND OLD.status <> 'completed' AND NEW.completed_at IS NULL THEN
+    NEW.completed_at := NOW();
+  END IF;
+
+  IF NEW.arrival_confirmed_at IS NOT NULL AND OLD.arrival_confirmed_at IS NULL THEN
+    NEW.arrival_confirmed_by := uid;
+  END IF;
+
+  NEW.updated_at := NOW();
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
+
+CREATE OR REPLACE TRIGGER protect_booking_updates
+  BEFORE UPDATE ON public.bookings
+  FOR EACH ROW EXECUTE FUNCTION public.protect_booking_transitions();
+
+-- RLS for bookings, notifications, listing_analytics
+DO $$
+BEGIN
+  -- BOOKINGS
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='bookings' AND policyname='Booking participants can view') THEN
+    CREATE POLICY "Booking participants can view" ON public.bookings
+      FOR SELECT USING (auth.uid() = customer_id OR auth.uid() = provider_id OR public.is_admin());
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='bookings' AND policyname='Customers can request bookings') THEN
+    CREATE POLICY "Customers can request bookings" ON public.bookings
+      FOR INSERT WITH CHECK (
+        auth.uid() = customer_id
+        AND customer_id <> provider_id
+        AND status = 'pending'
+      );
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='bookings' AND policyname='Booking participants can update') THEN
+    CREATE POLICY "Booking participants can update" ON public.bookings
+      FOR UPDATE USING (auth.uid() = customer_id OR auth.uid() = provider_id OR public.is_admin())
+      WITH CHECK (auth.uid() = customer_id OR auth.uid() = provider_id OR public.is_admin());
+  END IF;
+
+  -- NOTIFICATIONS
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='notifications' AND policyname='Users view own notifications') THEN
+    CREATE POLICY "Users view own notifications" ON public.notifications
+      FOR SELECT USING (auth.uid() = user_id OR public.is_admin());
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='notifications' AND policyname='Users update own notifications') THEN
+    CREATE POLICY "Users update own notifications" ON public.notifications
+      FOR UPDATE USING (auth.uid() = user_id OR public.is_admin())
+      WITH CHECK (auth.uid() = user_id OR public.is_admin());
+  END IF;
+
+  -- LISTING ANALYTICS
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='listing_analytics' AND policyname='Owners view own analytics') THEN
+    CREATE POLICY "Owners view own analytics" ON public.listing_analytics
+      FOR SELECT USING (auth.uid() = owner_id OR public.is_admin());
+  END IF;
+END $$;
+
+-- Notification trigger helpers (SECURITY DEFINER, strictly server-generated)
+CREATE OR REPLACE FUNCTION public.notify_on_enquiry()
+RETURNS TRIGGER AS $$
+BEGIN
+  INSERT INTO public.notifications (user_id, type, title, body, link)
+  VALUES (
+    NEW.recipient_id,
+    'enquiry',
+    'New enquiry from ' || COALESCE(NULLIF(BTRIM(NEW.sender_name), ''), 'a customer'),
+    LEFT(COALESCE(NEW.listing_title || ': ', '') || NEW.message, 160),
+    '/dashboard/artisan'
+  );
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
+
+CREATE OR REPLACE TRIGGER on_enquiry_notify
+  AFTER INSERT ON public.enquiries
+  FOR EACH ROW EXECUTE FUNCTION public.notify_on_enquiry();
+
+CREATE OR REPLACE FUNCTION public.notify_on_booking()
+RETURNS TRIGGER AS $$
+DECLARE
+  target_user UUID;
+  notif_title TEXT;
+  notif_link TEXT;
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    INSERT INTO public.notifications (user_id, type, title, body, link)
+    VALUES (
+      NEW.provider_id,
+      'booking',
+      'New booking request for ' || NEW.listing_title,
+      COALESCE(NEW.customer_name, 'A customer') || ' requested ' || NEW.requested_date::text || ' at ' || NEW.requested_time,
+      '/dashboard/artisan'
+    );
+    RETURN NEW;
+  END IF;
+
+  IF NEW.status IS DISTINCT FROM OLD.status THEN
+    IF NEW.status IN ('accepted', 'rescheduled', 'declined') THEN
+      target_user := NEW.customer_id;
+      notif_link := '/dashboard/client';
+    ELSIF NEW.status = 'cancelled' THEN
+      target_user := CASE WHEN auth.uid() = NEW.customer_id THEN NEW.provider_id ELSE NEW.customer_id END;
+      notif_link := CASE WHEN target_user = NEW.provider_id THEN '/dashboard/artisan' ELSE '/dashboard/client' END;
+    ELSE
+      target_user := NEW.customer_id;
+      notif_link := '/dashboard/client';
+    END IF;
+
+    notif_title := 'Booking ' || REPLACE(NEW.status, '_', ' ') || ': ' || NEW.listing_title;
+    INSERT INTO public.notifications (user_id, type, title, body, link)
+    VALUES (
+      target_user,
+      'booking',
+      notif_title,
+      COALESCE(NEW.provider_note, NEW.notes, 'Scheduled for ' || NEW.requested_date::text || ' at ' || NEW.requested_time),
+      notif_link
+    );
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
+
+CREATE OR REPLACE TRIGGER on_booking_notify
+  AFTER INSERT OR UPDATE ON public.bookings
+  FOR EACH ROW EXECUTE FUNCTION public.notify_on_booking();
+
+CREATE OR REPLACE FUNCTION public.notify_on_order()
+RETURNS TRIGGER AS $$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    INSERT INTO public.notifications (user_id, type, title, body, link)
+    VALUES (
+      NEW.artisan_id,
+      'order',
+      'New order received: ' || NEW.title,
+      'Order amount: ₦' || NEW.amount::text,
+      '/dashboard/artisan'
+    );
+    RETURN NEW;
+  END IF;
+
+  IF NEW.order_status IS DISTINCT FROM OLD.order_status THEN
+    INSERT INTO public.notifications (user_id, type, title, body, link)
+    VALUES (
+      CASE WHEN NEW.order_status = 'delivered' THEN NEW.client_id ELSE NEW.artisan_id END,
+      'order',
+      'Order ' || REPLACE(NEW.order_status, '_', ' ') || ': ' || NEW.title,
+      'Tap to view order details and status.',
+      CASE WHEN NEW.order_status = 'delivered' THEN '/dashboard/client' ELSE '/dashboard/artisan' END
+    );
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
+
+CREATE OR REPLACE TRIGGER on_order_notify
+  AFTER INSERT OR UPDATE ON public.orders
+  FOR EACH ROW EXECUTE FUNCTION public.notify_on_order();
+
+CREATE OR REPLACE FUNCTION public.notify_on_review()
+RETURNS TRIGGER AS $$
+BEGIN
+  INSERT INTO public.notifications (user_id, type, title, body, link)
+  VALUES (
+    NEW.reviewee_id,
+    'review',
+    'New ' || NEW.rating::text || '-star review received',
+    COALESCE(LEFT(NEW.comment, 160), 'A customer rated your completed order.'),
+    '/dashboard/artisan'
+  );
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
+
+CREATE OR REPLACE TRIGGER on_review_notify
+  AFTER INSERT ON public.reviews
+  FOR EACH ROW EXECUTE FUNCTION public.notify_on_review();
+
+-- Safe public view counter RPC (resolves owner server-side, stores zero PII)
+CREATE OR REPLACE FUNCTION public.record_public_view(
+  p_target_type TEXT,
+  p_target_id UUID
+)
+RETURNS VOID AS $$
+DECLARE
+  v_owner_id UUID;
+BEGIN
+  IF p_target_id IS NULL THEN
+    RETURN;
+  END IF;
+
+  IF p_target_type = 'profile' THEN
+    SELECT id INTO v_owner_id FROM public.profiles WHERE id = p_target_id;
+  ELSIF p_target_type = 'gig' THEN
+    SELECT artisan_id INTO v_owner_id FROM public.gigs WHERE id = p_target_id AND is_active = TRUE;
+  ELSIF p_target_type = 'product' THEN
+    SELECT artisan_id INTO v_owner_id FROM public.products WHERE id = p_target_id AND is_active = TRUE;
+  ELSE
+    RETURN;
+  END IF;
+
+  IF v_owner_id IS NULL OR auth.uid() = v_owner_id THEN
+    RETURN;
+  END IF;
+
+  INSERT INTO public.listing_analytics (owner_id, target_type, target_id, view_count, last_viewed_at)
+  VALUES (v_owner_id, p_target_type, p_target_id, 1, NOW())
+  ON CONFLICT (target_type, target_id)
+  DO UPDATE SET
+    view_count = public.listing_analytics.view_count + 1,
+    last_viewed_at = NOW();
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
+
+REVOKE ALL ON FUNCTION public.record_public_view(TEXT, UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.record_public_view(TEXT, UUID) TO anon, authenticated;

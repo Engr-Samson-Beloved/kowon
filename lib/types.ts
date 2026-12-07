@@ -152,6 +152,7 @@ export interface Review {
   reviewee_id: string;
   rating: number;
   comment: string | null;
+  is_hidden?: boolean;
   created_at: string;
   // Joined relations
   reviewer?: Profile;
@@ -203,7 +204,7 @@ export interface Enquiry {
 export interface Report {
   id: string;
   reporter_id: string | null;
-  target_type: "profile" | "gig" | "product" | "project";
+  target_type: "profile" | "gig" | "product" | "project" | "review";
   target_id: string;
   reason: string;
   details: string | null;
@@ -211,6 +212,62 @@ export interface Report {
   admin_notes: string | null;
   created_at: string;
   reviewed_at: string | null;
+}
+
+export type BookingStatus =
+  | "pending"
+  | "accepted"
+  | "rescheduled"
+  | "declined"
+  | "cancelled"
+  | "in_progress"
+  | "completed";
+
+export interface Booking {
+  id: string;
+  customer_id: string;
+  provider_id: string;
+  gig_id: string | null;
+  product_id: string | null;
+  listing_title: string;
+  customer_name: string;
+  customer_phone: string | null;
+  delivery_mode: "online" | "in_person" | "home_service";
+  requested_date: string;
+  requested_time: string;
+  proposed_date: string | null;
+  proposed_time: string | null;
+  location_area: string | null;
+  notes: string | null;
+  provider_note: string | null;
+  status: BookingStatus;
+  arrival_confirmed_at: string | null;
+  arrival_confirmed_by: string | null;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+  customer?: Profile;
+  provider?: Profile;
+}
+
+export interface NotificationItem {
+  id: string;
+  user_id: string;
+  type: "enquiry" | "booking" | "order" | "review" | "system";
+  title: string;
+  body: string | null;
+  link: string | null;
+  is_read: boolean;
+  created_at: string;
+}
+
+export interface ListingAnalytic {
+  id: string;
+  owner_id: string;
+  target_type: "profile" | "gig" | "product";
+  target_id: string;
+  view_count: number;
+  last_viewed_at: string;
 }
 
 // ============================================================

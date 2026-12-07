@@ -20,24 +20,33 @@ import {
   EyeOff,
   ImagePlus,
   Briefcase,
+  BarChart3,
+  Printer,
 } from "lucide-react";
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
+import ReviewsSection, { type ReviewWithReviewer } from "@/components/reviews-section";
+import OrderReviewAction from "@/components/order-review-modal";
+import BookingsPanel from "@/components/bookings-panel";
+import ReceiptModal, { type ReceiptData } from "@/components/receipt-modal";
 import { ensureUserProfile, fetchPublicProfilesMap, getStorefrontPath } from "@/lib/auth-helpers";
 import {
   DELIVERY_MODE_LABELS,
   GIG_CATEGORIES,
 } from "@/lib/types";
 import type {
+  Booking,
   DeliveryMode,
   Enquiry,
   Gig,
+  ListingAnalytic,
   ListingStatus,
   Order,
   Product,
   ProductDeliveryMode,
   Profile,
   Proposal,
+  Review,
   ServicePricingType,
 } from "@/lib/types";
 
@@ -49,7 +58,7 @@ interface ArtisanFinancials {
 
 export default function ArtisanDashboard() {
   const router = useRouter();
-  const [activeSubTab, setActiveSubTab] = useState<"showcase" | "products" | "enquiries" | "pitches">("showcase");
+  const [activeSubTab, setActiveSubTab] = useState<"showcase" | "products" | "bookings" | "enquiries" | "pitches" | "reviews">("showcase");
   const gigPhotoRef = useRef<HTMLInputElement>(null);
   const productPhotoRef = useRef<HTMLInputElement>(null);
 
@@ -63,6 +72,11 @@ export default function ArtisanDashboard() {
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [pitches, setPitches] = useState<(Proposal & { project?: { title: string; budget: number; client?: { full_name: string } } })[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [analytics, setAnalytics] = useState<ListingAnalytic[]>([]);
+  const [activeReceipt, setActiveReceipt] = useState<ReceiptData | null>(null);
+  const [receivedReviews, setReceivedReviews] = useState<ReviewWithReviewer[]>([]);
+  const [submittedReviewsByOrder, setSubmittedReviewsByOrder] = useState<Record<string, Review>>({});
 
   const [financials, setFinancials] = useState<ArtisanFinancials>({
     available_earnings: 0,
@@ -166,6 +180,55 @@ export default function ArtisanDashboard() {
     }
   }, []);
 
+  const fetchBookings = useCallback(async (uid: string) => {
+    const { data } = await supabase
+      .from("bookings")
+      .select("*")
+      .eq("provider_id", uid)
+      .order("created_at", { ascending: false });
+    if (data) {
+      const profilesMap = await fetchPublicProfilesMap(data.map((b: any) => b.customer_id));
+      setBookings(data.map((b: any) => ({ ...b, customer: profilesMap[b.customer_id] })) as Booking[]);
+    }
+  }, []);
+
+  const fetchAnalytics = useCallback(async (uid: string) => {
+    const { data } = await supabase
+      .from("listing_analytics")
+      .select("*")
+      .eq("owner_id", uid);
+    if (data) setAnalytics(data as ListingAnalytic[]);
+  }, []);
+
+  const fetchReviews = useCallback(async (uid: string) => {
+    const [{ data: received }, { data: authored }] = await Promise.all([
+      supabase
+        .from("reviews")
+        .select("*")
+        .eq("reviewee_id", uid)
+        .or("is_hidden.is.null,is_hidden.eq.false")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("reviews")
+        .select("*")
+        .eq("reviewer_id", uid),
+    ]);
+
+    if (received) {
+      const raw = received as Review[];
+      const profilesMap = await fetchPublicProfilesMap(raw.map((r) => r.reviewer_id));
+      setReceivedReviews(raw.map((r) => ({ ...r, reviewer: profilesMap[r.reviewer_id] })));
+    }
+
+    if (authored) {
+      const map: Record<string, Review> = {};
+      for (const r of authored as Review[]) {
+        map[r.order_id] = r;
+      }
+      setSubmittedReviewsByOrder(map);
+    }
+  }, []);
+
   const fetchFinancials = useCallback(async (uid: string) => {
     const { data } = await supabase.rpc("get_artisan_financials", { uid });
     if (data) {
@@ -201,8 +264,11 @@ export default function ArtisanDashboard() {
         fetchGigs(user.id),
         fetchProducts(user.id),
         fetchEnquiries(user.id),
+        fetchBookings(user.id),
+        fetchAnalytics(user.id),
         fetchPitches(user.id),
         fetchOrders(user.id),
+        fetchReviews(user.id),
         fetchFinancials(user.id),
       ]);
 
@@ -210,7 +276,7 @@ export default function ArtisanDashboard() {
     };
 
     void init();
-  }, [router, fetchGigs, fetchProducts, fetchEnquiries, fetchPitches, fetchOrders, fetchFinancials]);
+  }, [router, fetchGigs, fetchProducts, fetchEnquiries, fetchBookings, fetchAnalytics, fetchPitches, fetchOrders, fetchReviews, fetchFinancials]);
 
   const isBusiness = userProfile?.role === "business";
   const storefrontPath = getStorefrontPath(userProfile, userId || undefined);
@@ -439,6 +505,16 @@ export default function ArtisanDashboard() {
     await fetchEnquiries(userId);
   };
 
+  const handleMarkDelivered = async (orderId: string) => {
+    if (!userId) return;
+    const { error } = await supabase.rpc("mark_order_delivered", { p_order_id: orderId });
+    if (error) {
+      alert("Could not mark order delivered: " + error.message);
+      return;
+    }
+    await fetchOrders(userId);
+  };
+
   const handleCancelSubscription = async () => {
     if (!userId) return;
     await supabase
@@ -463,6 +539,10 @@ export default function ArtisanDashboard() {
   }
 
   const newEnquiriesCount = enquiries.filter((e) => e.status === "new").length;
+  const pendingBookingsCount = bookings.filter((b) => b.status === "pending").length;
+  const totalViews = analytics.reduce((sum, row) => sum + Number(row.view_count || 0), 0);
+  const totalLeads = enquiries.length + bookings.length + orders.length;
+  const conversionRate = totalViews > 0 ? Math.min(Math.round((totalLeads / totalViews) * 100), 100) : 0;
   const displayName = isBusiness
     ? userProfile?.company_name || userProfile?.full_name || "Business Storefront"
     : userProfile?.full_name || "My Storefront";
@@ -669,6 +749,30 @@ export default function ArtisanDashboard() {
               </button>
             )}
           </div>
+
+          {/* Business Analytics */}
+          <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-sm normal-case tracking-normal text-stone-600 font-bold flex items-center gap-1.5">
+                <BarChart3 className="h-4 w-4 text-primary" />
+                Storefront Insights
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <div className="bg-background border border-border p-3">
+                <span className="text-xs text-stone-500 block">Profile & Listing Views</span>
+                <strong className="text-lg font-bold">{totalViews.toLocaleString()}</strong>
+              </div>
+              <div className="bg-background border border-border p-3">
+                <span className="text-xs text-stone-500 block">Enquiries & Bookings</span>
+                <strong className="text-lg font-bold">{enquiries.length + bookings.length}</strong>
+              </div>
+              <div className="bg-background border border-border p-3 col-span-2 flex items-center justify-between">
+                <span className="text-xs text-stone-500">Lead Conversion</span>
+                <strong className="text-sm font-bold text-primary">{conversionRate}%</strong>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Right Columns */}
@@ -682,25 +786,76 @@ export default function ArtisanDashboard() {
 
             {orders.length === 0 ? (
               <div className="bg-card rounded-2xl border border-border p-6">
-                <p className="text-sm text-stone-600 text-center">No active orders yet.</p>
+                <p className="text-sm text-stone-600 text-center">No orders yet.</p>
               </div>
             ) : (
-              orders.filter((o) => o.order_status !== "completed").map((order) => (
+              orders.map((order) => (
                 <div key={order.id} className="bg-card rounded-2xl border border-border p-6 space-y-4">
-                  <div className="flex justify-between items-center">
+                  <div className="flex flex-wrap justify-between items-center gap-3">
                     <div>
                       <h3 className="text-sm font-semibold text-foreground">{order.title}</h3>
                       <p className="text-sm text-stone-600 mt-0.5">
                         Customer: {order.client?.company_name || order.client?.full_name || "—"} • Budget: ₦{order.amount.toLocaleString()}
                       </p>
                     </div>
-                    <span className="bg-primary/10 text-primary border-primary/20 text-xs font-bold px-2 py-0.5 border">
-                      {order.order_status === "in_progress"
-                        ? "In Progress"
-                        : order.order_status === "delivered"
-                          ? "Review Pending"
-                          : order.order_status}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={`text-xs font-bold px-2.5 py-1 border ${
+                        order.order_status === "completed"
+                          ? "bg-green-500/10 text-green-700 border-green-500/20"
+                          : "bg-primary/10 text-primary border-primary/20"
+                      }`}>
+                        {order.order_status === "in_progress"
+                          ? "In Progress"
+                          : order.order_status === "delivered"
+                            ? "Review Pending"
+                            : order.order_status === "revision"
+                              ? "Revision Requested"
+                              : order.order_status}
+                      </span>
+                      {(order.order_status === "in_progress" || order.order_status === "revision") && (
+                        <button
+                          type="button"
+                          onClick={() => handleMarkDelivered(order.id)}
+                          className="bg-primary text-primary-foreground text-xs font-bold px-3 py-1.5 hover:bg-foreground hover:text-background transition-colors cursor-pointer"
+                        >
+                          Mark Delivered
+                        </button>
+                      )}
+                      {order.order_status === "completed" && userId && (
+                        <OrderReviewAction
+                          orderId={order.id}
+                          orderTitle={order.title}
+                          revieweeId={order.client_id}
+                          revieweeName={order.client?.company_name || order.client?.full_name || "Customer"}
+                          currentUserId={userId}
+                          existingReview={submittedReviewsByOrder[order.id]}
+                          onSubmitted={() => fetchReviews(userId)}
+                        />
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActiveReceipt({
+                            reference: `ORD-${order.id.slice(0, 8).toUpperCase()}`,
+                            kind: "Order",
+                            title: order.title,
+                            providerName: displayName,
+                            customerName: order.client?.company_name || order.client?.full_name || "Customer",
+                            statusLabel: order.order_status.replace("_", " "),
+                            dateLabel: new Date(order.created_at).toLocaleDateString("en-NG", {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                            }),
+                            amountLabel: `₦${order.amount.toLocaleString()}`,
+                            details: order.milestone || undefined,
+                          })
+                        }
+                        className="border border-border text-xs font-semibold px-3 py-1.5 hover:border-primary inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Printer className="h-3.5 w-3.5" /> Receipt
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))
@@ -724,6 +879,17 @@ export default function ArtisanDashboard() {
                   Products ({products.length})
                 </button>
                 <button
+                  onClick={() => setActiveSubTab("bookings")}
+                  className={`pb-2.5 transition-all cursor-pointer flex items-center gap-1.5 ${activeSubTab === "bookings" ? "border-b-2 border-primary text-foreground" : "text-stone-600 hover:text-foreground"}`}
+                >
+                  Bookings ({bookings.length})
+                  {pendingBookingsCount > 0 && (
+                    <span className="bg-primary text-primary-foreground text-[11px] font-bold px-1.5 py-0.5 rounded-full">
+                      {pendingBookingsCount}
+                    </span>
+                  )}
+                </button>
+                <button
                   onClick={() => setActiveSubTab("enquiries")}
                   className={`pb-2.5 transition-all cursor-pointer flex items-center gap-1.5 ${activeSubTab === "enquiries" ? "border-b-2 border-primary text-foreground" : "text-stone-600 hover:text-foreground"}`}
                 >
@@ -739,6 +905,12 @@ export default function ArtisanDashboard() {
                   className={`pb-2.5 transition-all cursor-pointer ${activeSubTab === "pitches" ? "border-b-2 border-primary text-foreground" : "text-stone-600 hover:text-foreground"}`}
                 >
                   Job offers ({pitches.length})
+                </button>
+                <button
+                  onClick={() => setActiveSubTab("reviews")}
+                  className={`pb-2.5 transition-all cursor-pointer ${activeSubTab === "reviews" ? "border-b-2 border-primary text-foreground" : "text-stone-600 hover:text-foreground"}`}
+                >
+                  Reviews ({receivedReviews.length})
                 </button>
               </div>
 
@@ -1223,6 +1395,16 @@ export default function ArtisanDashboard() {
               </div>
             )}
 
+            {/* Bookings & Appointments */}
+            {activeSubTab === "bookings" && userId && (
+              <BookingsPanel
+                mode="provider"
+                bookings={bookings}
+                onRefresh={() => fetchBookings(userId)}
+                onOpenReceipt={setActiveReceipt}
+              />
+            )}
+
             {/* Customer Enquiries */}
             {activeSubTab === "enquiries" && (
               <div className="space-y-4">
@@ -1296,9 +1478,19 @@ export default function ArtisanDashboard() {
                 )}
               </div>
             )}
+
+            {/* Received Reviews */}
+            {activeSubTab === "reviews" && (
+              <ReviewsSection
+                title="Reviews About You"
+                reviews={receivedReviews}
+                emptyText="No customer reviews yet. Completed orders let customers rate your work."
+              />
+            )}
           </div>
         </div>
       </main>
+      <ReceiptModal receipt={activeReceipt} onClose={() => setActiveReceipt(null)} />
     </div>
   );
 }
