@@ -30,6 +30,8 @@ import ReviewsSection, { type ReviewWithReviewer } from "@/components/reviews-se
 import OrderReviewAction from "@/components/order-review-modal";
 import BookingsPanel from "@/components/bookings-panel";
 import ReceiptModal, { type ReceiptData } from "@/components/receipt-modal";
+import AiDescriptionGenerator from "@/components/ai-description-generator";
+import AiProductPhotoEnhancer from "@/components/ai-product-photo-enhancer";
 import { ensureUserProfile, fetchPublicProfilesMap, getStorefrontPath } from "@/lib/auth-helpers";
 import {
   DELIVERY_MODE_LABELS,
@@ -1151,8 +1153,17 @@ export default function ArtisanDashboard() {
                   </div>
                 </div>
 
-                <div className="space-y-1">
+                <div className="space-y-2">
                   <label className="text-xs font-bold text-stone-600 block">Description</label>
+                  <AiDescriptionGenerator
+                    title={newProductTitle}
+                    category={newProductCategory}
+                    variants={newProductVariants}
+                    deliveryMode={newProductDeliveryMode}
+                    imageSource={newProductImageUrl || null}
+                    currentDescription={newProductDesc}
+                    onApplyDescription={setNewProductDesc}
+                  />
                   <textarea
                     aria-label="Product Description"
                     rows={3}
@@ -1246,6 +1257,22 @@ export default function ArtisanDashboard() {
                         }}
                       />
                     </div>
+                    {newProductImageUrl && (
+                      <div className="pt-2 flex flex-wrap items-center gap-3">
+                        <img
+                          src={newProductImageUrl}
+                          alt="Product preview"
+                          className="h-14 w-14 object-cover border border-border"
+                        />
+                        <AiProductPhotoEnhancer
+                          imageSource={newProductImageUrl}
+                          onApply={async ({ file }) => {
+                            const url = await uploadListingImage(file, "product-enhanced");
+                            if (url) setNewProductImageUrl(url);
+                          }}
+                        />
+                      </div>
+                    )}
                   </div>
 
                   <div className="space-y-1">

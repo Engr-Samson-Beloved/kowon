@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/components/supabase-client";
+import AiDescriptionGenerator from "@/components/ai-description-generator";
+import AiProductPhotoEnhancer from "@/components/ai-product-photo-enhancer";
 import type { Product } from "@/lib/types";
 
 const categories = ["Fashion & Crafts", "Beauty & Style", "Visual Media", "Code & Dev", "Technical Services", "Academics", "Other"];
@@ -47,8 +49,18 @@ export default function BusinessProducts({ userId }: { userId: string }) {
       <label className="text-sm font-semibold">Category<select className="block w-full border border-border p-3 mt-1" value={category} onChange={e=>setCategory(e.target.value)}>{!categories.includes(category) && <option>{category}</option>}{categories.map(c=><option key={c}>{c}</option>)}</select></label>
       <label className="text-sm font-semibold">Price (₦)<input className="block w-full border border-border p-3 mt-1" type="number" min="0" step="0.01" value={price} onChange={e=>setPrice(e.target.value)} required /></label>
       <label className="text-sm font-semibold">Quantity available<input className="block w-full border border-border p-3 mt-1" type="number" min="0" step="1" value={stock} onChange={e=>setStock(e.target.value)} required /></label>
-      <label className="sm:col-span-2 text-sm font-semibold">Description<textarea className="block w-full border border-border p-3 mt-1" rows={3} value={description} onChange={e=>setDescription(e.target.value)} maxLength={2000} /></label>
-      <div className="sm:col-span-2"><label className="text-sm font-semibold">Product photo <span className="font-normal">(optional, up to 5 MB)</span><input className="block w-full mt-2 text-sm" type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0] || null)} /></label>{editing?.image_url && !removePhoto && <label className="flex items-center gap-2 mt-3 text-sm"><input type="checkbox" checked={removePhoto} onChange={e=>setRemovePhoto(e.target.checked)} />Remove current photo</label>}<p className="text-sm text-stone-600 mt-2">AI photo improvement is planned for a future update.</p>{preview && <img src={preview} alt="Preview of selected product photo" className="mt-3 h-40 w-40 object-cover" />}</div>
+      <div className="sm:col-span-2 space-y-2">
+        <label className="text-sm font-semibold block">Description</label>
+        <AiDescriptionGenerator
+          title={title}
+          category={category}
+          imageSource={photo || (removePhoto ? null : editing?.image_url || null)}
+          currentDescription={description}
+          onApplyDescription={setDescription}
+        />
+        <textarea className="block w-full border border-border p-3" rows={3} value={description} onChange={e=>setDescription(e.target.value)} maxLength={2000} />
+      </div>
+      <div className="sm:col-span-2 space-y-3"><label className="text-sm font-semibold">Product photo <span className="font-normal">(optional, up to 5 MB)</span><input className="block w-full mt-2 text-sm" type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{setPhoto(e.target.files?.[0] || null);setRemovePhoto(false);}} /></label>{editing?.image_url && !removePhoto && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={removePhoto} onChange={e=>setRemovePhoto(e.target.checked)} />Remove current photo</label>}<AiProductPhotoEnhancer imageSource={photo || (removePhoto ? null : editing?.image_url || null)} onApply={({file})=>{setPhoto(file);setRemovePhoto(false);}} />{(preview || (!removePhoto && editing?.image_url)) && <img src={preview || editing?.image_url || ""} alt="Preview of selected product photo" className="mt-2 h-40 w-40 object-cover border border-border" />}</div>
       <div className="sm:col-span-2 flex gap-3"><button className="button-primary" disabled={busy}>{busy ? "Saving…" : "Save product"}</button><button type="button" className="button-secondary" disabled={busy} onClick={()=>setOpen(false)}>Cancel</button></div>
     </form>}
     {loading ? <p>Loading your products…</p> : items.length === 0 ? <p className="text-sm text-stone-600">No products yet. Add your first product when you are ready.</p> : <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{items.map(item=><article key={item.id} className="border border-border p-4 space-y-2">{item.image_url && <img src={item.image_url} alt="" className="w-full h-40 object-cover" />}<h3 className="font-semibold">{item.title}</h3><p className="text-sm text-stone-600">{item.category} · ₦{Number(item.price).toLocaleString()} · {item.in_stock} available</p><div className="flex gap-4"><button className="underline text-sm" onClick={()=>start(item)}>Edit product</button><Link className="underline text-sm" href={`/product/${item.id}`}>View product</Link></div></article>)}</div>}
