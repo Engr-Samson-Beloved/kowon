@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
+import AiBusinessDescription from "@/components/ai-business-description";
 import brandStyles from "@/components/brand.module.css";
 import {
   ensureUserProfile,
@@ -122,6 +123,7 @@ function ProfileEditContent() {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [role, setRole] = useState<UserRole>("business");
   const [slug, setSlug] = useState("");
+  const [savedSlug, setSavedSlug] = useState("");
   const [slugStatus, setSlugStatus] = useState("");
   const [storefrontTheme, setStorefrontTheme] = useState<"clay" | "indigo" | "forest">("clay");
   const [storefrontPublished, setStorefrontPublished] = useState(false);
@@ -194,6 +196,7 @@ function ProfileEditContent() {
               : profile.role;
         setRole(normalized);
         setSlug(profile.slug || "");
+        setSavedSlug(profile.slug || "");
         setStorefrontTheme(profile.storefront_theme || "clay");
         setStorefrontPublished(Boolean(profile.storefront_published));
         setFullName(profile.full_name || meta.full_name || "");
@@ -489,6 +492,7 @@ function ProfileEditContent() {
     }
 
     setSlug(cleanSlug);
+    setSavedSlug(cleanSlug);
 
     await supabase.auth.updateUser({
       data: {
@@ -547,7 +551,7 @@ function ProfileEditContent() {
   const isTalent = role === "talent" || role === "student";
   const isProvider = isProviderRole(role);
   const publicPath = getStorefrontPath({ id: userId || "", slug: slug || null });
-  const shareableStorefront = isProvider && slug && storefrontPublished ? storefrontUrl(slug) : null;
+  const shareableStorefront = isProvider && savedSlug && storefrontPublished ? storefrontUrl(savedSlug) : null;
 
   const handleCopyLink = async () => {
     const fullUrl =
@@ -757,6 +761,7 @@ function ProfileEditContent() {
                   {copiedLink ? "Copied" : "Copy link"}
                 </button>
               </div>
+              {savedSlug && slug !== savedSlug && <p className="text-sm text-amber-800">Your new address takes effect when you save. Existing links to {storefrontUrl(savedSlug)} may stop working, so share the new link afterwards.</p>}
               <div className="border-t border-border pt-4 space-y-3">
                 <p className="text-sm font-bold">Choose your storefront colours</p>
                 <div className="flex flex-wrap gap-2" role="group" aria-label="Storefront colours">
@@ -862,6 +867,7 @@ function ProfileEditContent() {
                   className="w-full bg-background border border-border text-sm p-2.5 outline-none focus:border-primary resize-none"
                   placeholder="Describe what you do, who you serve, and what customers can expect."
                 />
+                {isBusiness && <AiBusinessDescription name={companyName} category={skillCategory} location={location} description={bio} onApply={setBio} />}
                 <div className="flex justify-end mt-1">
                   <span className={`text-xs ${bio.length >= BIO_MAX ? "text-red-500" : "text-stone-600"}`}>
                     {bio.length}/{BIO_MAX}

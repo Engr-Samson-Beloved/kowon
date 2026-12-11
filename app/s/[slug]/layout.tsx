@@ -18,6 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     ...products.map((product) => product.image_url).filter((image): image is string => Boolean(image)),
     profile.avatar_url,
   ].filter((image): image is string => Boolean(image)))].slice(0, 4);
+  const ogImages = images.length ? images.map((image) => ({ url: image, alt: `${name} products and work` })) : [{ url: `https://kowon.ng/api/storefront-og/${encodeURIComponent(slug)}`, width: 1200, height: 630, alt: `${name} storefront` }];
   return {
     title: `${name}${profile.location ? ` in ${profile.location}` : ""} | Products & Services | KÓ WON`,
     description,
@@ -30,13 +31,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       title: `${name} | KÓ WON storefront`,
       description,
       url,
-      images: images.map((image) => ({ url: image, alt: `${name} products and work` })),
+      images: ogImages,
     },
     twitter: {
-      card: images.length ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title: `${name} | KÓ WON storefront`,
       description,
-      images: images.slice(0, 1),
+      images: [ogImages[0].url],
     },
     robots: { index: true, follow: true },
   };

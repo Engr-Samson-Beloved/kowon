@@ -73,11 +73,7 @@ export default function PublicProfileView({
   const [projects, setProjects] = useState<Project[]>([]);
 
   const [activeTab, setActiveTab] = useState<Tab>(() =>
-    initialProfile?.role === "business" && initialGigs.length === 0 && initialProducts.length === 0
-      ? "overview"
-      : initialGigs.length === 0 && initialProducts.length > 0
-        ? "products"
-        : "gigs",
+    initialProfile?.role === "business" ? "overview" : initialGigs.length === 0 && initialProducts.length > 0 ? "products" : "gigs",
   );
   const standalone = isStandalone ?? (typeof window !== "undefined" && /^[a-z0-9-]+\.kowon\.ng$/i.test(window.location.hostname) && !/^(app|www)\.kowon\.ng$/i.test(window.location.hostname));
 
@@ -264,7 +260,7 @@ export default function PublicProfileView({
     { key: "gigs", label: "Services", icon: <Briefcase className="h-3.5 w-3.5" />, count: gigs.length },
     { key: "products", label: "Products", icon: <Package className="h-3.5 w-3.5" />, count: products.length },
     ...(gallery.length > 0
-      ? [{ key: "gallery" as Tab, label: "Work Samples", icon: <ImageIcon className="h-3.5 w-3.5" />, count: gallery.length }]
+      ? [{ key: "gallery" as Tab, label: "Completed work", icon: <ImageIcon className="h-3.5 w-3.5" />, count: gallery.length }]
       : []),
     { key: "reviews", label: "Reviews", icon: <MessageSquare className="h-3.5 w-3.5" />, count: reviews.length },
     ...(projects.length > 0
@@ -298,7 +294,7 @@ export default function PublicProfileView({
 
       <main className="app-container w-full px-4 sm:px-6 lg:px-8 py-12">
         <header className={brandStyles.shopHero}>
-          <div><p className={brandStyles.shopEyebrow}>{profile.skill_category || "Independent talent & local business"}</p><h1>{displayName}<span>Made with a personal touch.</span></h1><p>{profile.bio || "Discover the work, explore what’s available, and get in touch to talk about what you need."}</p><div className={brandStyles.shopActions}><button onClick={() => setActiveTab(products.length ? "products" : "gigs")}>Explore the work ↗</button><span>{profile.location || "Ask about location and availability"}</span></div></div>
+          <div><p className={brandStyles.shopEyebrow}>{profile.skill_category || "Independent talent & local business"}</p><h1>{displayName}<span>{profile.location || "Made with a personal touch."}</span></h1><p>{profile.bio || "Discover the work, explore what’s available, and get in touch to talk about what you need."}</p><div className={brandStyles.shopActions}><button onClick={() => setActiveTab(products.length ? "products" : gigs.length ? "gigs" : "gallery")}>{products.length ? "Shop products" : gigs.length ? "Explore services" : "See our work"} ↗</button><span>{products.length > 0 ? `${products.length} products` : ""}{products.length > 0 && gigs.length > 0 ? " · " : ""}{gigs.length > 0 ? `${gigs.length} services` : ""}</span></div></div>
           {(gallery.length > 0 || products.some(p => p.image_url)) && <div className={brandStyles.shopCollage}>{Array.from(new Set([...gallery, ...products.map(p => p.image_url).filter((u): u is string => Boolean(u))])).slice(0,3).map((url,index) => <figure key={url}><img src={url} alt={`${displayName}: work and products, photo ${index + 1}`} loading="lazy" /></figure>)}</div>}
         </header>
 
