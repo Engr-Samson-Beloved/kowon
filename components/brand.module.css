@@ -224,3 +224,81 @@
   .workspace :global(.page-heading) { padding-bottom:18px; }
   .workspace :global(main.app-container .bg-card) { padding:20px; }
 }
+
+.shopHero { display:grid; grid-template-columns:1fr 1fr; gap:48px; align-items:center; padding:16px 0 48px; margin-bottom:30px; border-bottom:1px solid #c7c5aa; }
+.shopEyebrow { color:#a63e26; font-size:13px; letter-spacing:.07em; }
+.shopHero h2 { font:400 clamp(38px,5vw,68px)/1.04 Georgia,serif; letter-spacing:-.05em; margin:20px 0; }
+.shopHero h2 span { display:block; font-size:.6em; font-style:italic; color:#a63e26; margin-top:15px; }
+.shopHero > div > p:not(.shopEyebrow) { font-size:16px; line-height:1.85; color:#64614e; max-width:530px; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+.shopActions { display:flex; flex-wrap:wrap; gap:18px; align-items:center; margin-top:24px; }
+.shopActions button { border-radius:0; padding:13px 18px; background:#a63e26; color:#fff3db; font-size:15px; }
+.shopActions span { font-size:14px; color:#716b52; }
+.shopCollage { position:relative; height:390px; isolation:isolate; }
+.shopCollage::before { content:""; position:absolute; inset:28px; background:#e6bc55; border-radius:50%; z-index:-1; }
+.shopCollage figure { position:absolute; left:10%; top:0; width:68%; height:360px; overflow:hidden; border-radius:48% 48% 0 0; transform:rotate(-4deg); background:#e2ddca; }
+.shopCollage figure:nth-child(2) { width:38%; height:200px; left:auto; right:0; top:160px; border-radius:0; transform:rotate(6deg); border:5px solid #f6efdf; }
+.shopCollage figure:nth-child(3) { width:30%; height:145px; left:0; top:245px; border-radius:50%; transform:rotate(-7deg); border:5px solid #f6efdf; }
+.shopCollage img { width:100%; height:100%; object-fit:cover; }
+.productCollection { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:32px 22px; }
+.productStory { padding:0 0 20px; border-bottom:1px solid #c7c5aa; min-width:0; }
+.productPhoto { width:100%; aspect-ratio:4/5; margin-bottom:18px; overflow:hidden; background:#e8e1cd; }
+.productPhoto img { width:100%; height:100%; object-fit:contain; }
+.productStory h3 { font:400 25px/1.2 Georgia,serif; }
+.productDescription { font-size:15px; line-height:1.75; color:#66624f; margin-top:10px; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.productExplore { display:flex; align-items:center; justify-content:space-between; font-size:14px; color:#a63e26; margin-top:18px; padding-top:10px; }
+@media(max-width:760px) {
+ .shopHero { grid-template-columns:1fr; gap:26px; padding-bottom:30px; }
+ .shopHero h2 { font-size:43px; }
+ .shopCollage { height:330px; max-width:460px; width:100%; margin:auto; }
+ .shopCollage figure { height:300px; }
+ .shopCollage figure:nth-child(2) { height:170px; top:140px; }
+ .shopCollage figure:nth-child(3) { height:125px; top:205px; }
+ .productCollection { gap:28px 16px; }
+}
+@media(max-width:480px) { .productCollection { grid-template-columns:1fr; }.productPhoto { aspect-ratio:1; }.productStory h3 { font-size:27px; } }
+.shopHero:not(:has(.shopCollage)) { grid-template-columns:1fr; }
+@media(prefers-reduced-motion:reduce) { .productStory img { transition:none!important; transform:none!important; } }
+.artisanDashboard {
+  align-content: start;
+}
+
+.artisanHero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  overflow: hidden;
+  min-height: 310px;
+  padding: clamp(1.75rem, 5vw, 4rem);
+  border-radius: 1.5rem;
+  background: #322a27;
+  color: #fff8eb;
+}
+
+.artisanHero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: .16;
+  background: repeating-linear-gradient(115deg, transparent 0 26px, #d89a69 27px 29px, transparent 30px 55px);
+  pointer-events: none;
+}
+
+.artisanHeroCopy { position: relative; z-index: 1; max-width: 660px; }
+.artisanHeroCopy h1 { margin: .45rem 0 .65rem; color: inherit; font-size: clamp(2.6rem, 5vw, 5rem); line-height: 1.04; }
+.artisanHeroCopy p { max-width: 490px; color: #eadbca; font-size: 1.05rem; line-height: 1.6; }
+.artisanHeroActions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.7rem; }
+.artisanHeroActions a, .artisanHeroActions button { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: .55rem; }
+.artisanHeroActions button { border-color: #ab9584; color: #fff8eb; background: transparent; }
+.artisanHeroPortrait { position: relative; flex: 0 0 235px; height: 235px; display: grid; place-items: center; transform: rotate(5deg); border: 9px solid #f4e4cf; background: #bb7855; box-shadow: 16px 18px 0 #7e4d3b; }
+.artisanHeroPortrait img { width: 100%; height: 100%; object-fit: cover; }
+.artisanHeroPortrait span { font-family: Georgia, serif; font-size: 5rem; color: #fff2dd; }
+.artisanHeroPortrait small { position: absolute; bottom: -9px; left: -9px; max-width: calc(100% + 18px); padding: .45rem .75rem; background: #f4e4cf; color: #56382c; font-weight: 700; transform: rotate(-5deg); }
+
+@media (max-width: 700px) {
+  .artisanHero { min-height: 0; padding: 2rem 1.5rem; }
+  .artisanHeroPortrait { display: none; }
+  .artisanHeroActions { flex-direction: column; }
+  .artisanHeroActions a, .artisanHeroActions button { width: 100%; }
+}

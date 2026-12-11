@@ -121,6 +121,8 @@ function ProfileEditContent() {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [role, setRole] = useState<UserRole>("business");
   const [slug, setSlug] = useState("");
+  const [slugStatus, setSlugStatus] = useState("");
+  const [locating, setLocating] = useState(false);
   const [fullName, setFullName] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [bio, setBio] = useState("");
@@ -413,6 +415,14 @@ function ProfileEditContent() {
     const cleanCompany = role === "business" ? companyName.trim() : null;
     const cleanSchool = role === "talent" || role === "student" ? school || null : null;
     const cleanSlug = slugifyHandle(slug || (cleanCompany || fullName));
+    if (cleanSlug) {
+      const { data: taken, error: slugError } = await supabase.from("profiles").select("id").eq("slug", cleanSlug).neq("id", userId).maybeSingle();
+      if (slugError || taken) {
+        setFeedback({ type: "error", message: slugError ? "Could not check your custom link. Please try again." : "That custom link is taken. Try another name." });
+        setSaving(false);
+        return;
+      }
+    }
 
     const { error } = await supabase
       .from("profiles")
@@ -467,6 +477,26 @@ function ProfileEditContent() {
       message: role === "business" ? "Business storefront saved successfully." : "Profile saved successfully.",
     });
     setSaving(false);
+  };
+
+  const useCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      setFeedback({ type: "error", message: "Location is unavailable on this device. Enter your town and country instead." });
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+      try {
+        const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${coords.latitude}&lon=${coords.longitude}&zoom=10&addressdetails=1`);
+        const result = await response.json();
+        const area = result.address?.city || result.address?.town || result.address?.village || result.address?.county;
+        const country = result.address?.country;
+        if (!area || !country) throw new Error("No area found");
+        setLocation(`${area}, ${country}`);
+      } catch {
+        setFeedback({ type: "error", message: "Could not find your area. Enter your town and country instead." });
+      } finally { setLocating(false); }
+    }, () => { setLocating(false); setFeedback({ type: "error", message: "Location permission was unavailable. Enter your town and country instead." }); }, { timeout: 10000 });
   };
 
   const handleDeleteAccount = async () => {
@@ -680,11 +710,18 @@ function ProfileEditContent() {
                     aria-label="Storefront URL handle"
                     type="text"
                     value={slug}
-                    onChange={(e) => setSlug(slugifyHandle(e.target.value))}
+                    onChange={async (e) => {
+                      const next = slugifyHandle(e.target.value);
+                      setSlug(next);
+                      if (!next || !userId) { setSlugStatus(""); return; }
+                      const { data } = await supabase.from("profiles").select("id").eq("slug", next).neq("id", userId).maybeSingle();
+                      setSlugStatus(data ? "That link is already in use" : "Link available");
+                    }}
                     placeholder="your-business-name"
                     className="w-full bg-transparent border-none outline-none text-sm py-2.5 pl-1"
                   />
                 </div>
+                {slugStatus && <p className="text-sm text-stone-600 mt-1" role="status">{slugStatus}</p>}
                 <button
                   type="button"
                   onClick={handleCopyLink}
@@ -829,6 +866,7 @@ function ProfileEditContent() {
                   placeholder="e.g. Yaba, Lagos"
                 />
                 <p className="text-sm text-stone-600 mt-1">Add your town and country so people can find you. Avoid your exact home address.</p>
+                <button type="button" onClick={useCurrentLocation} disabled={locating} className="text-sm font-semibold text-primary mt-2 underline disabled:opacity-50">{locating ? "Finding your area…" : "Use my current area"}</button>
               </div>
             </div>
 

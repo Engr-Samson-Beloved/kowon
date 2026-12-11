@@ -554,27 +554,25 @@ export default function ArtisanDashboard() {
     <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground flex flex-col font-sans`}>
       <Navbar />
 
-      <main className="app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
-        <div className="lg:col-span-12 page-heading">
-          <div>
-            <span className="eyebrow">{isBusiness ? "Business Storefront" : "Talent Workspace"}</span>
+      <main className={`app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 ${brandStyles.artisanDashboard}`}>
+        <section className={`lg:col-span-12 ${brandStyles.artisanHero}`}>
+          <div className={brandStyles.artisanHeroCopy}>
+            <span className="eyebrow">{isBusiness ? "Your business on Kowon" : "Your work on Kowon"}</span>
             <h1>{displayName}</h1>
-            <p>Manage your services and products, reply to customer enquiries, and track active work.</p>
+            <p>Your place to show what you make, meet customers, and keep work moving.</p>
+            <div className={brandStyles.artisanHeroActions}>
+              <Link href={storefrontPath} className="button-primary">View public storefront <ExternalLink className="h-4 w-4" /></Link>
+              <button type="button" onClick={handleCopyStorefront} className="button-secondary">
+                {copiedLink ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
+                {copiedLink ? "Link copied" : "Share your page"}
+              </button>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="button" onClick={handleCopyStorefront} className="button-secondary">
-              {copiedLink ? <Check className="h-4 w-4 text-green-600" /> : <Share2 className="h-4 w-4" />}
-              {copiedLink ? "Link copied" : "Share link"}
-            </button>
-            <Link href="/profile/edit" className="button-secondary">
-              <Edit3 className="h-4 w-4" />
-              Edit storefront
-            </Link>
-            <Link href="/dashboard/inbox" className="button-secondary">
-              Messages
-            </Link>
+          <div className={brandStyles.artisanHeroPortrait}>
+            {userProfile?.avatar_url ? <img src={userProfile.avatar_url} alt="" /> : <span>{displayName.substring(0, 2).toUpperCase()}</span>}
+            <small>{userProfile?.skill_category || (isBusiness ? "Local business" : "Independent talent")}</small>
           </div>
-        </div>
+        </section>
 
         {/* Left Columns */}
         <div className="lg:col-span-4 space-y-6">
@@ -609,18 +607,18 @@ export default function ArtisanDashboard() {
 
             <div className="pt-3 border-t border-border flex flex-wrap gap-2">
               <Link
-                href={storefrontPath}
+                href="/profile/edit"
                 className="flex-1 text-center border border-border text-xs font-bold px-3 py-2 hover:border-primary transition-colors flex items-center justify-center gap-1.5"
               >
-                Public Storefront
-                <ExternalLink className="h-3.5 w-3.5" />
+                Edit profile
+                <Edit3 className="h-3.5 w-3.5" />
               </Link>
               <Link
-                href="/dashboard/client"
+                href="/dashboard/inbox"
                 className="flex-1 text-center bg-primary/10 text-primary border border-primary/20 text-xs font-bold px-3 py-2 hover:bg-primary hover:text-primary-foreground transition-colors flex items-center justify-center gap-1.5"
               >
-                <Briefcase className="h-3.5 w-3.5" />
-                Post a Job
+                <MessageSquare className="h-3.5 w-3.5" />
+                Messages
               </Link>
             </div>
           </div>

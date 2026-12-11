@@ -275,6 +275,11 @@ export default function PublicProfileView({ identifier, mode }: PublicProfileVie
       <Navbar />
 
       <main className="app-container w-full px-4 sm:px-6 lg:px-8 py-12">
+        <header className={brandStyles.shopHero}>
+          <div><p className={brandStyles.shopEyebrow}>{profile.skill_category || "Independent talent & local business"}</p><h2>{displayName}<span>Made with a personal touch.</span></h2><p>{profile.bio || "Discover the work, explore what’s available, and get in touch to talk about what you need."}</p><div className={brandStyles.shopActions}><button onClick={() => setActiveTab(products.length ? "products" : "gigs")}>Explore the work ↗</button><span>{profile.location || "Ask about location and availability"}</span></div></div>
+          {(gallery.length > 0 || products.some(p => p.image_url)) && <div className={brandStyles.shopCollage}>{Array.from(new Set([...gallery, ...products.map(p => p.image_url).filter((u): u is string => Boolean(u))])).slice(0,3).map((url,index) => <figure key={url}><img src={url} alt={`${displayName}: work and products, photo ${index + 1}`} loading="lazy" /></figure>)}</div>}
+        </header>
+
         <div className={brandStyles.storefrontIntro}><span>THE KÓ WON COMMUNITY</span><span>Good work starts with people. ✳</span></div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 max-w-7xl mx-auto">
           {/* Left Column — Storefront Card */}
@@ -593,7 +598,7 @@ export default function PublicProfileView({ identifier, mode }: PublicProfileVie
                         className="bg-card rounded-2xl border border-border p-5 hover:bg-stone-50 transition-colors group block"
                       >
                         {gig.image_url && (
-                          <div className="w-full h-36 mb-3 overflow-hidden bg-stone-100 rounded-lg">
+                          <div className={brandStyles.productPhoto}>
                             <img
                               src={gig.image_url}
                               alt={gig.title}
@@ -636,15 +641,15 @@ export default function PublicProfileView({ identifier, mode }: PublicProfileVie
                 {products.length === 0 ? (
                   <EmptyState icon={<Package className="h-8 w-8" />} message="No products listed yet." />
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className={brandStyles.productCollection}>
                     {products.map((product) => (
                       <Link
                         key={product.id}
                         href={`/product/${product.id}`}
-                        className="bg-card rounded-2xl border border-border p-5 hover:bg-stone-50 transition-colors group block"
+                        className={`${brandStyles.productStory} group block`}
                       >
                         {product.image_url && (
-                          <div className="w-full h-36 mb-3 overflow-hidden bg-stone-100 rounded-lg">
+                          <div className={brandStyles.productPhoto}>
                             <img
                               src={product.image_url}
                               alt={product.title}
@@ -658,14 +663,16 @@ export default function PublicProfileView({ identifier, mode }: PublicProfileVie
                         <h3 className="text-sm font-semibold group-hover:text-primary transition-colors line-clamp-2">
                           {product.title}
                         </h3>
+                        {product.description && <p className={brandStyles.productDescription}>{product.description}</p>}
                         <div className="flex items-center justify-between mt-3">
                           <span className="text-sm font-bold text-primary">
                             ₦{product.price.toLocaleString()}
                           </span>
                           <span className="text-xs text-stone-600">
-                            {product.in_stock > 0 ? `${product.in_stock} in stock` : "Out of stock"}
+                            {product.in_stock > 0 ? "Available" : "Out of stock"}
                           </span>
                         </div>
+                        <span className={brandStyles.productExplore}>See details & enquire <ChevronRight size={17}/></span>
                       </Link>
                     ))}
                   </div>

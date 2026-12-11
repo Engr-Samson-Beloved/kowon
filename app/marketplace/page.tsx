@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { BrandStar } from "@/components/brand-shell";
@@ -38,7 +38,7 @@ import { fetchPublicProfilesMap, getStorefrontPath } from "@/lib/auth-helpers";
 import { DELIVERY_MODE_LABELS } from "@/lib/types";
 import type { DeliveryMode, Gig, Product, Profile, Project } from "@/lib/types";
 
-const categories = [
+const categoryLabels = [
   ["All", "All categories"],
   ["Code & Dev", "Design & websites"],
   ["Fashion & Crafts", "Fashion & crafts"],
@@ -61,7 +61,7 @@ const tabs = [
   { id: "providers", name: "Businesses & talent", icon: Building2 },
   { id: "exchange", name: "Find work", icon: Briefcase },
 ];
-const categoryLabel = (value: string) => categories.find(([key]) => key === value)?.[1] || value;
+const categoryLabel = (value: string) => categoryLabels.find(([key]) => key === value)?.[1] || value;
 const money = (value: number) => `₦${value.toLocaleString("en-NG")}`;
 
 function MarketplaceContent() {
@@ -90,6 +90,14 @@ function MarketplaceContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  const previousTab = useRef(tab);
+
+  useEffect(() => {
+    if (previousTab.current !== tab) {
+      setCategory("All");
+      previousTab.current = tab;
+    }
+  }, [tab]);
 
   useEffect(() => {
     let cancelled = false;
@@ -121,7 +129,7 @@ function MarketplaceContent() {
           const { data, error } = await supabase
             .from("public_profiles")
             .select("*")
-            .in("role", ["business", "talent", "student"])
+            .in("role", ["business", "talent", "student", "client"])
             .order("created_at", { ascending: false });
           if (error) throw error;
           if (!cancelled) setProviders((data || []) as Profile[]);
@@ -136,8 +144,13 @@ function MarketplaceContent() {
           const profilesMap = await fetchPublicProfilesMap(openJobs.map((p) => p.client_id));
           if (!cancelled) setProjects(openJobs.map((p) => ({ ...p, client: profilesMap[p.client_id] })));
         }
-      } catch {
-        if (!cancelled) setError("We couldn’t load the listings. Please check your connection and try again.");
+      } catch (cause) {
+        if (!cancelled) {
+          const dbError = cause as { code?: string };
+          setError(dbError.code === "42P01" || dbError.code === "PGRST205"
+            ? "The public profile database view is missing. Apply the Supabase schema to show businesses and talent."
+            : "We couldn’t load the listings. Please check your connection and try again.");
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -184,7 +197,7 @@ function MarketplaceContent() {
     const name = p.company_name || p.full_name || "";
     const text = `${name} ${p.skill_category || ""} ${p.bio || ""} ${(p.skills || []).join(" ")}`.toLowerCase();
     const qMatch = text.includes(query.trim().toLowerCase());
-    const catMatch = category === "All" || (p.skill_category || "").toLowerCase().includes(category.split(" ")[0].toLowerCase());
+    const catMatch = category === "All" || p.skill_category === category;
     return qMatch && catMatch && matchesLocation(p.location, p.service_area) && matchesDelivery(p.delivery_mode);
   });
 
@@ -193,6 +206,12 @@ function MarketplaceContent() {
       matches(p.title, p.category, p.budget, p.description) &&
       matchesLocation(p.client?.location)
   );
+
+  const availableCategories = Array.from(new Set((tab === "showcase" ? gigs.map((g) => g.category)
+    : tab === "products" ? products.map((p) => p.category)
+    : tab === "providers" ? providers.map((p) => p.skill_category)
+    : projects.map((p) => p.category)).filter((value): value is string => Boolean(value?.trim())))).sort((a, b) => categoryLabel(a).localeCompare(categoryLabel(b)));
+  const categories = [["All", "All categories"], ...availableCategories.map((value) => [value, categoryLabel(value)])];
 
   const count =
     tab === "showcase"
@@ -481,7 +500,8 @@ function MarketplaceContent() {
         ) : tab === "providers" ? (
           <div className="listing-grid">
             {filteredProviders.map((prov) => {
-              const name = prov.role === "business" ? prov.company_name || prov.full_name : prov.full_name;
+              const isBusiness = prov.role === "business" || (prov.role === "client" && Boolean(prov.company_name));
+              const name = isBusiness ? prov.company_name || prov.full_name : prov.full_name;
               const href = getStorefrontPath(prov);
               const isVerified = prov.is_verified || prov.identity_verified || prov.business_verified;
               return (
@@ -492,7 +512,7 @@ function MarketplaceContent() {
                     ) : (
                       <Building2 size={58} strokeWidth={1.2} />
                     )}
-                    <span>{prov.role === "business" ? "Business Storefront" : "Independent Talent"}</span>
+                    <span>{isBusiness ? "Business Storefront" : "Independent Talent"}</span>
                   </Link>
                   <div className="listing-body">
                     <div className="listing-person justify-between">
