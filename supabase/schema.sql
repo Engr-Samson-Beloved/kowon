@@ -32,6 +32,8 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   whatsapp_number TEXT,
   whatsapp_enabled BOOLEAN DEFAULT FALSE,
   gallery_urls TEXT[] DEFAULT '{}',
+  storefront_theme TEXT NOT NULL DEFAULT 'clay',
+  storefront_published BOOLEAN NOT NULL DEFAULT FALSE,
   rank TEXT DEFAULT 'Bronze' CHECK (rank IN ('Bronze', 'Silver', 'Gold Pro')),
   is_verified BOOLEAN DEFAULT FALSE,
   identity_verified BOOLEAN DEFAULT FALSE,
@@ -315,6 +317,9 @@ ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS delivery_mode TEXT DEFAULT 
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS whatsapp_number TEXT;
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS whatsapp_enabled BOOLEAN DEFAULT FALSE;
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS gallery_urls TEXT[] DEFAULT '{}';
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS storefront_theme TEXT NOT NULL DEFAULT 'clay';
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS storefront_published BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE public.profiles ALTER COLUMN storefront_published SET DEFAULT FALSE;
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS identity_verified BOOLEAN DEFAULT FALSE;
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS business_verified BOOLEAN DEFAULT FALSE;
 
@@ -424,9 +429,11 @@ SELECT
   avg_rating,
   total_reviews,
   created_at,
-  updated_at
+  updated_at,
+  storefront_theme,
+  storefront_published
 FROM public.profiles
-WHERE (role IN ('business', 'talent', 'student') OR (role = 'client' AND NULLIF(TRIM(company_name), '') IS NOT NULL))
+WHERE ((role IN ('business', 'talent', 'student') OR (role = 'client' AND NULLIF(TRIM(company_name), '') IS NOT NULL)) AND storefront_published)
    OR auth.uid() = id
    OR public.is_admin()
    OR EXISTS (

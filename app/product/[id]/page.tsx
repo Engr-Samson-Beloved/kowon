@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
+import StorefrontHeader, { isStorefrontOwner } from "@/components/storefront-header";
+import { storefrontHandleFromHost } from "@/lib/storefront-domain";
 import EnquiryActions from "@/components/enquiry-actions";
 import ReportButton from "@/components/report-button";
 import ReviewsSection, { type ReviewWithReviewer } from "@/components/reviews-section";
@@ -52,7 +54,8 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
           productData.artisan_id,
           ...rawReviews.map((r) => r.reviewer_id),
         ]);
-        setProduct({ ...(productData as Product), artisan: profilesMap[productData.artisan_id] } as any);
+        const seller = profilesMap[productData.artisan_id];
+        if (seller && isStorefrontOwner(seller)) setProduct({ ...(productData as Product), artisan: seller } as any);
         setReviews(rawReviews.map((r) => ({ ...r, reviewer: profilesMap[r.reviewer_id] })));
         void supabase.rpc("record_public_view", {
           p_target_type: "product",
@@ -117,13 +120,14 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
   }
 
   const seller = product.artisan;
+  const standalone = typeof window !== "undefined" && Boolean(storefrontHandleFromHost(window.location.hostname));
 
   return (
-    <div className={`${brandStyles.market} min-h-screen bg-background text-foreground flex flex-col font-sans`}>
-      <Navbar />
+    <div className={`${brandStyles.market} ${seller.storefront_theme === "indigo" ? brandStyles.storefrontIndigo : seller.storefront_theme === "forest" ? brandStyles.storefrontForest : ""} min-h-screen bg-background text-foreground flex flex-col font-sans`}>
+      {standalone ? <StorefrontHeader profile={seller} /> : <Navbar />}
 
       <main className="app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8">
-        <div className="next-step"><strong>What to do here</strong>Check the product details, availability, and seller. Agree on collection or delivery before paying.</div>
+        {!standalone && <div className="next-step"><strong>What to do here</strong>Check the product details, availability, and seller. Agree on collection or delivery before paying.</div>}
         <div className="flex items-center gap-2 text-sm text-stone-600 mb-6">
           <Link href="/marketplace?tab=products" className="hover:text-primary transition-colors">Products</Link>
           <span>/</span>

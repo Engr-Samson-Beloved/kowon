@@ -12,6 +12,10 @@
   background: var(--paper);
   min-height: 100vh;
 }
+.storefrontIndigo { --paper: #f3f0e9; --ink: #272a48; --rust: #454d89; --ochre: #c69c58; --background: #f3f0e9; --foreground: #272a48; --primary: #454d89; --border: #c9c9d4; }
+.storefrontForest { --paper: #f0f0e5; --ink: #273c32; --rust: #44765c; --ochre: #bd984b; --background: #f0f0e5; --foreground: #273c32; --primary: #44765c; --border: #becabd; }
+.storefrontIndigo .shopHero h2 span { color: #454d89; }
+.storefrontForest .shopHero h2 span { color: #44765c; }
 .auth :focus-visible, .market :focus-visible { outline: 3px solid #ad732c; outline-offset: 4px; }
 .authHeader { max-width: 1320px; margin-inline: auto; padding: 24px 40px; display: flex; justify-content: space-between; align-items: center; gap: 24px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 750; letter-spacing: .03em; }

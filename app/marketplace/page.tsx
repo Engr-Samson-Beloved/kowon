@@ -130,6 +130,7 @@ function MarketplaceContent() {
             .from("public_profiles")
             .select("*")
             .in("role", ["business", "talent", "student", "client"])
+            .eq("storefront_published", true)
             .order("created_at", { ascending: false });
           if (error) throw error;
           if (!cancelled) setProviders((data || []) as Profile[]);

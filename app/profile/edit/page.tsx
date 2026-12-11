@@ -20,6 +20,7 @@ import {
   SKILL_CATEGORIES,
 } from "@/lib/types";
 import type { DeliveryMode, Profile, UserRole, VerificationRequest } from "@/lib/types";
+import { isStorefrontHandleAvailableFormat, storefrontSuggestions, storefrontUrl } from "@/lib/storefront-domain";
 import {
   Camera,
   X,
@@ -122,7 +123,21 @@ function ProfileEditContent() {
   const [role, setRole] = useState<UserRole>("business");
   const [slug, setSlug] = useState("");
   const [slugStatus, setSlugStatus] = useState("");
+  const [storefrontTheme, setStorefrontTheme] = useState<"clay" | "indigo" | "forest">("clay");
+  const [storefrontPublished, setStorefrontPublished] = useState(false);
   const [locating, setLocating] = useState(false);
+
+  useEffect(() => {
+    if (!userId || !slug) { setSlugStatus(""); return; }
+    if (!isStorefrontHandleAvailableFormat(slug)) { setSlugStatus("Choose a different name"); return; }
+    setSlugStatus("Checking address…");
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      const { data, error } = await supabase.rpc("storefront_handle_available", { candidate: slug });
+      if (active) setSlugStatus(error ? "Availability check unavailable" : data ? "Address available" : "Address taken");
+    }, 350);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [slug, userId]);
   const [fullName, setFullName] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [bio, setBio] = useState("");
@@ -179,6 +194,8 @@ function ProfileEditContent() {
               : profile.role;
         setRole(normalized);
         setSlug(profile.slug || "");
+        setStorefrontTheme(profile.storefront_theme || "clay");
+        setStorefrontPublished(Boolean(profile.storefront_published));
         setFullName(profile.full_name || meta.full_name || "");
         setCompanyName(profile.company_name || meta.company_name || "");
         setBio(profile.bio || "");
@@ -409,15 +426,25 @@ function ProfileEditContent() {
       return;
     }
 
+    if (isProviderRole(role) && storefrontPublished && (!bio.trim() || !location.trim())) {
+      setFeedback({ type: "error", message: "Add an introduction and your town or area before publishing." });
+      return;
+    }
+
     setSaving(true);
     setFeedback(null);
 
     const cleanCompany = role === "business" ? companyName.trim() : null;
     const cleanSchool = role === "talent" || role === "student" ? school || null : null;
     const cleanSlug = slugifyHandle(slug || (cleanCompany || fullName));
+    if (isProviderRole(role) && !isStorefrontHandleAvailableFormat(cleanSlug)) {
+      setFeedback({ type: "error", message: "Choose a different storefront name. Use letters, numbers, or hyphens." });
+      setSaving(false);
+      return;
+    }
     if (cleanSlug) {
-      const { data: taken, error: slugError } = await supabase.from("profiles").select("id").eq("slug", cleanSlug).neq("id", userId).maybeSingle();
-      if (slugError || taken) {
+      const { data: available, error: slugError } = await supabase.rpc("storefront_handle_available", { candidate: cleanSlug });
+      if (slugError || !available) {
         setFeedback({ type: "error", message: slugError ? "Could not check your custom link. Please try again." : "That custom link is taken. Try another name." });
         setSaving(false);
         return;
@@ -432,6 +459,8 @@ function ProfileEditContent() {
           email: userEmail,
           role,
           slug: cleanSlug || null,
+          storefront_theme: storefrontTheme,
+          storefront_published: isProviderRole(role) && storefrontPublished,
           full_name: fullName.trim(),
           company_name: cleanCompany,
           bio: bio.trim() || null,
@@ -454,7 +483,7 @@ function ProfileEditContent() {
       );
 
     if (error) {
-      setFeedback({ type: "error", message: `Failed to save profile: ${error.message}` });
+      setFeedback({ type: "error", message: error.code === "23505" ? "That storefront address was just taken. Choose another name." : `Failed to save profile: ${error.message}` });
       setSaving(false);
       return;
     }
@@ -518,10 +547,11 @@ function ProfileEditContent() {
   const isTalent = role === "talent" || role === "student";
   const isProvider = isProviderRole(role);
   const publicPath = getStorefrontPath({ id: userId || "", slug: slug || null });
+  const shareableStorefront = isProvider && slug && storefrontPublished ? storefrontUrl(slug) : null;
 
   const handleCopyLink = async () => {
     const fullUrl =
-      typeof window !== "undefined" ? `${window.location.origin}${publicPath}` : `https://kowon.ng${publicPath}`;
+      shareableStorefront || (typeof window !== "undefined" ? `${window.location.origin}${publicPath}` : `https://kowon.ng${publicPath}`);
     try {
       await navigator.clipboard.writeText(fullUrl);
       setCopiedLink(true);
@@ -705,23 +735,19 @@ function ProfileEditContent() {
               </span>
               <div className="flex flex-col sm:flex-row gap-2">
                 <div className="flex items-center flex-1 bg-background border border-border px-3">
-                  <span className="text-xs text-stone-500 shrink-0">kowon.ng/s/</span>
+                  <span className="text-xs text-stone-500 shrink-0">https://</span>
                   <input
                     aria-label="Storefront URL handle"
                     type="text"
                     value={slug}
-                    onChange={async (e) => {
-                      const next = slugifyHandle(e.target.value);
-                      setSlug(next);
-                      if (!next || !userId) { setSlugStatus(""); return; }
-                      const { data } = await supabase.from("profiles").select("id").eq("slug", next).neq("id", userId).maybeSingle();
-                      setSlugStatus(data ? "That link is already in use" : "Link available");
-                    }}
+                    onChange={(e) => setSlug(slugifyHandle(e.target.value))}
                     placeholder="your-business-name"
                     className="w-full bg-transparent border-none outline-none text-sm py-2.5 pl-1"
                   />
+                  <span className="text-xs text-stone-500 shrink-0">.kowon.ng</span>
                 </div>
                 {slugStatus && <p className="text-sm text-stone-600 mt-1" role="status">{slugStatus}</p>}
+                {slugStatus === "Address taken" && <p className="text-sm text-stone-600">Try: {storefrontSuggestions(slug).map((idea) => <button type="button" key={idea} onClick={() => { setSlug(idea); setSlugStatus(""); }} className="underline text-primary mr-2">{idea}</button>)}</p>}
                 <button
                   type="button"
                   onClick={handleCopyLink}
@@ -730,6 +756,14 @@ function ProfileEditContent() {
                   {copiedLink ? <Check className="h-4 w-4 text-green-600" /> : <Share2 className="h-4 w-4" />}
                   {copiedLink ? "Copied" : "Copy link"}
                 </button>
+              </div>
+              <div className="border-t border-border pt-4 space-y-3">
+                <p className="text-sm font-bold">Choose your storefront colours</p>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Storefront colours">
+                  {([['clay', 'Warm clay', '#a63e26'], ['indigo', 'Indigo', '#454d89'], ['forest', 'Forest', '#44765c']] as const).map(([value, label, colour]) => <button type="button" key={value} aria-pressed={storefrontTheme === value} onClick={() => setStorefrontTheme(value)} className={`px-4 py-2 border text-sm inline-flex items-center gap-2 ${storefrontTheme === value ? 'border-primary bg-primary/10 font-bold' : 'border-border'}`}><span className="w-5 h-5 rounded-full border border-black/10" style={{ background: colour }} />{label}</button>)}
+                </div>
+                <label className="flex items-center gap-3 text-sm font-semibold"><input type="checkbox" checked={storefrontPublished} onChange={(event) => setStorefrontPublished(event.target.checked)} /> Publish my storefront for everyone to see</label>
+                <p className="text-sm text-stone-600">Save your changes to update your public page. Your products and photos appear there automatically.</p>
               </div>
             </div>
           )}
@@ -1135,7 +1169,7 @@ function ProfileEditContent() {
               className="bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-6 py-2.5 hover:bg-foreground hover:text-background transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-2"
             >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-              {saving ? "Saving..." : isBusiness ? "Save Business Storefront" : "Save Changes"}
+              {saving ? "Saving..." : isProvider && storefrontPublished ? "Save & publish storefront" : "Save changes"}
             </button>
           </div>
 

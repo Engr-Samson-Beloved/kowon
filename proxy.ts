@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { storefrontHandleFromHost } from "./lib/storefront-domain";
 
 // Routes that require authentication
 const PROTECTED_ROUTES = [
@@ -8,8 +9,16 @@ const PROTECTED_ROUTES = [
   "/admin",
 ];
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const handle = storefrontHandleFromHost(request.headers.get("host") || "");
+  if (handle) {
+    if (pathname === "/") {
+      const target = request.nextUrl.clone();
+      target.pathname = `/s/${handle}`;
+      return NextResponse.rewrite(target);
+    }
+  }
 
   // Check if route needs protection
   const isProtected = PROTECTED_ROUTES.some((route) => pathname.startsWith(route));
@@ -36,6 +45,7 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/",
     "/dashboard/:path*",
     "/profile/edit",
     "/admin/:path*",

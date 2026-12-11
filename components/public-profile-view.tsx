@@ -8,6 +8,7 @@ import EnquiryActions from "@/components/enquiry-actions";
 import ReportButton from "@/components/report-button";
 import brandStyles from "@/components/brand.module.css";
 import { fetchPublicProfilesMap, getStorefrontPath, isProviderRole } from "@/lib/auth-helpers";
+import { storefrontUrl } from "@/lib/storefront-domain";
 import { DELIVERY_MODE_LABELS } from "@/lib/types";
 import type { Profile, Gig, Product, Review, Project } from "@/lib/types";
 import {
@@ -61,6 +62,7 @@ export default function PublicProfileView({ identifier, mode }: PublicProfileVie
   const [projects, setProjects] = useState<Project[]>([]);
 
   const [activeTab, setActiveTab] = useState<Tab>("gigs");
+  const standalone = typeof window !== "undefined" && /^[a-z0-9-]+\.kowon\.ng$/i.test(window.location.hostname) && !/^(app|www)\.kowon\.ng$/i.test(window.location.hostname);
 
   useEffect(() => {
     const load = async () => {
@@ -102,6 +104,8 @@ export default function PublicProfileView({ identifier, mode }: PublicProfileVie
           .maybeSingle();
         profileData = (ownProfile as Profile) || null;
       }
+
+      if (profileData && !profileData.storefront_published && user?.id !== profileData.id) profileData = null;
 
       if (!profileData) {
         setNotFound(true);
@@ -190,8 +194,9 @@ export default function PublicProfileView({ identifier, mode }: PublicProfileVie
   const handleCopyShareLink = async () => {
     if (!profile) return;
     const sharePath = getStorefrontPath(profile);
-    const fullUrl =
-      typeof window !== "undefined" ? `${window.location.origin}${sharePath}` : `https://kowon.ng${sharePath}`;
+    const fullUrl = profile.slug && profile.storefront_published
+      ? storefrontUrl(profile.slug)
+      : `https://kowon.ng${sharePath}`;
     try {
       await navigator.clipboard.writeText(fullUrl);
       setCopiedLink(true);
@@ -271,8 +276,8 @@ export default function PublicProfileView({ identifier, mode }: PublicProfileVie
   );
 
   return (
-    <div className={`${brandStyles.market} ${brandStyles.storefront} min-h-screen bg-background text-foreground`}>
-      <Navbar />
+    <div className={`${brandStyles.market} ${brandStyles.storefront} ${profile.storefront_theme === "indigo" ? brandStyles.storefrontIndigo : profile.storefront_theme === "forest" ? brandStyles.storefrontForest : ""} min-h-screen bg-background text-foreground`}>
+      {!standalone && <Navbar />}
 
       <main className="app-container w-full px-4 sm:px-6 lg:px-8 py-12">
         <header className={brandStyles.shopHero}>
@@ -280,7 +285,7 @@ export default function PublicProfileView({ identifier, mode }: PublicProfileVie
           {(gallery.length > 0 || products.some(p => p.image_url)) && <div className={brandStyles.shopCollage}>{Array.from(new Set([...gallery, ...products.map(p => p.image_url).filter((u): u is string => Boolean(u))])).slice(0,3).map((url,index) => <figure key={url}><img src={url} alt={`${displayName}: work and products, photo ${index + 1}`} loading="lazy" /></figure>)}</div>}
         </header>
 
-        <div className={brandStyles.storefrontIntro}><span>THE KÓ WON COMMUNITY</span><span>Good work starts with people. ✳</span></div>
+        <div className={brandStyles.storefrontIntro}><span>{standalone ? displayName : "THE KÓ WON COMMUNITY"}</span><span>Good work starts with people. ✳</span></div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 max-w-7xl mx-auto">
           {/* Left Column — Storefront Card */}
           <aside className="lg:col-span-4 space-y-6">

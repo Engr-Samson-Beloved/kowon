@@ -33,6 +33,7 @@ import ReceiptModal, { type ReceiptData } from "@/components/receipt-modal";
 import AiDescriptionGenerator from "@/components/ai-description-generator";
 import AiProductPhotoEnhancer from "@/components/ai-product-photo-enhancer";
 import { ensureUserProfile, fetchPublicProfilesMap, getStorefrontPath } from "@/lib/auth-helpers";
+import { storefrontUrl } from "@/lib/storefront-domain";
 import {
   DELIVERY_MODE_LABELS,
   GIG_CATEGORIES,
@@ -291,8 +292,9 @@ export default function ArtisanDashboard() {
   );
 
   const handleCopyStorefront = async () => {
-    const fullUrl =
-      typeof window !== "undefined" ? `${window.location.origin}${storefrontPath}` : `https://kowon.ng${storefrontPath}`;
+    const fullUrl = userProfile?.slug && userProfile.storefront_published
+      ? storefrontUrl(userProfile.slug)
+      : `https://kowon.ng${storefrontPath}`;
     try {
       await navigator.clipboard.writeText(fullUrl);
       setCopiedLink(true);

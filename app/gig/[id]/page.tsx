@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
+import StorefrontHeader, { isStorefrontOwner } from "@/components/storefront-header";
+import { storefrontHandleFromHost } from "@/lib/storefront-domain";
 import EnquiryActions from "@/components/enquiry-actions";
 import ReportButton from "@/components/report-button";
 import ReviewsSection from "@/components/reviews-section";
@@ -57,7 +59,8 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
           ...rawReviews.map((r) => r.reviewer_id),
         ]);
 
-        setGig({ ...(gigData as Gig), artisan: profilesMap[gigData.artisan_id] } as any);
+        const artisan = profilesMap[gigData.artisan_id];
+        if (artisan && isStorefrontOwner(artisan)) setGig({ ...(gigData as Gig), artisan } as any);
         setReviews(
           rawReviews.map((r) => ({ ...r, reviewer: profilesMap[r.reviewer_id] })) as any
         );
@@ -134,13 +137,14 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
   }
 
   const artisan = gig.artisan;
+  const standalone = typeof window !== "undefined" && Boolean(storefrontHandleFromHost(window.location.hostname));
 
   return (
-    <div className={`${brandStyles.market} min-h-screen bg-background text-foreground flex flex-col font-sans`}>
-      <Navbar />
+    <div className={`${brandStyles.market} ${artisan.storefront_theme === "indigo" ? brandStyles.storefrontIndigo : artisan.storefront_theme === "forest" ? brandStyles.storefrontForest : ""} min-h-screen bg-background text-foreground flex flex-col font-sans`}>
+      {standalone ? <StorefrontHeader profile={artisan} /> : <Navbar />}
 
       <main className="app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8">
-        <div className="next-step"><strong>What to do here</strong>Read what’s included and check the delivery time. Agree on the work with the service provider before starting.</div>
+        {!standalone && <div className="next-step"><strong>What to do here</strong>Read what’s included and check the delivery time. Agree on the work with the service provider before starting.</div>}
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 text-sm text-stone-600 mb-6">
           <Link href="/marketplace" className="hover:text-primary transition-colors">Marketplace</Link>
