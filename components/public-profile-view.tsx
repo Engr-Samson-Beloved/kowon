@@ -47,22 +47,39 @@ const RANK_COLORS: Record<string, string> = {
 interface PublicProfileViewProps {
   identifier: string;
   mode: "id" | "slug";
+  initialProfile?: Profile | null;
+  initialGigs?: Gig[];
+  initialProducts?: Product[];
+  standalone?: boolean;
 }
 
-export default function PublicProfileView({ identifier, mode }: PublicProfileViewProps) {
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
+export default function PublicProfileView({
+  identifier,
+  mode,
+  initialProfile,
+  initialGigs = [],
+  initialProducts = [],
+  standalone: isStandalone,
+}: PublicProfileViewProps) {
+  const [profile, setProfile] = useState<Profile | null>(initialProfile || null);
+  const [loading, setLoading] = useState(!initialProfile);
   const [notFound, setNotFound] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  const [gigs, setGigs] = useState<Gig[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
+  const [gigs, setGigs] = useState<Gig[]>(initialGigs);
+  const [products, setProducts] = useState<Product[]>(initialProducts);
   const [reviews, setReviews] = useState<(Review & { reviewer?: Profile })[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
 
-  const [activeTab, setActiveTab] = useState<Tab>("gigs");
-  const standalone = typeof window !== "undefined" && /^[a-z0-9-]+\.kowon\.ng$/i.test(window.location.hostname) && !/^(app|www)\.kowon\.ng$/i.test(window.location.hostname);
+  const [activeTab, setActiveTab] = useState<Tab>(() =>
+    initialProfile?.role === "business" && initialGigs.length === 0 && initialProducts.length === 0
+      ? "overview"
+      : initialGigs.length === 0 && initialProducts.length > 0
+        ? "products"
+        : "gigs",
+  );
+  const standalone = isStandalone ?? (typeof window !== "undefined" && /^[a-z0-9-]+\.kowon\.ng$/i.test(window.location.hostname) && !/^(app|www)\.kowon\.ng$/i.test(window.location.hostname));
 
   useEffect(() => {
     const load = async () => {
@@ -281,7 +298,7 @@ export default function PublicProfileView({ identifier, mode }: PublicProfileVie
 
       <main className="app-container w-full px-4 sm:px-6 lg:px-8 py-12">
         <header className={brandStyles.shopHero}>
-          <div><p className={brandStyles.shopEyebrow}>{profile.skill_category || "Independent talent & local business"}</p><h2>{displayName}<span>Made with a personal touch.</span></h2><p>{profile.bio || "Discover the work, explore what’s available, and get in touch to talk about what you need."}</p><div className={brandStyles.shopActions}><button onClick={() => setActiveTab(products.length ? "products" : "gigs")}>Explore the work ↗</button><span>{profile.location || "Ask about location and availability"}</span></div></div>
+          <div><p className={brandStyles.shopEyebrow}>{profile.skill_category || "Independent talent & local business"}</p><h1>{displayName}<span>Made with a personal touch.</span></h1><p>{profile.bio || "Discover the work, explore what’s available, and get in touch to talk about what you need."}</p><div className={brandStyles.shopActions}><button onClick={() => setActiveTab(products.length ? "products" : "gigs")}>Explore the work ↗</button><span>{profile.location || "Ask about location and availability"}</span></div></div>
           {(gallery.length > 0 || products.some(p => p.image_url)) && <div className={brandStyles.shopCollage}>{Array.from(new Set([...gallery, ...products.map(p => p.image_url).filter((u): u is string => Boolean(u))])).slice(0,3).map((url,index) => <figure key={url}><img src={url} alt={`${displayName}: work and products, photo ${index + 1}`} loading="lazy" /></figure>)}</div>}
         </header>
 
@@ -305,7 +322,7 @@ export default function PublicProfileView({ identifier, mode }: PublicProfileVie
                   )}
                 </div>
 
-                <h1 className="font-sans text-2xl font-bold">{displayName}</h1>
+                <h2 className="font-sans text-2xl font-bold">{displayName}</h2>
                 {isBusiness && profile.company_name && profile.full_name && (
                   <p className="text-sm text-stone-600 mt-1">Contact: {profile.full_name}</p>
                 )}

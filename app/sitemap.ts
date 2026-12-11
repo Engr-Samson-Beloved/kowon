@@ -25,18 +25,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily",
       priority: 0.9,
     },
-    {
-      url: `${baseUrl}/auth/signup`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.6,
-    },
-    {
-      url: `${baseUrl}/auth/login`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.5,
-    },
   ];
   const endpoint = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -44,13 +32,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const client = createClient(endpoint, key, { auth: { persistSession: false } });
   for (let offset = 0; offset < 45000; offset += 1000) {
     const { data, error } = await client.from("public_profiles")
-      .select("slug,updated_at")
+      .select("slug,updated_at,avatar_url,gallery_urls")
       .eq("storefront_published", true)
       .not("slug", "is", null)
       .order("id")
       .range(offset, offset + 999);
     if (error || !data?.length) break;
-    for (const profile of data) pages.push({ url: `https://${profile.slug}.kowon.ng`, lastModified: profile.updated_at ? new Date(profile.updated_at) : new Date(), changeFrequency: "weekly", priority: 0.7 });
+    for (const profile of data) {
+      const images = [...new Set([
+        ...(profile.gallery_urls || []),
+        profile.avatar_url,
+      ].filter((image): image is string => Boolean(image)))];
+      pages.push({
+        url: `https://${profile.slug}.kowon.ng`,
+        lastModified: profile.updated_at ? new Date(profile.updated_at) : new Date(),
+        changeFrequency: "weekly",
+        priority: 0.7,
+        ...(images.length ? { images } : {}),
+      });
+    }
     if (data.length < 1000) break;
   }
   return pages;
