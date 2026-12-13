@@ -1,5 +1,6 @@
 "use client";
 
+import CoinLoader from "@/components/coin-loader";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -10,7 +11,7 @@ import {
   GraduationCap,
   CheckCircle,
   Send,
-  Loader2,
+
   Briefcase
 } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
@@ -102,7 +103,7 @@ export default function ProjectDetailPage(props: { params: Promise<{ id: string 
       <div className={`${brandStyles.market} min-h-screen bg-background text-foreground flex flex-col`}>
         <Navbar />
         <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <CoinLoader />
         </div>
       </div>
     );
@@ -304,7 +305,7 @@ export default function ProjectDetailPage(props: { params: Promise<{ id: string 
                     disabled={submitting}
                     className="w-full bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-4 py-3 hover:bg-foreground hover:text-background transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                   >
-                    {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                    {submitting ? <CoinLoader size={14} label="Working" /> : <Send className="h-3.5 w-3.5" />}
                     {submitting ? "Submitting..." : "Send my offer"}
                   </button>
                 </form>

@@ -1,5 +1,6 @@
 "use client";
 
+import CoinLoader from "@/components/coin-loader";
 import React, { Suspense, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -35,7 +36,7 @@ import {
   Link as LinkIcon,
   FileText,
   Sparkles,
-  Loader2,
+
   Building2,
   Briefcase,
   ExternalLink,
@@ -586,7 +587,7 @@ function ProfileEditContent() {
       <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground`}>
         <Navbar />
         <div className="flex items-center justify-center h-[60vh]">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <CoinLoader />
         </div>
       </div>
     );
@@ -793,7 +794,7 @@ function ProfileEditContent() {
                   <User className="h-8 w-8 text-stone-600" />
                 )}
                 <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                  {uploading ? <Loader2 className="h-5 w-5 animate-spin text-white" /> : <Camera className="h-5 w-5 text-white" />}
+                  {uploading ? <CoinLoader size={20} label="Working" /> : <Camera className="h-5 w-5 text-white" />}
                 </div>
               </button>
               <input
@@ -1128,7 +1129,7 @@ function ProfileEditContent() {
                   onClick={() => galleryInputRef.current?.click()}
                   className="border border-border text-xs font-bold px-3 py-2 hover:border-primary transition-colors flex items-center gap-1.5 disabled:opacity-50"
                 >
-                  {uploadingGallery ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5" />}
+                  {uploadingGallery ? <CoinLoader size={14} label="Working" /> : <ImagePlus className="h-3.5 w-3.5" />}
                   Add Photo
                 </button>
                 <input
@@ -1174,7 +1175,7 @@ function ProfileEditContent() {
               disabled={saving}
               className="bg-primary text-primary-foreground text-sm normal-case tracking-normal font-bold px-6 py-2.5 hover:bg-foreground hover:text-background transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-2"
             >
-              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+              {saving ? <CoinLoader size={14} label="Working" /> : <Save className="h-3.5 w-3.5" />}
               {saving ? "Saving..." : isProvider && storefrontPublished ? "Save & publish storefront" : "Save changes"}
             </button>
           </div>
@@ -1300,7 +1301,7 @@ export default function ProfileEditPage() {
         <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground`}>
           <Navbar />
           <div className="flex items-center justify-center h-[60vh]">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            <CoinLoader />
           </div>
         </div>
       }

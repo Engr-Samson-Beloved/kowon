@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   const name = profile.company_name || profile.full_name;
   const category = profile.skill_category || products[0]?.category || gigs[0]?.category || "Local business";
-  const description = (profile.bio || `${name} offers ${category.toLowerCase()}${profile.location ? ` in ${profile.location}` : " across Nigeria"}. View products, services, and contact details on KÓ WON.`)
+  const description = (profile.bio || `${name} offers ${category.toLowerCase()}${profile.location ? ` in ${profile.location}` : " across Nigeria"}. View products, services, and contact details on KÒ WÓN.`)
     .replace(/\s+/g, " ").trim().slice(0, 160);
   const images = [...new Set([
     ...((profile.gallery_urls || []).filter(Boolean)),
@@ -20,22 +20,22 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   ].filter((image): image is string => Boolean(image)))].slice(0, 4);
   const ogImages = images.length ? images.map((image) => ({ url: image, alt: `${name} products and work` })) : [{ url: `https://kowon.ng/api/storefront-og/${encodeURIComponent(slug)}`, width: 1200, height: 630, alt: `${name} storefront` }];
   return {
-    title: `${name}${profile.location ? ` in ${profile.location}` : ""} | Products & Services | KÓ WON`,
+    title: `${name}${profile.location ? ` in ${profile.location}` : ""} | Products & Services | KÒ WÓN`,
     description,
     keywords: [name, category, profile.location, "Nigeria", "African business", "local products", "local services"]
       .filter((value): value is string => Boolean(value)),
     alternates: { canonical: url },
     openGraph: {
       type: "website",
-      siteName: "KÓ WON",
-      title: `${name} | KÓ WON storefront`,
+      siteName: "KÒ WÓN",
+      title: `${name} | KÒ WÓN storefront`,
       description,
       url,
       images: ogImages,
     },
     twitter: {
       card: "summary_large_image",
-      title: `${name} | KÓ WON storefront`,
+      title: `${name} | KÒ WÓN storefront`,
       description,
       images: [ogImages[0].url],
     },

@@ -1,7 +1,8 @@
 "use client";
 
+import CoinLoader from "@/components/coin-loader";
 import React, { useState } from "react";
-import { Star, X, Loader2 } from "lucide-react";
+import { Star, X } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
 import type { Review } from "@/lib/types";
 
@@ -165,7 +166,7 @@ export default function OrderReviewAction({
                   disabled={submitting}
                   className="bg-primary text-primary-foreground text-xs font-bold px-5 py-2 hover:bg-foreground hover:text-background transition-colors disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
                 >
-                  {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {submitting && <CoinLoader size={14} label="Working" />}
                   Submit Review
                 </button>
               </div>

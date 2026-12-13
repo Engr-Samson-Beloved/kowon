@@ -18,11 +18,11 @@ export default function BrandShell({ mode, children }: { mode: "login" | "signup
   return (
     <div className={styles.auth}>
       <header className={styles.authHeader}>
-        <Link href="/" className={styles.brand} aria-label="KÓ WON home"><Logo size={31} />KÓ WON</Link>
+        <Link href="/" className={styles.brand} aria-label="KÒ WÓN home"><Logo size={40} />KÒ WÓN</Link>
         <Link href="/" className={styles.backLink}><ArrowLeft size={16} />Back to home</Link>
       </header>
       <main className={styles.authLayout}>
-        <aside className={`${styles.authArt} ${joining ? styles.joinArt : styles.loginArt}`} aria-label="Part of the KÓ WON community">
+        <aside className={`${styles.authArt} ${joining ? styles.joinArt : styles.loginArt}`} aria-label="Part of the KÒ WÓN community">
           <div className={styles.artPattern} aria-hidden="true" />
           <div className={styles.artIntro}>
             <p className={styles.eyebrow}>Nigerian roots. African ambition.</p>
@@ -39,9 +39,9 @@ export default function BrandShell({ mode, children }: { mode: "login" | "signup
           </div>
           <div className={styles.artFoot}><span>Different skills. One shared spirit.</span><ArrowUpRight size={20} /></div>
         </aside>
-        <section className={styles.formArea} aria-label={joining ? "Create your KÓ WON account" : "Sign in to KÓ WON"}>
+        <section className={styles.formArea} aria-label={joining ? "Create your KÒ WÓN account" : "Sign in to KÒ WÓN"}>
           <div className={styles.formInner}>
-            <p className={styles.formEyebrow}>{joining ? "A new beginning / Join KÓ WON" : "Your next move / Sign in"}</p>
+            <p className={styles.formEyebrow}>{joining ? "A new beginning / Join KÒ WÓN" : "Your next move / Sign in"}</p>
             {children}
             <p className={styles.formFoot}>Rooted in community. Moving with ambition.</p>
           </div>

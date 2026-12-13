@@ -1,5 +1,5 @@
 // ============================================================
-// KÓ WON — Shared TypeScript Type Definitions
+// KÒ WÓN — Shared TypeScript Type Definitions
 // Maps 1:1 with Supabase database tables
 // ============================================================
 

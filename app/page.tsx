@@ -14,7 +14,7 @@ import heritagePhoto from "@/public/FrontPage/african-heritage.jpeg";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
-const marketplace = (category: string) => `/marketplace?tab=showcase&category=${encodeURIComponent(category)}`;
+const marketplace = (category: string) => `/discover?view=Services&category=${encodeURIComponent(category)}`;
 
 function Asterisk({ className = "" }: { className?: string }) {
   return <svg className={className} viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M50 3v94M3 50h94M17 17l66 66M17 83l66-66" stroke="currentColor" strokeWidth="13" /></svg>;
@@ -29,14 +29,14 @@ export default function Page() {
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}><span className={styles.littleDiamond} /> Nigerian roots. African ambition.</p>
             <h1>Good hands.<br /><em>Great things.</em></h1>
-            <p className={styles.heroLead}>The tailor who gets your style. The creative who sees your vision. The person who can fix it. Find your people on KÓ WON.</p>
-            <form action="/marketplace" role="search" className={styles.search}>
+            <p className={styles.heroLead}>The tailor who gets your style. The creative who sees your vision. The person who can fix it. Find your people on KÒ WÓN.</p>
+            <form action="/discover" role="search" className={styles.search}>
               <Search size={21} aria-hidden="true" />
               <input name="q" aria-label="What do you need help with?" placeholder="What do you need help with?" />
               <button type="submit" aria-label="Find a service"><ArrowRight size={22} /></button>
             </form>
             <div className={styles.quickLinks}><span>A place to start:</span><Link href={marketplace("Fashion & Crafts")}>Fashion</Link><Link href={marketplace("Beauty & Style")}>Beauty</Link><Link href={marketplace("Technical Services")}>Repairs</Link></div>
-            <Link href="/auth/signup" className={styles.underlined}>Your skill belongs here too <ArrowUpRight size={19} /></Link>
+            <Link href="/discover" className={styles.underlined}>Your skill belongs here too <ArrowUpRight size={19} /></Link>
           </div>
           <div className={styles.heroArt}>
             <div className={styles.sunDisc} aria-hidden="true" />
@@ -59,7 +59,7 @@ export default function Page() {
         <div className={styles.wovenBand} aria-hidden="true"><span>MADE HERE.</span><Asterisk /><span>FOUND HERE.</span><Asterisk /><span>BUILT TOGETHER.</span><Asterisk /></div>
 
         <section id="marketplace" className={`${styles.wrap} ${styles.introduction}`}>
-          <ScrollAnimate><p className={styles.eyebrow}>Everyday needs. Extraordinary people.</p><div className={styles.sectionHeading}><h2>There’s someone<br /><em>for that.</em></h2><div><p>From something made by hand to something built online. There’s a whole world of skill to discover.</p><Link href="/marketplace" className={styles.underlined}>Explore all services <ArrowUpRight size={19} /></Link><br/><Link href="/businesses" className={styles.underlined}>Find businesses by area <ArrowUpRight size={19} /></Link></div></div></ScrollAnimate>
+          <ScrollAnimate><p className={styles.eyebrow}>Everyday needs. Extraordinary people.</p><div className={styles.sectionHeading}><h2>There’s someone<br /><em>for that.</em></h2><div><p>From something made by hand to something built online. There’s a whole world of skill to discover.</p><Link href="/discover" className={styles.underlined}>Explore all services <ArrowUpRight size={19} /></Link><br/><Link href="/discover?view=Businesses" className={styles.underlined}>Find businesses by area <ArrowUpRight size={19} /></Link></div></div></ScrollAnimate>
         </section>
 
         <section className={styles.styleScene} aria-labelledby="style-heading">
@@ -99,7 +99,7 @@ export default function Page() {
 
         <section id="our-story" className={`${styles.wrap} ${styles.story}`}>
           <div className={styles.storyMark} aria-hidden="true">k<span>✳</span><small>ROOTED HERE.<br />GOING FURTHER.</small></div>
-          <div><ScrollAnimate><p className={styles.eyebrow}>KÓ WON · Our story is still being written.</p><h2>Small beginnings.<br /><em>Bigger possibilities.</em></h2><p>We started with student talent and a simple belief: good work should be within reach.</p><p>That belief is growing. From our Nigerian roots toward a wider African marketplace for independent talent, local services, and businesses. More people. More possibilities. The same community spirit.</p><Link href="/auth/signup" className={styles.underlined}>Be part of what’s next <ArrowUpRight size={20} /></Link></ScrollAnimate></div>
+          <div><ScrollAnimate><p className={styles.eyebrow}>KÒ WÓN · Our story is still being written.</p><h2>Small beginnings.<br /><em>Bigger possibilities.</em></h2><p>We started with student talent and a simple belief: good work should be within reach.</p><p>That belief is growing. From our Nigerian roots toward a wider African marketplace for independent talent, local services, and businesses. More people. More possibilities. The same community spirit.</p><Link href="/discover" className={styles.underlined}>Be part of what’s next <ArrowUpRight size={20} /></Link></ScrollAnimate></div>
         </section>
 
         <section id="roadmap" className={styles.roadmap}><div className={styles.wrap}><div className={styles.roadmapHeading}><p className={styles.eyebrow}>A look ahead · Planned, not live yet</p><h2>Growing with<br /><em>the way you work.</em></h2><p>Our next chapter is about helping you show up, stand out, and work with more confidence.</p></div><div className={styles.roadmapList}>{[
@@ -109,9 +109,9 @@ export default function Page() {
           ["Clear pricing as we grow", "We’re exploring subscriptions and transaction-based fees as we expand beyond Nigeria. Prices, supported markets, and terms will be shared before you commit."],
         ].map(([title,text])=><details key={title}><summary>{title}<Plus size={21} aria-hidden="true" /></summary><p>{text}</p></details>)}</div></div></section>
 
-        <section className={styles.invitation}><div className={styles.invitationPattern} aria-hidden="true"/><div className={styles.wrap}><p className={styles.eyebrow}>For the doers. The dreamers. The everyday makers.</p><h2>Your people.<br /><em>Your possibilities.</em></h2><div className={styles.invitationLinks}><Link href="/marketplace">Find a service <ArrowUpRight size={21}/></Link><Link href="/auth/signup">Offer your skills <ArrowUpRight size={21}/></Link></div></div><Asterisk className={styles.invitationStar}/></section>
+        <section className={styles.invitation}><div className={styles.invitationPattern} aria-hidden="true"/><div className={styles.wrap}><p className={styles.eyebrow}>For the doers. The dreamers. The everyday makers.</p><h2>Your people.<br /><em>Your possibilities.</em></h2><div className={styles.invitationLinks}><Link href="/discover">Find a service <ArrowUpRight size={21}/></Link><Link href="/discover">Offer your skills <ArrowUpRight size={21}/></Link></div></div><Asterisk className={styles.invitationStar}/></section>
       </main>
-      <footer className={styles.footer}><div className={styles.wrap}><div className={styles.footerLinks}><p>Local skills. African ambition.</p><nav aria-label="Footer navigation"><Link href="/marketplace">Marketplace</Link><Link href="/marketplace?tab=exchange">Find work</Link><Link href="/auth/login">Sign in</Link><a href="#our-story">Our story</a></nav></div><div className={styles.wordmark}>KÓ WON<span>↗</span></div><div className={styles.footerBottom}><span>© {new Date().getFullYear()} KÓ WON</span><span>From Nigeria, toward Africa.</span></div></div></footer>
+      <footer className={styles.footer}><div className={styles.wrap}><div className={styles.footerLinks}><p>Local skills. African ambition.</p><nav aria-label="Footer navigation"><Link href="/discover">Marketplace</Link><Link href="/discover?view=Services">Find work</Link><Link href="/discover">Sign in</Link><a href="#our-story">Our story</a></nav></div><div className={styles.wordmark}>KÒ WÓN<span>↗</span></div><div className={styles.footerBottom}><span>© {new Date().getFullYear()} KÒ WÓN</span><span>From Nigeria, toward Africa.</span></div></div></footer>
     </div>
   );
 }

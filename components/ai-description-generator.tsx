@@ -1,7 +1,8 @@
 "use client";
 
+import CoinLoader from "@/components/coin-loader";
 import React, { useState } from "react";
-import { Sparkles, Loader2, RotateCcw } from "lucide-react";
+import { Sparkles, RotateCcw } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
 import { sourceToDataUrl } from "@/lib/photo-enhancer";
 
@@ -113,7 +114,7 @@ export default function AiDescriptionGenerator({
             onClick={handleGenerate}
             className="inline-flex items-center gap-1.5 border border-primary/40 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground text-xs font-bold px-3 py-1.5 transition-colors disabled:opacity-50 cursor-pointer"
           >
-            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+            {busy ? <CoinLoader size={14} label="Working" /> : <Sparkles className="h-3.5 w-3.5" />}
             {busy ? "Writing description…" : "Generate with AI"}
           </button>
 

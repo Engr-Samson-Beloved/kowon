@@ -1,5 +1,6 @@
 "use client";
 
+import CoinLoader from "@/components/coin-loader";
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -280,7 +281,7 @@ export default function ClientDashboard() {
       <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground flex flex-col font-sans`}>
         <Navbar />
         <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <CoinLoader />
         </div>
       </div>
     );

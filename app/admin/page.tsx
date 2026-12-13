@@ -1,5 +1,6 @@
 "use client";
 
+import CoinLoader from "@/components/coin-loader";
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -174,7 +175,7 @@ export default function AdminPage() {
       <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground`}>
         <Navbar />
         <div className="flex items-center justify-center h-[60vh]">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <CoinLoader />
         </div>
       </div>
     );
@@ -188,7 +189,7 @@ export default function AdminPage() {
           <AlertCircle className="h-10 w-10 text-red-500" />
           <h1 className="font-sans text-2xl font-bold">Admin access required</h1>
           <p className="text-sm text-stone-600 max-w-md">
-            This moderation console is restricted to KÓ WON administrators.
+            This moderation console is restricted to KÒ WÓN administrators.
           </p>
           <Link href="/" className="bg-primary text-primary-foreground text-sm font-bold px-5 py-2.5">
             Back to home

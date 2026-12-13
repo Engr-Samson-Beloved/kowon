@@ -45,7 +45,7 @@ export default function ReviewsSection({
         <div className="space-y-4">
           {reviews.map((review) => {
             const reviewerName =
-              review.reviewer?.company_name || review.reviewer?.full_name || "KÓ WON member";
+              review.reviewer?.company_name || review.reviewer?.full_name || "KÒ WÓN member";
             return (
               <div
                 key={review.id}

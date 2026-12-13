@@ -230,8 +230,8 @@ export default function SignupPage() {
             <h3 className="font-sans text-xl font-bold">Your account is ready</h3>
             <p className="text-sm text-neutral-600">
               {role === "customer"
-                ? "Welcome to KÓ WON. Taking you to your dashboard…"
-                : "Welcome to KÓ WON. Next, finish setting up your storefront and shareable link."}
+                ? "Welcome to KÒ WÓN. Taking you to your dashboard…"
+                : "Welcome to KÒ WÓN. Next, finish setting up your storefront and shareable link."}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <Link
@@ -261,7 +261,7 @@ export default function SignupPage() {
               )}
 
               <fieldset className="auth-role-options">
-                <legend>How will you use KÓ WON?</legend>
+                <legend>How will you use KÒ WÓN?</legend>
                 <button type="button" aria-pressed={role === "business"} onClick={() => setRole("business")}>
                   <Building2 size={22} aria-hidden="true" />
                   <span>Business owner<small>Create a storefront, list products or services & get customers</small></span>

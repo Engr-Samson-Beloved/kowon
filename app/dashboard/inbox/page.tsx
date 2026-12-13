@@ -1,5 +1,6 @@
 "use client";
 
+import CoinLoader from "@/components/coin-loader";
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,7 +12,7 @@ import {
   CheckCircle,
   Clock,
   Sparkles,
-  Loader2,
+
   Scissors,
   Code
 } from "lucide-react";
@@ -70,7 +71,7 @@ export default function InboxPage() {
       const isClient = order.client_id === uid;
       const otherPerson = profilesMap[isClient ? order.artisan_id : order.client_id] || {
         id: isClient ? order.artisan_id : order.client_id,
-        full_name: "KÓ WON Member",
+        full_name: "KÒ WÓN Member",
       };
 
       // Fetch latest message
@@ -211,7 +212,7 @@ export default function InboxPage() {
       <div className="h-screen bg-background text-foreground flex flex-col font-sans">
         <Navbar />
         <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <CoinLoader />
         </div>
       </div>
     );
@@ -317,7 +318,7 @@ export default function InboxPage() {
             <div className="flex-grow p-6 overflow-y-auto space-y-4">
               {messagesLoading ? (
                 <div className="flex items-center justify-center h-full">
-                  <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                  <CoinLoader size={20} label="Working" />
                 </div>
               ) : messages.length === 0 ? (
                 <div className="flex items-center justify-center h-full">

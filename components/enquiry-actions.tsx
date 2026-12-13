@@ -1,5 +1,6 @@
 "use client";
 
+import CoinLoader from "@/components/coin-loader";
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -10,7 +11,7 @@ import {
   CheckCircle2,
   AlertCircle,
   ExternalLink,
-  Loader2,
+
 } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
 import { formatWhatsAppUrl } from "@/lib/auth-helpers";
@@ -71,7 +72,7 @@ export default function EnquiryActions({
     whatsappEnabled && whatsappNumber
       ? formatWhatsAppUrl(
           whatsappNumber,
-          `Hello ${recipientName}, I found you on KÓ WON${listingTitle ? ` regarding "${listingTitle}"` : ""}.`
+          `Hello ${recipientName}, I found you on KÒ WÓN${listingTitle ? ` regarding "${listingTitle}"` : ""}.`
         )
       : null;
 
@@ -318,7 +319,7 @@ export default function EnquiryActions({
                     disabled={submitting}
                     className="bg-primary text-primary-foreground text-sm font-bold px-5 py-2 hover:bg-foreground hover:text-background transition-colors disabled:opacity-50 flex items-center gap-2"
                   >
-                    {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    {submitting && <CoinLoader size={14} label="Working" />}
                     Send Enquiry
                   </button>
                 </div>
@@ -493,7 +494,7 @@ export default function EnquiryActions({
                     disabled={bookingSubmitting}
                     className="bg-primary text-primary-foreground text-sm font-bold px-5 py-2 hover:bg-foreground hover:text-background transition-colors disabled:opacity-50 flex items-center gap-2"
                   >
-                    {bookingSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    {bookingSubmitting && <CoinLoader size={14} label="Working" />}
                     Request Booking
                   </button>
                 </div>
@@ -517,7 +518,7 @@ export default function EnquiryActions({
             </button>
             <h3 className="font-sans text-lg font-bold">Continue on WhatsApp</h3>
             <p className="text-sm text-stone-600 leading-relaxed">
-              You’re leaving KÓ WON to chat directly with <strong>{recipientName}</strong> on WhatsApp. Agree clearly on price, delivery, and timing before making any payment.
+              You’re leaving KÒ WÓN to chat directly with <strong>{recipientName}</strong> on WhatsApp. Agree clearly on price, delivery, and timing before making any payment.
             </p>
             <div className="flex justify-end gap-2 pt-2">
               <button

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { supabase } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
+import CoinLoader from "@/components/coin-loader";
 import EnquiryActions from "@/components/enquiry-actions";
 import ReportButton from "@/components/report-button";
 import brandStyles from "@/components/brand.module.css";
@@ -224,7 +225,7 @@ export default function PublicProfileView({
       <div className={`${brandStyles.market} ${brandStyles.storefront} min-h-screen bg-background text-foreground`}>
         <Navbar />
         <div className="flex items-center justify-center h-[60vh]">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <CoinLoader label="Loading storefront" />
         </div>
       </div>
     );
@@ -298,7 +299,7 @@ export default function PublicProfileView({
           {(gallery.length > 0 || products.some(p => p.image_url)) && <div className={brandStyles.shopCollage}>{Array.from(new Set([...gallery, ...products.map(p => p.image_url).filter((u): u is string => Boolean(u))])).slice(0,3).map((url,index) => <figure key={url}><img src={url} alt={`${displayName}: work and products, photo ${index + 1}`} loading="lazy" /></figure>)}</div>}
         </header>
 
-        <div className={brandStyles.storefrontIntro}><span>{standalone ? displayName : "THE KÓ WON COMMUNITY"}</span><span>Good work starts with people. ✳</span></div>
+        <div className={brandStyles.storefrontIntro}><span>{standalone ? displayName : "THE KÒ WÓN COMMUNITY"}</span><span>Good work starts with people. ✳</span></div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 max-w-7xl mx-auto">
           {/* Left Column — Storefront Card */}
           <aside className="lg:col-span-4 space-y-6">
@@ -354,7 +355,7 @@ export default function PublicProfileView({
 
                   {(profile.business_verified || (isBusiness && profile.is_verified)) && (
                     <span
-                      title="Business documents reviewed by KÓ WON"
+                      title="Business documents reviewed by KÒ WÓN"
                       className="bg-green-500/15 text-green-700 border border-green-500/30 text-xs font-bold px-2 py-0.5 flex items-center gap-1"
                     >
                       <ShieldCheck className="h-3 w-3" />
@@ -364,7 +365,7 @@ export default function PublicProfileView({
 
                   {(profile.identity_verified || (!isBusiness && profile.is_verified)) && (
                     <span
-                      title="Identity documents reviewed by KÓ WON"
+                      title="Identity documents reviewed by KÒ WÓN"
                       className="bg-green-500/15 text-green-700 border border-green-500/30 text-xs font-bold px-2 py-0.5 flex items-center gap-1"
                     >
                       <ShieldCheck className="h-3 w-3" />

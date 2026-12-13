@@ -2,13 +2,14 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
+import CoinLoader from "@/components/coin-loader";
 import { useRouter } from "next/navigation";
 import {
   Layers,
   Wallet,
   Sparkles,
   Plus,
-  Loader2,
+
   Building2,
   Share2,
   Check,
@@ -535,7 +536,7 @@ export default function ArtisanDashboard() {
         <Navbar />
         <div className="flex-1 flex items-center justify-center">
           <div className="flex flex-col items-center gap-3">
-            <Loader2 className="h-8 w-8 text-primary animate-spin" />
+            <CoinLoader label="Loading your storefront" size={64} />
             <span className="text-sm text-stone-600 normal-case tracking-normal font-bold">Loading your storefront…</span>
           </div>
         </div>
@@ -1112,7 +1113,7 @@ export default function ArtisanDashboard() {
                   disabled={isSavingGig}
                   className="bg-primary text-primary-foreground text-sm font-bold px-6 py-2.5 hover:bg-foreground hover:text-background transition-colors disabled:opacity-50 flex items-center gap-2"
                 >
-                  {isSavingGig && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {isSavingGig && <CoinLoader size={14} label="Working" />}
                   {editingGigId ? "Update service" : "Save service"}
                 </button>
               </form>
@@ -1294,7 +1295,7 @@ export default function ArtisanDashboard() {
                   disabled={isSavingProduct}
                   className="bg-primary text-primary-foreground text-sm font-bold px-6 py-2.5 hover:bg-foreground hover:text-background transition-colors disabled:opacity-50 flex items-center gap-2"
                 >
-                  {isSavingProduct && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {isSavingProduct && <CoinLoader size={14} label="Working" />}
                   {editingProductId ? "Update product" : "Save product"}
                 </button>
               </form>

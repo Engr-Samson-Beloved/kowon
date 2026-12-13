@@ -13,7 +13,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: "100%", height: "100%", padding: 70, background: "#f3ead9", color: "#272d25", fontFamily: "Georgia, serif", borderTop: "18px solid #a63e26" }}>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 24, color: "#a63e26" }}><span>{category}</span><span>{location}</span></div>
       <div style={{ display: "flex", flexDirection: "column", gap: 25 }}><span style={{ fontSize: name.length > 30 ? 66 : 84, lineHeight: 1.05 }}>{name}</span><span style={{ fontSize: 28, color: "#625d4d" }}>Discover our work, products and services.</span></div>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 25, borderTop: "2px solid #d5c9ad", paddingTop: 25 }}><span>Independent work, made visible.</span><span style={{ color: "#a63e26", fontWeight: 700 }}>KÓ WON ✳</span></div>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 25, borderTop: "2px solid #d5c9ad", paddingTop: 25 }}><span>Independent work, made visible.</span><span style={{ color: "#a63e26", fontWeight: 700 }}>KÒ WÓN ✳</span></div>
     </div>,
     { width: 1200, height: 630 },
   );

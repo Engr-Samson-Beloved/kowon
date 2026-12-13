@@ -67,7 +67,7 @@ function LoginFormContent() {
         new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
       ]);
       const userRole = profile?.role || data.user.user_metadata?.role || "student";
-      const destination = redirectTarget || getDashboardPath(userRole);
+      const destination = redirectTarget || (userRole === "admin" ? getDashboardPath(userRole) : "/discover");
 
       setIsLoading(false);
       setLoginSuccess(true);

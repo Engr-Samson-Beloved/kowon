@@ -1,5 +1,6 @@
 "use client";
 
+import CoinLoader from "@/components/coin-loader";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -118,7 +119,7 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
       <div className={`${brandStyles.market} min-h-screen bg-background text-foreground flex flex-col`}>
         <Navbar />
         <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <CoinLoader />
         </div>
       </div>
     );

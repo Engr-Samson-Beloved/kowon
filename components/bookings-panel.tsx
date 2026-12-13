@@ -75,7 +75,7 @@ export default function BookingsPanel({
   const handleCopySafetyCard = async (b: Booking) => {
     const providerName = b.provider?.company_name || b.provider?.full_name || "Provider";
     const summary = [
-      `KÓ WON Booking Safety Summary`,
+      `KÒ WÓN Booking Safety Summary`,
       `Service: ${b.listing_title}`,
       `With: ${providerName}`,
       `When: ${b.requested_date} at ${b.requested_time}`,

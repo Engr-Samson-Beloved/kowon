@@ -1,7 +1,8 @@
 "use client";
 
+import CoinLoader from "@/components/coin-loader";
 import React, { useState } from "react";
-import { Sparkles, X, Check, Loader2, SlidersHorizontal } from "lucide-react";
+import { Sparkles, X, Check, SlidersHorizontal } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
 import {
   dataUrlToFile,
@@ -221,7 +222,7 @@ export default function AiProductPhotoEnhancer({
                   {originalUrl ? (
                     <img src={originalUrl} alt="Original product" className="w-full h-full object-contain" />
                   ) : (
-                    <Loader2 className="h-5 w-5 animate-spin text-stone-400" />
+                    <CoinLoader size={20} label="Working" />
                   )}
                 </div>
               </div>
@@ -231,7 +232,7 @@ export default function AiProductPhotoEnhancer({
                 <div className="aspect-square bg-stone-100 border border-primary/40 overflow-hidden flex items-center justify-center relative">
                   {busy ? (
                     <div className="flex flex-col items-center gap-2 text-xs text-stone-600">
-                      <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                      <CoinLoader size={24} label="Working" />
                       Enhancing photo…
                     </div>
                   ) : enhancedUrl ? (
@@ -258,7 +259,7 @@ export default function AiProductPhotoEnhancer({
                 onClick={handleApprove}
                 className="bg-primary text-primary-foreground text-xs font-bold px-5 py-2 hover:bg-foreground hover:text-background transition-colors disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
               >
-                {applying ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                {applying ? <CoinLoader size={14} label="Working" /> : <Check className="h-3.5 w-3.5" />}
                 {applying ? "Applying…" : "Use Enhanced Photo"}
               </button>
             </div>

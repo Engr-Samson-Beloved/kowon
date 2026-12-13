@@ -39,7 +39,7 @@ export default function ReceiptModal({
         <div className="border-b border-border pb-4">
           <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-wider">
             <CheckCircle2 className="h-4 w-4" />
-            KÓ WON {receipt.kind} Receipt
+            KÒ WÓN {receipt.kind} Receipt
           </div>
           <h3 className="font-sans text-xl font-bold mt-2">{receipt.title}</h3>
           <p className="text-xs text-stone-500 mt-1">Ref: {receipt.reference}</p>

@@ -4,6 +4,7 @@ export const dynamic = "force-dynamic";
 
 import React, { useEffect, useRef, useState, Suspense } from "react";
 import Link from "next/link";
+import CoinLoader from "@/components/coin-loader";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
 import {
@@ -124,7 +125,7 @@ function AuthCallbackContent() {
             ensureUserProfile(user, { role: resolvedRole }).catch(() => null),
             new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
           ]);
-          router.replace(finalRedirect || getDashboardPath(resolvedRole));
+          router.replace(finalRedirect || (resolvedRole === "admin" ? getDashboardPath(resolvedRole) : "/discover"));
           router.refresh();
         } else {
           setRoleMissing(true);
@@ -200,7 +201,7 @@ function AuthCallbackContent() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center space-y-6 text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-4 border-primary border-t-transparent" />
+        <CoinLoader label="Preparing your account" size={64} />
         <div className="space-y-1">
           <h3 className="font-sans text-xl font-bold">Getting your account ready</h3>
           <p className="text-sm text-stone-600 font-normal">Just a moment. We’re confirming your Google sign-in.</p>
@@ -215,7 +216,7 @@ function AuthCallbackContent() {
         <div className="text-center space-y-2">
           <h1>Find your <em>place.</em></h1>
           <p className="text-sm text-stone-600 font-normal">
-            Choose how you want to use KÓ WON. We’ll take you straight there.
+            Choose how you want to use KÒ WÓN. We’ll take you straight there.
           </p>
         </div>
 
@@ -228,7 +229,7 @@ function AuthCallbackContent() {
 
         <form onSubmit={handleSaveRole} className="space-y-6">
           <fieldset className="auth-role-options">
-            <legend>How will you use KÓ WON?</legend>
+            <legend>How will you use KÒ WÓN?</legend>
             <button
               type="button"
               aria-pressed={selectedRole === "business"}
@@ -388,7 +389,7 @@ export default function AuthCallbackPage() {
     <BrandShell mode="signup">
       <Suspense fallback={
         <div className="flex flex-col items-center justify-center space-y-4">
-          <div className="animate-spin rounded-full h-10 w-10 border-4 border-neutral-300 border-t-transparent" />
+          <CoinLoader label="Preparing your account" size={56} />
           <p className="text-sm normal-case tracking-normal text-stone-600">Getting your account ready…</p>
         </div>
       }>

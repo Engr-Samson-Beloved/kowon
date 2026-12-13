@@ -7,6 +7,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = "https://kowon.ng";
 
   const pages: MetadataRoute.Sitemap = [
+    { url: `${baseUrl}/discover`, changeFrequency: "daily", priority: 0.9 },
     {
       url: baseUrl,
       lastModified: new Date(),

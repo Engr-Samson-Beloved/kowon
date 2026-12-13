@@ -1,7 +1,8 @@
 "use client";
 
+import CoinLoader from "@/components/coin-loader";
 import React, { useState } from "react";
-import { Flag, X, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { Flag, X, CheckCircle2, AlertCircle } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
 
 interface ReportButtonProps {
@@ -164,7 +165,7 @@ export default function ReportButton({ targetType, targetId, targetLabel }: Repo
                     disabled={submitting}
                     className="bg-red-600 text-white text-sm font-bold px-4 py-2 hover:bg-red-700 transition-colors disabled:opacity-50 flex items-center gap-2"
                   >
-                    {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    {submitting && <CoinLoader size={14} label="Working" />}
                     Submit Report
                   </button>
                 </div>

@@ -16,8 +16,8 @@ const publicSans = Public_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: "KÓ WON — Local Commerce & Services Marketplace",
-    template: "%s | KÓ WON",
+    default: "KÒ WÓN — Local Commerce & Services Marketplace",
+    template: "%s | KÒ WÓN",
   },
   description: "Discover trusted local businesses, independent talent, freelancers, products, and services across Nigeria and Africa.",
   keywords: [
@@ -31,8 +31,8 @@ export const metadata: Metadata = {
     "skilled artisans Nigeria",
     "student talents",
   ],
-  authors: [{ name: "KÓ WON" }],
-  creator: "KÓ WON",
+  authors: [{ name: "KÒ WÓN" }],
+  creator: "KÒ WÓN",
   metadataBase: new URL("https://kowon.ng"),
   alternates: {
     canonical: "/",
@@ -41,14 +41,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_NG",
     url: "https://kowon.ng",
-    title: "KÓ WON — Local Commerce & Services Marketplace",
-    description: "Discover local businesses, independent talent, freelancers, products, and services on KÓ WON.",
-    siteName: "KÓ WON",
+    title: "KÒ WÓN — Local Commerce & Services Marketplace",
+    description: "Discover local businesses, independent talent, freelancers, products, and services on KÒ WÓN.",
+    siteName: "KÒ WÓN",
   },
   twitter: {
     card: "summary_large_image",
-    title: "KÓ WON — Local Commerce & Services Marketplace",
-    description: "Discover local businesses, independent talent, freelancers, products, and services on KÓ WON.",
+    title: "KÒ WÓN — Local Commerce & Services Marketplace",
+    description: "Discover local businesses, independent talent, freelancers, products, and services on KÒ WÓN.",
   },
   robots: {
     index: true,

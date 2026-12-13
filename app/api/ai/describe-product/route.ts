@@ -56,9 +56,9 @@ function buildSmartTemplate(body: DescribeRequest): string {
     `${title} (${category}) offers dependable quality tailored for everyday use.`,
     notes
       ? notes
-      : "Prepared with attention to detail so what arrives matches what you see on KÓ WON.",
+      : "Prepared with attention to detail so what arrives matches what you see on KÒ WÓN.",
     variants ? `Options / Variants: ${variants}.` : null,
-    `Fulfilment: ${deliveryLine} Message the seller directly on KÓ WON to confirm availability or delivery arrangements.`,
+    `Fulfilment: ${deliveryLine} Message the seller directly on KÒ WÓN to confirm availability or delivery arrangements.`,
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -73,7 +73,7 @@ function buildPrompt(body: DescribeRequest): string {
         : "Write in a clean, trustworthy, professional e-commerce tone (70–120 words).";
 
   return [
-    "You write accurate, appealing product descriptions for sellers on KÓ WON (kowon.ng), a Nigerian & African local commerce marketplace.",
+    "You write accurate, appealing product descriptions for sellers on KÒ WÓN (kowon.ng), a Nigerian & African local commerce marketplace.",
     toneInstruction,
     "Rules:",
     "- Use plain, scannable prose (short paragraphs or 2–3 clean lines). No markdown headers or spammy emojis.",
@@ -196,6 +196,6 @@ export async function POST(request: Request) {
     description: buildSmartTemplate({ ...body, title: cleanTitle }),
     provider: "smart_template",
     notice:
-      "Draft created using KÓ WON smart template. Add GEMINI_API_KEY or OPENAI_API_KEY in .env.local for multimodal AI copywriting.",
+      "Draft created using KÒ WÓN smart template. Add GEMINI_API_KEY or OPENAI_API_KEY in .env.local for multimodal AI copywriting.",
   });
 }
