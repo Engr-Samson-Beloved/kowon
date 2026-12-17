@@ -536,8 +536,8 @@ export default function SignupPage() {
             {notice && <p role="status" className="text-sm text-primary">{notice}</p>}
             <div className="space-y-2 border border-primary/20 bg-primary/5 p-4 text-sm font-normal text-neutral-600">
               <p>
-                We sent a confirmation message to <strong>{email}</strong>.
-                Enter the 6-digit code from your email below, or click the confirmation link inside the email.
+                Check <strong>{email}</strong> for your confirmation message.
+                If your email contains a 6-digit code, enter it below. You can also use the confirmation link in the email.
               </p>
             </div>
 

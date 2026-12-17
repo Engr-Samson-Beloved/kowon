@@ -8,13 +8,13 @@ export async function loadDiscoveryPage(page: number, signal: AbortSignal) {
   const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(15000)]);
   const from = page * PAGE_SIZE;
   const results = await Promise.all([
-    supabase.from("gigs").select("*").eq("is_active", true).eq("status", "published").order("created_at", { ascending: false }).order("id").range(from, from + PAGE_SIZE - 1).abortSignal(requestSignal),
-    supabase.from("products").select("*").eq("is_active", true).eq("status", "published").order("created_at", { ascending: false }).order("id").range(from, from + PAGE_SIZE - 1).abortSignal(requestSignal),
+    supabase.from("gigs").select("*").eq("is_active", true).order("created_at", { ascending: false }).order("id").range(from, from + PAGE_SIZE - 1).abortSignal(requestSignal),
+    supabase.from("products").select("*").eq("is_active", true).order("created_at", { ascending: false }).order("id").range(from, from + PAGE_SIZE - 1).abortSignal(requestSignal),
     supabase.from("public_profiles").select("*").eq("storefront_published", true).in("role", ["business", "talent", "student", "client"]).order("created_at", { ascending: false }).order("id").range(from, from + PAGE_SIZE - 1).abortSignal(requestSignal),
     supabase.from("projects").select("*").eq("status", "open").order("created_at", { ascending: false }).order("id").range(from, from + PAGE_SIZE - 1).abortSignal(requestSignal),
   ]);
-  const gigs = (results[0].data || []) as Gig[];
-  const products = (results[1].data || []) as Product[];
+  const gigs = ((results[0].data || []) as Gig[]).filter(g => g.status !== "draft" && g.status !== "archived");
+  const products = ((results[1].data || []) as Product[]).filter(p => p.status !== "draft" && p.status !== "archived");
   const profiles = (results[2].data || []) as Profile[];
   const projects = (results[3].data || []) as Project[];
   const ids = [...new Set([...gigs.map(g => g.artisan_id), ...products.map(p => p.artisan_id), ...projects.map(p => p.client_id)])];
