@@ -3,6 +3,7 @@ import BackToDiscover from "@/components/discovery/back-to-discover";
 
 import CoinLoader from "@/components/coin-loader";
 import React, { useState, useEffect } from "react";
+import type { User } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -11,7 +12,7 @@ import {
   ShoppingBag,
   CheckCircle,
   AlertCircle,
-  Loader2
+  ChevronRight
 } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
@@ -21,6 +22,7 @@ import EnquiryActions from "@/components/enquiry-actions";
 import ReportButton from "@/components/report-button";
 import ReviewsSection, { type ReviewWithReviewer } from "@/components/reviews-section";
 import brandStyles from "@/components/brand.module.css";
+import publicStyles from "@/components/public-pages.module.css";
 import { fetchPublicProfilesMap, getStorefrontPath } from "@/lib/auth-helpers";
 import type { Product, Profile, Review } from "@/lib/types";
 
@@ -29,8 +31,7 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
   const router = useRouter();
   const [product, setProduct] = useState<(Product & { artisan: Profile }) | null>(null);
   const [reviews, setReviews] = useState<ReviewWithReviewer[]>([]);
-  const [currentUser, setCurrentUser] = useState<any>(null);
-  const [currentProfile, setCurrentProfile] = useState<Profile | null>(null);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [buying, setBuying] = useState(false);
 
@@ -57,7 +58,7 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
           ...rawReviews.map((r) => r.reviewer_id),
         ]);
         const seller = profilesMap[productData.artisan_id];
-        if (seller && isStorefrontOwner(seller)) setProduct({ ...(productData as Product), artisan: seller } as any);
+        if (seller && isStorefrontOwner(seller)) setProduct({ ...(productData as Product), artisan: seller });
         setReviews(rawReviews.map((r) => ({ ...r, reviewer: profilesMap[r.reviewer_id] })));
         void supabase.rpc("record_public_view", {
           p_target_type: "product",
@@ -68,12 +69,7 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
         setCurrentUser(user);
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", user.id)
-          .single();
-        if (profile) setCurrentProfile(profile as Profile);
+
       }
 
       setLoading(false);
@@ -130,26 +126,15 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
 
       <main className="app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8">
         <BackToDiscover />
-        {!standalone && <div className="next-step"><strong>What to do here</strong>Check the product details, availability, and seller. Agree on collection or delivery before paying.</div>}
-        <div className="flex items-center gap-2 text-sm text-stone-600 mb-6">
-          <Link href="/marketplace?tab=products" className="hover:text-primary transition-colors">Products</Link>
-          <span>/</span>
-          <span className="text-foreground">{product.title}</span>
+        <div className={publicStyles.productHero}>
+          <div className={publicStyles.productImage}>{product.image_url ? <img src={product.image_url} alt={product.title}/> : <div className={publicStyles.imageFallback}><ShoppingBag size={42}/><span>Product image unavailable</span></div>}</div>
+          <div className={publicStyles.productIntro}><p className={publicStyles.eyebrow}>{product.category}</p><h1>{product.title}</h1><Link className={publicStyles.productSeller} href={getStorefrontPath(seller)}>By {seller.company_name || seller.full_name} <ChevronRight size={15}/></Link><p className={publicStyles.productPrice}>₦{product.price.toLocaleString("en-NG")}</p><p className={publicStyles.productStock}>{product.in_stock > 0 ? "In stock" : "Out of stock"}</p>{product.description && <p className={publicStyles.introText}>{product.description}</p>}<a className={publicStyles.primaryAction} href="#product-order">View purchase options <ChevronRight size={17}/></a></div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
 
           {/* LEFT: Product Details */}
           <div className="lg:col-span-8 space-y-8">
-            <div className="space-y-3">
-              <span className="bg-primary/20 text-primary border border-primary/30 text-sm normal-case font-bold px-2 py-0.5 tracking-normal">
-                {product.category}
-              </span>
-              <h1 className="font-sans text-3xl font-bold leading-tight">{product.title}</h1>
-            </div>
-
-            {product.image_url && <img className="detail-image" src={product.image_url} alt={product.title} />}
-
             <div className="bg-card rounded-2xl border border-border p-6 space-y-3">
               <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
                 About this product
@@ -211,7 +196,7 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
           </div>
 
           {/* RIGHT: Sidebar */}
-          <div className="lg:col-span-4">
+          <div id="product-order" className="lg:col-span-4">
             <div className="lg:sticky lg:top-24 space-y-6">
 
               {/* Pricing */}

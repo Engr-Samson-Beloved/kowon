@@ -9,6 +9,7 @@ import CoinLoader from "@/components/coin-loader";
 import EnquiryActions from "@/components/enquiry-actions";
 import ReportButton from "@/components/report-button";
 import brandStyles from "@/components/brand.module.css";
+import publicStyles from "@/components/public-pages.module.css";
 import { fetchPublicProfilesMap, getStorefrontPath, isProviderRole } from "@/lib/auth-helpers";
 import { storefrontUrl } from "@/lib/storefront-domain";
 import { DELIVERY_MODE_LABELS } from "@/lib/types";
@@ -297,10 +298,14 @@ export default function PublicProfileView({
       <main className="app-container w-full px-4 sm:px-6 lg:px-8 py-12">
         <BackToDiscover />
         {isOwn && !profile.storefront_published && <div role="status" className="mb-6 border border-amber-300 bg-amber-50 p-4 text-sm"><strong>Your storefront is a private preview.</strong><p>Publish it to appear in Discover and let everyone visit your storefront.</p><Link href="/profile/edit" className="underline font-semibold">Edit and publish storefront ↗</Link></div>}
-        <header className={brandStyles.shopHero}>
-          <div><p className={brandStyles.shopEyebrow}>{profile.skill_category || "Independent talent & local business"}</p><h1>{displayName}<span>{profile.location || "Made with a personal touch."}</span></h1><p>{profile.bio || "Discover the work, explore what’s available, and get in touch to talk about what you need."}</p><div className={brandStyles.shopActions}><button onClick={() => setActiveTab(products.length ? "products" : gigs.length ? "gigs" : "gallery")}>{products.length ? "Shop products" : gigs.length ? "Explore services" : "See our work"} ↗</button><span>{products.length > 0 ? `${products.length} products` : ""}{products.length > 0 && gigs.length > 0 ? " · " : ""}{gigs.length > 0 ? `${gigs.length} services` : ""}</span></div></div>
-          {(gallery.length > 0 || products.some(p => p.image_url)) && <div className={brandStyles.shopCollage}>{Array.from(new Set([...gallery, ...products.map(p => p.image_url).filter((u): u is string => Boolean(u))])).slice(0,3).map((url,index) => <figure key={url}><img src={url} alt={`${displayName}: work and products, photo ${index + 1}`} loading="lazy" /></figure>)}</div>}
-        </header>
+        {isBusiness ? <header className={publicStyles.businessHero}>
+          <div className={publicStyles.businessIntro}><p className={publicStyles.eyebrow}>{profile.skill_category || "Independent business"}</p><h1>{displayName}</h1>{profile.location && <p className={publicStyles.location}><MapPin size={16}/>{profile.location}</p>}{profile.bio && <p className={publicStyles.introText}>{profile.bio}</p>}<a href="#published-work" className={publicStyles.primaryAction} onClick={() => setActiveTab(products.length ? "products" : gigs.length ? "gigs" : "overview")}>{products.length ? "Explore products" : gigs.length ? "Explore services" : "Explore our business"} <ChevronRight size={17}/></a></div>
+          <div className={publicStyles.businessImages}>{(gallery.length > 0 || products.some(p => p.image_url)) ? Array.from(new Set([...gallery, ...products.map(p => p.image_url).filter((u): u is string => Boolean(u))])).slice(0,3).map((url,index) => <img key={url} src={url} alt={`${displayName}: work and products, photo ${index + 1}`} loading="lazy"/>) : <div className={publicStyles.imageFallback}>{profile.avatar_url ? <img src={profile.avatar_url} alt={`${displayName} logo`}/> : <Building2 size={42}/>}</div>}{profile.avatar_url && <div className={publicStyles.businessMark}><img src={profile.avatar_url} alt={`${displayName} logo`}/></div>}</div>
+        </header> : <header className={publicStyles.portfolioHero}>
+          <div className={publicStyles.portfolioCopy}><p className={publicStyles.eyebrow}>Portfolio {profile.skill_category && ` · ${profile.skill_category}`}</p><h1>{displayName}</h1>{profile.location && <p className={publicStyles.location}><MapPin size={16}/>{profile.location}</p>}{profile.bio && <p className={publicStyles.introText}>{profile.bio}</p>}<a href="#published-work" className={publicStyles.portfolioAction} onClick={() => setActiveTab(gallery.length ? "gallery" : gigs.length ? "gigs" : products.length ? "products" : "gigs")}>Explore my work <ChevronRight size={17}/></a></div>
+          <div className={publicStyles.portfolioPortrait}>{profile.avatar_url ? <img src={profile.avatar_url} alt={displayName}/> : <div className={publicStyles.portraitFallback}>{displayName.substring(0,2).toUpperCase()}</div>}</div>
+          {gallery[0] && <div className={publicStyles.portfolioWork}><img src={gallery[0]} alt={`Work by ${displayName}`} loading="lazy"/><span>Selected work</span></div>}
+        </header>}
 
         <div className={brandStyles.storefrontIntro}><span>{standalone ? displayName : "THE KÒ WÓN COMMUNITY"}</span><span>Good work starts with people. ✳</span></div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 max-w-7xl mx-auto">
@@ -407,7 +412,7 @@ export default function PublicProfileView({
                     className="w-full border border-border hover:border-primary text-sm font-semibold px-4 py-2 transition-colors flex items-center justify-center gap-2 cursor-pointer"
                   >
                     {copiedLink ? <Check className="h-4 w-4 text-green-600" /> : <Share2 className="h-4 w-4" />}
-                    {copiedLink ? "Storefront link copied" : "Share storefront link"}
+                    {copiedLink ? "Link copied" : isBusiness ? "Share storefront" : "Share portfolio"}
                   </button>
 
                   {!isOwn && (
@@ -529,7 +534,7 @@ export default function PublicProfileView({
           </aside>
 
           {/* Right Column — Storefront Tabs */}
-          <section className="lg:col-span-8 space-y-6">
+          <section id="published-work" className="lg:col-span-8 space-y-6">
             <div className="flex items-center gap-1 border-b border-border overflow-x-auto">
               {tabs.map((tab) => (
                 <button

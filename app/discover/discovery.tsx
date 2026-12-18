@@ -1,9 +1,9 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, ArrowUpRight, Search, MapPin, ChevronDown, SlidersHorizontal, Bookmark, X, RotateCw } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Search, SlidersHorizontal, Bookmark, X, RotateCw } from "lucide-react";
 import Navbar from "@/components/navbar";
 import { DiscoveryCard, CardSkeleton } from "@/components/discovery/cards";
 import { loadDiscoveryPage } from "@/lib/discovery-data";
@@ -21,13 +21,6 @@ const promptSets: Record<DiscoveryKind, { label: string; kind: DiscoveryKind; te
   Jobs: [{ label: "Creative opportunities", kind: "Jobs", text: "creative" }, { label: "Website projects", kind: "Jobs", text: "website" }, { label: "All open jobs", kind: "Jobs", text: "" }],
   Portfolios: [{ label: "Visual media", kind: "Portfolios", text: "visual" }, { label: "Explore creative work", kind: "Portfolios", text: "" }],
 };
-function SearchHero({ query, onChange, locations }: { query: DiscoveryQuery; onChange: (change: Partial<DiscoveryQuery>) => void; locations: string[] }) {
-  const [draft, setDraft] = useState(query.text);
-  return <section className={styles.hero} aria-label="Search the Kowon community"><span className={styles.heroEyebrow}>LOCAL ROOTS. LIMITLESS POSSIBILITIES.</span><div className={styles.heroSun} aria-hidden="true">✳</div><h1>Good hands.<br/><em>Great things.</em></h1><p>Find your people. Discover their work.<br/>Bring your next good thing to life.</p>
-    <form className={styles.searchForm} role="search" onSubmit={e => { e.preventDefault(); onChange({ text: draft.trim(), location: String(new FormData(e.currentTarget).get("location") || "").trim() }); }}><label htmlFor="discovery-search" className="sr-only">What are you looking for? Search products, services, talent and jobs</label><div className={styles.searchInput}><Search size={21} aria-hidden="true"/><input id="discovery-search" type="search" name="q" value={draft} onChange={e => setDraft(e.target.value)} placeholder="What do you have in mind?"/><button type="submit" aria-label="Search marketplace"><ArrowRight size={21}/></button></div><div className={styles.location}><MapPin size={15} aria-hidden="true"/><label htmlFor="discovery-location">Discover in</label><input id="discovery-location" name="location" list="discovery-locations" defaultValue={query.location} placeholder="Everywhere" onBlur={e => { if (e.target.value.trim() !== query.location) onChange({ location: e.target.value.trim(), text: draft.trim() }); }}/><datalist id="discovery-locations">{locations.map(l => <option key={l} value={l}/>)}</datalist><ChevronDown size={13} aria-hidden="true"/></div></form>
-    <div className={styles.prompts} aria-label="Suggested searches">{promptSets[query.kind].map(p => <button key={p.label} onClick={() => onChange({ kind: p.kind, text: p.text, category: "", savedOnly: false })}>{p.label}<ArrowUpRight size={13}/></button>)}</div><span className={styles.heroFoot}>NIGERIAN ROOTS. AFRICAN AMBITION.</span>
-  </section>;
-}
 function Feed() {
   const params = useSearchParams();
   const router = useRouter();
@@ -41,6 +34,8 @@ function Feed() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [saved, setSaved] = useState<string[]>([]);
   const [storageError, setStorageError] = useState("");
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const searchDockRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let active = true;
     void Promise.resolve().then(() => { try { const data: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); if (active && Array.isArray(data)) setSaved(data.filter((v): v is string => typeof v === "string")); } catch { /* Bookmarks continue for this session when storage is unavailable. */ } });
@@ -57,6 +52,14 @@ function Feed() {
     }).catch(() => { if (!controller.signal.aborted) { setError(true); setLoading(false); } });
     return () => controller.abort();
   }, [page, retry]);
+  useEffect(() => {
+    if (!suggestionsOpen) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!searchDockRef.current?.contains(event.target as Node)) setSuggestionsOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [suggestionsOpen]);
   const update = (changes: Partial<DiscoveryQuery>) => router.push(discoveryUrl({ ...query, ...changes }), { scroll: false });
   const toggleSave = (id: string) => {
     const next = saved.includes(id) ? saved.filter(s => s !== id) : [...saved, id];
@@ -64,18 +67,19 @@ function Feed() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); setStorageError(""); } catch { setStorageError("Saved for this visit. Your browser couldn’t store bookmarks for next time."); }
   };
   const filtered = searchDiscovery(documents, query, saved);
-  const locations = [...new Set(documents.map(d => d.location).filter((l): l is string => Boolean(l)))].sort();
   const categories = [...new Set(documents.map(d => d.category).filter(Boolean))].sort();
+  const locations = [...new Set(documents.map(d => d.location).filter((location): location is string => Boolean(location)))].sort();
   const filtersActive = Boolean(query.text || query.location || query.category || query.maxPrice || query.delivery || query.savedOnly);
   return <div className={styles.page}><Navbar/><main id="discovery" className={styles.main}>
+    <div className={styles.searchIntro}><span>Discover what’s around you</span><h1>What are you looking for?</h1></div>
+    <div ref={searchDockRef} className={styles.searchDock}><form className={styles.stickySearch} role="search" action="/discover" onSubmit={e => { e.preventDefault(); setSuggestionsOpen(false); update({ text: String(new FormData(e.currentTarget).get("q") || "").trim() }); }}><div className={styles.searchTerm}><Search size={20} aria-hidden="true"/><label htmlFor="sticky-query" className="sr-only">Search businesses, services, products, people and jobs</label><input id="sticky-query" name="q" type="search" onFocus={() => setSuggestionsOpen(true)} onKeyDown={e => { if (e.key === "Escape") setSuggestionsOpen(false); }} defaultValue={query.text} key={query.text} placeholder="Businesses, services, products, people…"/></div><button type="submit" aria-label="Search Discover"><ArrowRight size={19}/></button></form>{suggestionsOpen && <div className={styles.suggestionPanel} aria-label="Suggested searches"><div><strong>Explore by interest</strong><button type="button" onClick={() => setSuggestionsOpen(false)} aria-label="Close suggestions"><X size={18}/></button></div>{promptSets[query.kind].map(p => <button type="button" key={p.label} onClick={() => { setSuggestionsOpen(false); update({ kind: p.kind, text: p.text, category: "", savedOnly: false }); }}>{p.label}<ArrowUpRight size={16}/></button>)}</div>}</div>
     <div className={styles.toolbar}><nav aria-label="Discovery categories">{discoveryKinds.map(kind => <Link key={kind} href={discoveryUrl({ ...query, kind })} aria-current={query.kind === kind ? "page" : undefined}>{kind === "All" ? "Discover" : kind}</Link>)}</nav><div className={styles.tools}><button onClick={() => update({ savedOnly: !query.savedOnly })} aria-pressed={query.savedOnly}><Bookmark size={16}/><span>Saved</span>{saved.length > 0 && <small>{saved.length}</small>}</button><button onClick={() => setFiltersOpen(!filtersOpen)} aria-expanded={filtersOpen} aria-controls="discovery-filters"><SlidersHorizontal size={16}/><span>Filters</span></button></div></div>
-    {filtersOpen && <section className={styles.filters} id="discovery-filters" aria-label="Filter discovery"><label>Category<select value={query.category} onChange={e => update({ category: e.target.value })}><option value="">All categories</option>{categories.map(c => <option key={c}>{c}</option>)}</select></label><label>Maximum price / budget (₦)<input type="number" min="0" value={query.maxPrice} placeholder="Any price" onChange={e => update({ maxPrice: e.target.value })}/></label><label>Delivery / service mode<select value={query.delivery} onChange={e => update({ delivery: e.target.value })}><option value="">Any mode</option><option value="online">Online</option><option value="in_person">In person</option><option value="home_service">Home service</option><option value="pickup">Product pickup</option><option value="delivery">Product delivery</option></select></label><button onClick={() => update(baseQuery)}>Reset all</button></section>}
-    <div className={styles.feedLabel}><span>{query.savedOnly ? "Your saved discoveries" : query.text ? `Results for “${query.text}”` : "A world of good work, all around you."}</span><span role="status" aria-live="polite">{loading ? "Finding good things…" : `${filtered.length} discoveries loaded`}{query.location && ` · ${query.location}`}</span></div>
+    {filtersOpen && <section className={styles.filters} id="discovery-filters" aria-label="Filter discovery"><label>City or area<input type="search" list="discovery-locations" value={query.location} onChange={e => update({ location: e.target.value })} placeholder="Anywhere"/><datalist id="discovery-locations">{locations.map(location => <option key={location} value={location}/>)}</datalist></label><label>Category<select value={query.category} onChange={e => update({ category: e.target.value })}><option value="">All categories</option>{categories.map(c => <option key={c}>{c}</option>)}</select></label><label>Maximum price / budget (₦)<input type="number" min="0" value={query.maxPrice} placeholder="Any price" onChange={e => update({ maxPrice: e.target.value })}/></label><label>Delivery / service mode<select value={query.delivery} onChange={e => update({ delivery: e.target.value })}><option value="">Any mode</option><option value="online">Online</option><option value="in_person">In person</option><option value="home_service">Home service</option><option value="pickup">Product pickup</option><option value="delivery">Product delivery</option></select></label><button onClick={() => update(baseQuery)}>Reset all</button></section>}
+    <div className={styles.feedLabel}><span>{query.savedOnly ? "Your saved discoveries" : query.text ? `Results for “${query.text}”` : "Explore the community"}</span><span role="status" aria-live="polite">{loading ? "Finding good things…" : `${filtered.length} discoveries loaded`}{query.location && ` · ${query.location}`}</span></div>
     {filtersActive && <div className={styles.activeFilters}>{[query.location, query.category, query.maxPrice && `Up to ₦${Number(query.maxPrice).toLocaleString("en-NG")}`, query.delivery, query.savedOnly && "Saved only"].filter(Boolean).map(v => <span key={String(v)}>{v}</span>)}<button onClick={() => update(baseQuery)}>Clear search & filters <X size={13}/></button></div>}
     {error && <div className={styles.notice} role="alert">Some listings couldn’t load. You can still explore available results. <button onClick={() => { setLoading(true); setRetry(r => r + 1); }}><RotateCw size={13}/>Try again</button></div>}
     {storageError && <p className={styles.notice} role="status">{storageError}</p>}
     <div className={`${styles.grid} ${filtered.length < 3 && !loading ? styles.sparse : ""}`} aria-busy={loading}>
-      <SearchHero key={`${query.text}:${query.location}`} query={query} onChange={update} locations={locations}/>
       {filtered.map(item => <DiscoveryCard key={item.id} item={item} saved={saved.includes(item.id)} onSave={toggleSave}/>)}
       {loading && Array.from({ length: 6 }, (_, i) => <CardSkeleton key={i}/>)}
       {!loading && filtered.length === 0 && <section className={styles.empty}><span aria-hidden="true">✳</span><h2>{query.savedOnly ? "Keep good things close." : filtersActive || query.kind !== "All" ? "Let’s look a little wider." : "The next good thing could be yours."}</h2><p>{query.savedOnly ? "Tap the bookmark on any discovery to find it here. Saved on this browser." : documents.length ? "Try a different phrase, another location, or explore all categories." : "Published work, products, businesses and open opportunities will appear here as the community grows."}</p><div><button onClick={() => update(baseQuery)}>Explore everything <ArrowRight size={16}/></button><Link href="/auth/signup?redirect=/profile/edit">Share your work <ArrowUpRight size={16}/></Link></div></section>}

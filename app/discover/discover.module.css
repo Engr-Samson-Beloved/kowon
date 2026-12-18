@@ -2,3 +2,199 @@
 @media(max-width:760px){.hero,.sparse .hero{grid-row:span 15}.hero h1{font-size:clamp(36px,11vw,48px);max-width:100%}.heroSun{font-size:45px;right:22px;top:28px}.heroEyebrow{max-width:78%}.heroFoot{margin-top:18px}}
 
 .avatar{position:absolute;left:12px;bottom:12px;width:48px;height:48px;border:3px solid #fffaf0;border-radius:50%;overflow:hidden;background:#fffaf0;box-shadow:0 3px 12px #0003}.avatar img{position:static;width:100%;height:100%;object-fit:cover;opacity:1;transform:none}.cardLink:hover .avatar img{transform:none}
+/* Keep the search moment prominent while letting community work lead the feed. */
+@media(min-width:761px){.hero{grid-column:2/span 2;grid-row:span 14;padding:clamp(22px,2.5vw,40px)}.heroEyebrow{margin-bottom:13px}.hero h1{font-size:clamp(42px,4vw,64px)}.hero>p{margin:13px 0 17px}.prompts{margin-top:12px}.heroFoot{margin-top:15px}.heroSun{font-size:58px}.card:nth-child(3){grid-row:span 12}}
+@media(min-width:1700px){.hero{grid-column:2/span 2;grid-row:span 14}.hero h1{font-size:70px}}
+@media(max-width:760px){.hero,.sparse .hero{grid-row:span 13;padding:23px}.heroEyebrow{margin-bottom:13px}.hero h1{font-size:clamp(38px,10vw,48px)}.hero>p{margin:11px 0 14px}.prompts{margin-top:10px}.heroFoot{margin-top:12px}.heroSun{font-size:44px;right:20px;top:20px}.searchInput{padding-block:7px}.location{padding-block:2px}}
+/* Discovery readability: labels and controls stay legible on every viewport. */
+.toolbar nav a,.tools button,.feedLabel,.filters label,.filters input,.filters select,.activeFilters,.notice,.loadMore button{font-size:clamp(14px,1vw,16px)}
+.feedLabel>span:last-child,.loadMore p,.footer,.caption>p,.meta,.availability,.unavailable{font-size:13px}
+.heroEyebrow,.heroFoot,.badge{font-size:12px;letter-spacing:.08em}
+.hero>p,.searchInput input,.location,.location input,.prompts button{font-size:14px}
+.caption h2{font-size:16px;line-height:1.45}.caption{min-height:106px}
+.placeholder>span,.placeholder>p,.empty p{font-size:14px}
+@media(max-width:760px){.toolbar nav a,.tools button,.feedLabel,.feedLabel>span:last-child,.filters label,.filters input,.filters select,.notice{font-size:14px}.heroEyebrow,.heroFoot,.badge{font-size:11px}.hero>p,.searchInput input,.location,.location input,.prompts button{font-size:13px}.caption h2{font-size:15px}.caption>p,.meta,.availability,.unavailable{font-size:12px}.caption{min-height:118px}.placeholder>span,.placeholder>p{font-size:12px}}
+
+/* Compact, task-focused search inside the discovery grid. */
+.hero{grid-row:span 9;padding:28px 32px;justify-content:center}.hero h1{font-size:clamp(28px,2.8vw,42px);line-height:1.15;letter-spacing:-.045em;max-width:none;margin:0 0 18px}.prompts{margin-top:14px}.prompts button{min-height:38px}.sparse .hero{grid-row:span 11}
+@media(min-width:1700px){.hero{grid-column:2/span 2;grid-row:span 9}.hero h1{font-size:46px}}
+@media(max-width:1100px){.hero{grid-row:span 10;padding:24px}.hero h1{font-size:34px}}
+@media(max-width:760px){.hero,.sparse .hero{grid-row:span 10;padding:22px}.hero h1{font-size:29px;margin-bottom:13px}.prompts{margin-top:12px}}
+
+.stickySearch{position:sticky;top:80px;z-index:40;display:flex;align-items:center;gap:12px;padding:9px 12px;margin:10px 0;background:#fffdf6;border:1px solid #d9dece;border-radius:12px;box-shadow:0 8px 24px #18382b12}.stickySearch input{min-width:0;background:transparent;border:0;outline:none;font-size:14px}.stickySearch input[name=q]{flex:2}.stickySearch input[name=location]{flex:1;border-left:1px solid #d9dece;padding-left:12px}.stickySearch button{display:grid;place-items:center;flex-shrink:0;width:38px;height:38px;border-radius:50%;background:#a34d32;color:white}.stickySearch>svg{flex-shrink:0;color:#486553}
+@media(max-width:760px){.stickySearch{top:70px;gap:7px;padding:7px 9px}.stickySearch input{font-size:12px}.stickySearch input[name=q]{flex:1.5}.stickySearch input[name=location]{flex:1}.stickySearch button{width:34px;height:34px}.stickySearch>svg{width:15px}}
+
+.searchDock{position:sticky;top:80px;z-index:40}.searchDock .stickySearch{position:relative;top:auto}.suggestionPanel{position:absolute;top:calc(100% - 3px);left:0;width:min(100%,580px);display:grid;gap:3px;padding:14px;background:#fffdf6;border:1px solid #d9dece;border-radius:12px;box-shadow:0 15px 35px #18382b24}.suggestionPanel>div{display:flex;justify-content:space-between;align-items:center;padding:4px 7px 8px;font-size:14px}.suggestionPanel>button{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;border-radius:8px;padding:10px 12px;font-size:14px;min-height:42px}.suggestionPanel>button:hover,.suggestionPanel>button:focus-visible{background:#eef1e7}
+@media(max-width:760px){.searchDock{top:70px}.suggestionPanel{width:100%}}
+
+/* Search begins above the work, then stays within reach while browsing. */
+.searchIntro{text-align:center;padding:clamp(32px,5vw,60px) 12px 0}
+.searchIntro span{display:block;color:#8c4d35;font-size:14px;font-weight:700;letter-spacing:.055em}
+.searchIntro h1{font-family:Georgia,serif;font-size:clamp(32px,4vw,55px);font-weight:400;line-height:1.12;letter-spacing:-.045em;margin:10px 0 0}
+.searchDock{top:88px;padding:10px 0 4px;background:#fbf9f3e8;backdrop-filter:blur(12px)}
+.searchDock .stickySearch{display:flex;width:min(100%,920px);min-height:64px;margin:0 auto;padding:7px 8px 7px 18px;gap:0;border-radius:18px;box-shadow:0 12px 30px #18382b17}
+.searchTerm,.searchPlace{display:flex;align-items:center;gap:10px;min-width:0}
+.searchTerm{flex:1.7}
+.searchPlace{flex:1;padding-left:16px;margin-left:16px;border-left:1px solid #d9dece}
+.searchTerm svg,.searchPlace svg{flex-shrink:0;color:#59735d}
+.searchDock .stickySearch input{width:100%;min-width:0;flex:none;border:0;padding:0;font-size:16px;min-height:44px}
+.searchDock .stickySearch input[name=location]{border:0;padding:0}
+.searchDock .stickySearch button{width:48px;height:48px;margin-left:12px}
+.suggestionPanel{left:50%;transform:translateX(-50%);top:calc(100% - 2px);width:min(100%,920px);padding:16px;border-radius:16px;box-shadow:0 24px 45px #18382b2c}
+.suggestionPanel>div,.suggestionPanel>button{font-size:16px}
+.toolbar{min-height:82px;border-bottom:0;gap:12px}
+.toolbar nav{gap:9px;padding:12px 0}
+.toolbar nav a{font-size:15px;font-weight:650;min-height:44px;display:inline-flex;align-items:center;padding:10px 17px;background:#f1eee4;border:1px solid #e4e2d6}
+.toolbar nav a[aria-current]{background:#294637;border-color:#294637}
+.toolbar nav a:hover{border-color:#9eaf96}
+.tools button{min-height:44px;font-size:15px}
+.feedLabel{padding:4px 2px 16px;font-size:16px;font-weight:650}
+.feedLabel>span:last-child{font-size:14px;font-weight:400}
+.badge{font-size:13px;letter-spacing:0;font-weight:700;padding:7px 10px;box-shadow:0 2px 8px #0002}
+.badge>svg{width:15px;height:15px}
+.businesses .badge{background:#e1e9d9;color:#254a3a}.products .badge{background:#fae7bb;color:#624513}.services .badge{background:#efe0ca;color:#79462c}.talent .badge{background:#f1d2c5;color:#743e31}.jobs .badge{background:#254a3a;color:#fff5de}.portfolios .badge{background:#ead9ae;color:#5f482d}
+.card{animation:discoverEnter .4s both}.card:nth-child(3n+2){animation-delay:.06s}.card:nth-child(3n){animation-delay:.12s}
+@keyframes discoverEnter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:760px){
+  .searchIntro{padding:26px 4px 6px}.searchIntro span{font-size:13px}.searchIntro h1{font-size:clamp(29px,8vw,39px)}
+  .searchDock{top:69px;padding:8px 0 4px}
+  .searchDock .stickySearch{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:0 8px;padding:7px 8px 7px 14px;border-radius:15px}
+  .searchTerm{grid-column:1;grid-row:1}.searchPlace{grid-column:1;grid-row:2;margin:0;padding:0;border:0;border-top:1px solid #e4e6d9}
+  .searchDock .stickySearch input{font-size:16px;min-height:43px}
+  .searchDock .stickySearch button{grid-column:2;grid-row:1/span 2;width:44px;height:44px;margin:0}
+  .suggestionPanel{padding:12px}.suggestionPanel>div,.suggestionPanel>button{font-size:15px}
+  .toolbar{min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:8px 0 12px}
+  .toolbar nav{order:0;width:100%;padding:5px 0;gap:7px;scroll-snap-type:x proximity}
+  .toolbar nav a{font-size:15px;min-height:44px;scroll-snap-align:start;padding:9px 14px}
+  .tools{order:1;margin:0;justify-content:flex-end}.tools button{font-size:14px;border:1px solid #dce0d3;padding:6px 11px}
+  .feedLabel{font-size:15px;padding:4px 0 14px}.feedLabel>span:last-child{font-size:13px}
+  .badge{font-size:12px;padding:6px 8px;max-width:calc(100% - 48px)}
+  .badge>svg{width:13px;height:13px}
+}
+@media(max-width:390px){.searchIntro h1{font-size:28px}.toolbar nav a{font-size:14px}.feedLabel>span:last-child{font-size:12px}}
+
+/* Give the single search a deliberate central starting position before it docks. */
+.searchIntro{padding-top:clamp(92px,16vh,170px);padding-bottom:0}
+.searchDock{top:80px}
+.searchDock .stickySearch{position:relative;top:auto}
+.locationButton{display:flex;align-items:center;justify-content:flex-start;gap:9px;flex:0 0 220px;min-width:0;height:48px;padding:0 13px;border-left:1px solid #d9dece;color:#294637;text-align:left}
+.locationButton span:first-of-type{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.locationButton span:last-child{font-size:19px;color:#69745e}
+.locationPanel{position:absolute;z-index:3;top:calc(100% - 2px);right:max(calc((100% - 920px)/2),0px);width:min(360px,100%);padding:16px;background:#fffdf6;border:1px solid #d9dece;border-radius:14px;box-shadow:0 20px 44px #18382b2c}
+.locationPanel>label{display:block;font-size:14px;font-weight:700;margin:0 0 8px}
+.locationPanel>input{width:100%;height:46px;border:1px solid #d9dece;border-radius:8px;padding:0 12px;background:white;font-size:16px}
+.locationPanel>div{display:grid;gap:2px;margin-top:8px}
+.locationPanel>div button,.locationApply{min-height:42px;padding:8px 10px;text-align:left;border-radius:7px;font-size:15px}
+.locationPanel>div button:hover{background:#eef1e7}
+.locationPanel .locationApply{width:100%;text-align:center;background:#294637;color:#fff8e6;margin-top:8px}
+@media(max-width:760px){
+ .searchIntro{padding-top:clamp(54px,9vh,88px)}
+ .searchDock{top:69px}
+ .searchDock .stickySearch{display:flex;flex-wrap:wrap;gap:0;padding:7px 8px 7px 14px}
+ .searchTerm{flex:1 1 calc(100% - 54px);min-height:44px}
+ .locationButton{order:3;flex:1 1 calc(100% - 52px);height:42px;border:0;border-top:1px solid #e4e6d9;padding:3px 0 0}
+ .locationButton span:first-of-type{font-size:14px}
+ .searchDock .stickySearch button[type=submit]{order:2;width:44px;height:44px;margin:0 0 0 8px}
+ .locationPanel{right:0;width:100%}
+}
+.locationButton,.searchDock .stickySearch .locationButton{background:transparent!important;color:#294637!important;border-radius:0!important;width:auto!important;flex-shrink:0;box-shadow:none!important}
+.searchDock .stickySearch .locationButton{margin:0 0 0 12px!important}
+@media(max-width:760px){.searchDock .stickySearch .locationButton{margin:0!important;width:auto!important}}
+.cardDescription{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal!important;overflow:hidden;text-overflow:ellipsis;line-height:1.45;color:#626d5f!important;margin-top:5px!important}
+.caption:has(.cardDescription){min-height:130px}
+@media(max-width:760px){.caption:has(.cardDescription){min-height:142px}.cardDescription{font-size:12px!important}}
+@media(max-width:760px){.searchDock .stickySearch .locationButton{display:flex!important;align-items:center!important;justify-content:flex-start!important;grid-column:auto!important;flex:1 0 100%!important;width:100%!important;height:42px!important;padding:3px 0 0!important}}
+
+/* Distinct card compositions keep people, storefronts, and products easy to tell apart. */
+.visualWrap,.businessVisual,.productVisual,.talentBannerWrap{position:relative;overflow:hidden;border-radius:12px;background:#e8e4d7}
+.visualWrap{flex:1;min-height:180px}
+.visualWrap>.image,.businessVisual>.image,.productVisual>.image,.talentBannerWrap>.image{position:absolute;inset:0;width:100%;height:100%;min-height:0;border-radius:inherit}
+.visualWrap .badge,.businessVisual .badge,.productVisual .badge{z-index:2}
+.visualWrap .open,.businessVisual .open,.talentBannerWrap .open{z-index:2}
+.verifiedLabel{display:inline-flex;align-items:center;gap:4px;flex-shrink:0;color:#397650;font-size:11px;font-weight:600}
+.verifiedLabel svg{flex-shrink:0}
+.cardDescription{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;white-space:normal!important;line-height:1.5;color:#626d5f!important;margin-top:5px!important;font-size:13px!important}
+.talentCard{grid-row:span 17!important;overflow:hidden;border:1px solid #e6e2d6;border-radius:14px;background:#fffdf7;box-shadow:0 5px 18px #1d38220a;transition:transform .25s,box-shadow .25s}
+.talentCard:hover,.businessCard:hover,.productCard:hover{transform:translateY(-3px);box-shadow:0 13px 28px #1d38221a}
+.talentCard .cardLink{gap:0}
+.talentHeader{position:relative;display:flex;align-items:center;gap:12px;padding:16px 14px 13px;min-height:94px}
+.talentPortrait{width:62px;height:62px;flex:0 0 62px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#e8e4d7;color:#53705a;border:2px solid #fff;box-shadow:0 0 0 1px #d9ddcf}
+.talentPortrait img{width:100%;height:100%;object-fit:cover}
+.talentIdentity{min-width:0;padding-right:42px}
+.talentIdentity h2,.businessCaption h2,.productCaption h2{font-size:17px;line-height:1.3}
+.talentIdentity>p,.businessCaption>p,.productCaption>p{font-size:13px;color:#75806e;margin-top:4px}
+.talentHeader>.badge{left:auto;right:12px;top:10px;font-size:11px;padding:5px 7px}
+.talentBannerWrap{height:clamp(145px,17vw,220px);flex:none;border-radius:0;background:#e8e4d7}
+.talentBanner{border-radius:0}
+.talentCaption{padding:12px 14px 16px;min-height:89px}
+.talentCaption .meta{margin-top:8px}
+.talentCard .save{z-index:3;right:12px;top:58px;width:34px;height:34px}
+.businessCard{grid-row:span 16!important;overflow:hidden;border:1px solid #e6e2d6;border-radius:14px;background:#fffdf7;box-shadow:0 5px 18px #1d38220a;transition:transform .25s,box-shadow .25s}
+.businessCard .cardLink,.productCard .cardLink{gap:0}
+.businessVisual{flex:1;min-height:200px;border-radius:0;background:#d9e2cf}
+.businessLogo{position:absolute;z-index:2;left:14px;bottom:14px;width:58px;height:58px;overflow:hidden;border-radius:12px;border:3px solid #fffdf7;background:#fffdf7;box-shadow:0 3px 12px #0003}
+.businessLogo img{width:100%;height:100%;object-fit:cover}
+.businessCaption{padding:13px 14px 15px;min-height:117px}
+.businessCaption .meta{margin-top:8px}
+.businessCard .save,.productCard .save{z-index:3;right:12px;top:12px}
+.productCard{grid-row:span 15!important;overflow:hidden;border:1px solid #e6e2d6;border-radius:14px;background:#fffdf7;box-shadow:0 5px 18px #1d38220a;transition:transform .25s,box-shadow .25s}
+.productVisual{flex:1;min-height:210px;border-radius:0;background:#eee8d8}
+.productVisual .badge{background:#f8edd4;color:#664a1f}
+.productPrice{position:absolute;z-index:2;right:12px;bottom:12px;border-radius:9px;padding:9px 12px;background:#fffdf2;color:#294637;box-shadow:0 4px 14px #0002;font-weight:750;font-size:17px}
+.productCaption{padding:14px 14px 16px;min-height:125px}
+.productCaption .meta{margin-top:8px}
+.productCaption .meta strong{display:none}
+.genericCard{grid-row:span 14}
+@media(max-width:760px){
+ .talentCard{grid-row:span 17!important}.talentHeader{min-height:88px;padding:12px}.talentPortrait{width:56px;height:56px;flex-basis:56px}.talentIdentity h2,.businessCaption h2,.productCaption h2{font-size:15px}.talentIdentity>p,.businessCaption>p,.productCaption>p{font-size:12px}.talentBannerWrap{height:145px}.talentCaption{padding:10px 12px 12px;min-height:91px}.businessVisual{min-height:165px}.businessLogo{width:50px;height:50px;left:10px;bottom:10px}.businessCaption{padding:11px 12px;min-height:120px}.productVisual{min-height:180px}.productPrice{font-size:15px;padding:8px 10px}.productCaption{padding:11px 12px;min-height:120px}.cardDescription{font-size:12px!important}
+}
+@media(prefers-reduced-motion:reduce){.talentCard,.businessCard,.productCard{transition:none}}
+@media(max-width:760px){
+ .talentHeader{display:grid;grid-template-columns:1fr;justify-items:center;gap:8px;min-height:0;padding:13px 10px 12px}
+ .talentPortrait{width:54px;height:54px;flex-basis:54px}
+ .talentIdentity{width:100%;min-width:0;padding:0;text-align:center}
+ .talentIdentity .cardHeading{justify-content:center}
+ .talentIdentity h2{font-size:14px;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;word-break:normal;overflow-wrap:anywhere}
+ .talentIdentity>p{font-size:11px;line-height:1.3;margin-top:3px}
+ .talentHeader>.badge{display:none}
+ .talentCard .save{top:10px;right:10px}
+ .talentBannerWrap{height:clamp(130px,39vw,165px)}
+ .talentCaption{min-height:100px;padding:10px}
+}
+@media(max-width:760px){
+ .talentCard{grid-row:span 14!important}
+ .talentHeader{gap:6px;padding:10px 9px 8px}
+ .talentPortrait{width:48px;height:48px;flex-basis:48px}
+ .talentIdentity h2{font-size:14px;line-height:1.2;-webkit-line-clamp:2}
+ .talentBannerWrap{height:112px}
+ .talentCaption{min-height:70px;padding:8px 10px 9px}
+ .talentCaption .cardDescription{-webkit-line-clamp:1;font-size:11px!important;margin-top:2px!important}
+ .talentCaption .meta{margin-top:5px;font-size:11px}
+}
+.talentCard{grid-row:span 11!important}
+@media(max-width:760px){.talentCard{grid-row:span 10!important}}
+/* Talent: banner and portrait form one introduction, with clear actions below. */
+.talentCard{grid-row:span 14!important;overflow:hidden}
+.talentBannerWrap{height:clamp(130px,14vw,190px);overflow:visible;border-radius:0;flex:none}
+.talentBannerWrap .image{overflow:hidden}
+.talentBannerWrap .talentPortrait{position:absolute;z-index:2;left:14px;bottom:-25px;width:58px;height:58px;border:3px solid #fffdf7}
+.talentCaption{padding:34px 14px 14px;min-height:0;display:flex;flex:1;flex-direction:column;gap:5px}
+.talentCaption h2{font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+.talentCategory{font-size:13px;line-height:1.35;color:#667666}
+.talentCaption .meta{margin-top:0;font-size:13px}
+.talentCaption .cardDescription{margin-top:0!important;font-size:13px!important;-webkit-line-clamp:2}
+.talentActions{display:flex;gap:8px;margin-top:auto;padding-top:8px}
+.talentDetails{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;min-width:0;min-height:44px;border-radius:8px;background:#294637;color:#fffdf7;font-size:14px;font-weight:600}
+.talentSave{display:grid;place-items:center;flex:0 0 44px;min-height:44px;border:1px solid #cfd7c9;border-radius:8px;color:#294637;background:#fffdf7}
+.talentSave.isSaved{background:#e6b954}
+@media(max-width:760px){.talentCard{grid-row:span 13!important}.talentBannerWrap{height:112px}.talentBannerWrap .talentPortrait{width:50px;height:50px;left:10px;bottom:-22px}.talentCaption{padding:29px 10px 10px;gap:4px}.talentCaption h2{font-size:14px;line-height:1.3}.talentCategory,.talentCaption .meta,.talentCaption .cardDescription{font-size:12px!important}.talentCaption .cardDescription{-webkit-line-clamp:2}.talentDetails{font-size:13px}.talentDetails svg{display:none}}
+/* Let the card end after its content rather than stretching to fill its grid space. */
+.talentCard{align-self:start;height:auto;grid-row:span 13!important}
+.talentCaption{flex:none}
+.talentActions{margin-top:4px}
+@media(max-width:760px){.talentCard{grid-row:span 12!important}}
+/* A single search field; location is available with the other filters. */
+.searchDock .stickySearch{flex-wrap:nowrap}
+.searchTerm{flex:1 1 auto}
+@media(max-width:760px){.searchDock .stickySearch{flex-wrap:nowrap;min-height:60px}.searchTerm{flex:1 1 auto}.searchDock .stickySearch button[type=submit]{order:initial;flex-shrink:0}}
+@media(min-width:761px){.searchIntro{padding-top:32px}.searchIntro h1{font-size:clamp(32px,3.4vw,48px)}.searchDock{padding-top:8px}}
