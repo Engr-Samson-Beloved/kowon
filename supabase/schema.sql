@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   whatsapp_enabled BOOLEAN DEFAULT FALSE,
   gallery_urls TEXT[] DEFAULT '{}',
   storefront_theme TEXT NOT NULL DEFAULT 'clay',
+  discovery_image_url TEXT,
   storefront_published BOOLEAN NOT NULL DEFAULT FALSE,
   rank TEXT DEFAULT 'Bronze' CHECK (rank IN ('Bronze', 'Silver', 'Gold Pro')),
   is_verified BOOLEAN DEFAULT FALSE,
@@ -318,6 +319,7 @@ ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS whatsapp_number TEXT;
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS whatsapp_enabled BOOLEAN DEFAULT FALSE;
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS gallery_urls TEXT[] DEFAULT '{}';
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS storefront_theme TEXT NOT NULL DEFAULT 'clay';
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS discovery_image_url TEXT;
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS storefront_published BOOLEAN NOT NULL DEFAULT TRUE;
 ALTER TABLE public.profiles ALTER COLUMN storefront_published SET DEFAULT FALSE;
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS identity_verified BOOLEAN DEFAULT FALSE;
@@ -431,7 +433,8 @@ SELECT
   created_at,
   updated_at,
   storefront_theme,
-  storefront_published
+  storefront_published,
+  discovery_image_url
 FROM public.profiles
 WHERE ((role IN ('business', 'talent', 'student') OR (role = 'client' AND NULLIF(TRIM(company_name), '') IS NOT NULL)) AND storefront_published)
    OR auth.uid() = id
@@ -1114,22 +1117,14 @@ END $$;
 -- PROJECTS
 DO $$
 BEGIN
+  -- Avoid projects -> proposals -> projects policy recursion.
+  -- Owners and admins keep access to closed projects; open projects remain public.
   IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='projects' AND policyname='Open projects are publicly viewable') THEN
     ALTER POLICY "Open projects are publicly viewable" ON public.projects
-      USING (
-        status = 'open'
-        OR auth.uid() = client_id
-        OR public.is_admin()
-        OR (auth.uid() IS NOT NULL AND EXISTS (SELECT 1 FROM public.proposals pr WHERE pr.project_id = projects.id AND pr.artisan_id = auth.uid()))
-      );
+      USING (status = 'open' OR auth.uid() = client_id OR public.is_admin());
   ELSE
     CREATE POLICY "Open projects are publicly viewable" ON public.projects
-      FOR SELECT USING (
-        status = 'open'
-        OR auth.uid() = client_id
-        OR public.is_admin()
-        OR (auth.uid() IS NOT NULL AND EXISTS (SELECT 1 FROM public.proposals pr WHERE pr.project_id = projects.id AND pr.artisan_id = auth.uid()))
-      );
+      FOR SELECT USING (status = 'open' OR auth.uid() = client_id OR public.is_admin());
   END IF;
 
   IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='projects' AND policyname='Clients can insert own projects') THEN

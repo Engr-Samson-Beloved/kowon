@@ -1,4 +1,5 @@
 "use client";
+import BackToDiscover from "@/components/discovery/back-to-discover";
 
 import CoinLoader from "@/components/coin-loader";
 import React, { useState, useEffect } from "react";
@@ -145,6 +146,7 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
       {standalone ? <StorefrontHeader profile={artisan} /> : <Navbar />}
 
       <main className="app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8">
+        <BackToDiscover />
         {!standalone && <div className="next-step"><strong>What to do here</strong>Read what’s included and check the delivery time. Agree on the work with the service provider before starting.</div>}
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 text-sm text-stone-600 mb-6">

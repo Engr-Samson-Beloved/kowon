@@ -158,6 +158,7 @@ function ProfileEditContent() {
   const [skillCategory, setSkillCategory] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
+  const [discoveryImageUrl, setDiscoveryImageUrl] = useState<string | null>(null);
 
   // Verification request
   const [verificationType, setVerificationType] = useState<"identity" | "business">("identity");
@@ -216,6 +217,7 @@ function ProfileEditContent() {
         setSkillCategory(profile.skill_category || meta.skill || "");
         setAvatarUrl(profile.avatar_url || null);
         setGalleryUrls(profile.gallery_urls || []);
+        setDiscoveryImageUrl(profile.discovery_image_url || null);
         setVerificationType(normalized === "business" ? "business" : "identity");
       }
 
@@ -481,6 +483,7 @@ function ProfileEditContent() {
           skill_category: skillCategory || null,
           avatar_url: avatarUrl,
           gallery_urls: galleryUrls,
+          discovery_image_url: discoveryImageUrl,
           updated_at: new Date().toISOString(),
         },
         { onConflict: "id" }
@@ -768,6 +771,7 @@ function ProfileEditContent() {
                 <div className="flex flex-wrap gap-2" role="group" aria-label="Storefront colours">
                   {([['clay', 'Warm clay', '#a63e26'], ['indigo', 'Indigo', '#454d89'], ['forest', 'Forest', '#44765c']] as const).map(([value, label, colour]) => <button type="button" key={value} aria-pressed={storefrontTheme === value} onClick={() => setStorefrontTheme(value)} className={`px-4 py-2 border text-sm inline-flex items-center gap-2 ${storefrontTheme === value ? 'border-primary bg-primary/10 font-bold' : 'border-border'}`}><span className="w-5 h-5 rounded-full border border-black/10" style={{ background: colour }} />{label}</button>)}
                 </div>
+                <div className="space-y-3 border-t border-border pt-4"><p className="text-sm font-bold">How you appear in Discover</p><p className="text-xs text-stone-600">Choose a work photo for your card. Your logo or profile photo appears over it.</p><div className="flex flex-wrap gap-3" role="radiogroup" aria-label="Discover cover photo"><button type="button" role="radio" aria-checked={!discoveryImageUrl} onClick={() => setDiscoveryImageUrl(null)} className="border border-border rounded-lg p-2 text-xs min-w-24">Automatic</button>{galleryUrls.map((url, index) => <button type="button" role="radio" aria-checked={discoveryImageUrl === url} onClick={() => setDiscoveryImageUrl(url)} key={url} className="border border-border rounded-lg p-1"><img src={url} alt={`Work photo ${index + 1}`} className="h-20 w-20 object-cover rounded" /></button>)}</div><div className="relative max-w-64 overflow-hidden rounded-xl border border-border bg-stone-100">{(discoveryImageUrl || galleryUrls[0] || avatarUrl) ? <img src={discoveryImageUrl || galleryUrls[0] || avatarUrl || ""} alt="Discover card preview" className="h-40 w-full object-cover" /> : <div className="h-40 flex items-center justify-center text-sm">Your work photo</div>}{avatarUrl && <img src={avatarUrl} alt="" className="absolute bottom-3 left-3 h-11 w-11 rounded-full border-2 border-white object-cover" />}</div><p className="text-sm font-semibold">{companyName || fullName || "Your name"}</p></div>
                 <label className="flex items-center gap-3 text-sm font-semibold"><input type="checkbox" checked={storefrontPublished} onChange={(event) => setStorefrontPublished(event.target.checked)} /> Publish my storefront for everyone to see</label>
                 <p className="text-sm text-stone-600">Save your changes to update your public page. Your products and photos appear there automatically.</p>
               </div>

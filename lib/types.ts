@@ -29,6 +29,7 @@ export interface Profile {
   whatsapp_number: string | null;
   whatsapp_enabled: boolean;
   gallery_urls: string[];
+  discovery_image_url?: string | null;
   storefront_theme?: "clay" | "indigo" | "forest";
   storefront_published?: boolean;
   rank: "Bronze" | "Silver" | "Gold Pro";

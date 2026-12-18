@@ -16,6 +16,7 @@ function CardShell({ item, saved, onSave }: CardProps) {
     <Link href={item.href} className={styles.cardLink}>
       <div className={`${styles.image} ${loaded ? styles.loaded : ""}`}>
         {item.image && !failed ? <img src={item.image} alt={item.title} loading="lazy" decoding="async" onLoad={() => setLoaded(true)} onError={() => setFailed(true)}/> : <div className={styles.placeholder}><Icon size={32}/><strong>{item.kind === "Jobs" ? item.title : item.category || item.title}</strong>{item.kind === "Jobs" && <p>{item.description.slice(0, 150)}{item.description.length > 150 ? "…" : ""}</p>}<span>{item.kind === "Jobs" ? "Your next chapter starts here." : "Good work, waiting to be discovered."}</span></div>}
+        {(item.kind === "Businesses" || item.kind === "Talent") && item.avatar && item.avatar !== item.image && <span className={styles.avatar}><img src={item.avatar} alt="" loading="lazy"/></span>}
         <span className={styles.badge}><Icon size={12}/>{item.kind === "Talent" ? "Talent" : item.kind === "Businesses" ? "Business" : item.kind === "Portfolios" ? "Portfolio" : item.kind.slice(0,-1)}</span>
         <span className={styles.open}><ArrowUpRight size={17}/></span>
       </div>

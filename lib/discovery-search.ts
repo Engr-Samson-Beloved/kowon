@@ -3,7 +3,7 @@ export const discoveryKinds = ["All", "Services", "Products", "Businesses", "Tal
 export type DiscoveryKind = typeof discoveryKinds[number];
 export interface DiscoveryDocument {
   id: string; kind: Exclude<DiscoveryKind, "All">; title: string; description: string;
-  href: string; image?: string | null; owner: string; category: string;
+  href: string; image?: string | null; avatar?: string | null; owner: string; category: string;
   location?: string | null; area?: string | null; verified?: string;
   price?: number; priceLabel?: string; availability?: string; delivery?: string;
   date: string; skills: string[];

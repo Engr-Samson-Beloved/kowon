@@ -51,7 +51,9 @@ function Feed() {
     void loadDiscoveryPage(page, controller.signal).then(result => {
       if (controller.signal.aborted) return;
       setDocuments(previous => { const merged = new Map((page === 0 ? [] : previous).map(d => [d.id, d])); result.documents.forEach(d => merged.set(d.id, d)); return [...merged.values()]; });
-      setHasMore(result.hasMore); setError(result.partialError); setLoading(false);
+      setHasMore(result.hasMore); setError(result.partialError);
+      if (result.hasMore && !result.partialError) setPage(current => current + 1);
+      else setLoading(false);
     }).catch(() => { if (!controller.signal.aborted) { setError(true); setLoading(false); } });
     return () => controller.abort();
   }, [page, retry]);

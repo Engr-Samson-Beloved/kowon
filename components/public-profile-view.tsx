@@ -1,4 +1,5 @@
 "use client";
+import BackToDiscover from "@/components/discovery/back-to-discover";
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
@@ -294,6 +295,8 @@ export default function PublicProfileView({
       {!standalone && <Navbar />}
 
       <main className="app-container w-full px-4 sm:px-6 lg:px-8 py-12">
+        <BackToDiscover />
+        {isOwn && !profile.storefront_published && <div role="status" className="mb-6 border border-amber-300 bg-amber-50 p-4 text-sm"><strong>Your storefront is a private preview.</strong><p>Publish it to appear in Discover and let everyone visit your storefront.</p><Link href="/profile/edit" className="underline font-semibold">Edit and publish storefront ↗</Link></div>}
         <header className={brandStyles.shopHero}>
           <div><p className={brandStyles.shopEyebrow}>{profile.skill_category || "Independent talent & local business"}</p><h1>{displayName}<span>{profile.location || "Made with a personal touch."}</span></h1><p>{profile.bio || "Discover the work, explore what’s available, and get in touch to talk about what you need."}</p><div className={brandStyles.shopActions}><button onClick={() => setActiveTab(products.length ? "products" : gigs.length ? "gigs" : "gallery")}>{products.length ? "Shop products" : gigs.length ? "Explore services" : "See our work"} ↗</button><span>{products.length > 0 ? `${products.length} products` : ""}{products.length > 0 && gigs.length > 0 ? " · " : ""}{gigs.length > 0 ? `${gigs.length} services` : ""}</span></div></div>
           {(gallery.length > 0 || products.some(p => p.image_url)) && <div className={brandStyles.shopCollage}>{Array.from(new Set([...gallery, ...products.map(p => p.image_url).filter((u): u is string => Boolean(u))])).slice(0,3).map((url,index) => <figure key={url}><img src={url} alt={`${displayName}: work and products, photo ${index + 1}`} loading="lazy" /></figure>)}</div>}

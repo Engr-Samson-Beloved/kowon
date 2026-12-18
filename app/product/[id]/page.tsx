@@ -1,4 +1,5 @@
 "use client";
+import BackToDiscover from "@/components/discovery/back-to-discover";
 
 import CoinLoader from "@/components/coin-loader";
 import React, { useState, useEffect } from "react";
@@ -128,6 +129,7 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
       {standalone ? <StorefrontHeader profile={seller} /> : <Navbar />}
 
       <main className="app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8">
+        <BackToDiscover />
         {!standalone && <div className="next-step"><strong>What to do here</strong>Check the product details, availability, and seller. Agree on collection or delivery before paying.</div>}
         <div className="flex items-center gap-2 text-sm text-stone-600 mb-6">
           <Link href="/marketplace?tab=products" className="hover:text-primary transition-colors">Products</Link>
