@@ -457,37 +457,50 @@ function ProfileEditContent() {
       }
     }
 
-    const { error } = await supabase
+    const profilePayload = {
+      id: userId,
+      email: userEmail,
+      role,
+      slug: cleanSlug || null,
+      storefront_theme: storefrontTheme,
+      storefront_published: isProviderRole(role) && storefrontPublished,
+      full_name: fullName.trim(),
+      company_name: cleanCompany,
+      bio: bio.trim() || null,
+      skills,
+      portfolio_url: portfolioUrl.trim() || null,
+      phone: phone.trim() || null,
+      whatsapp_number: whatsappNumber.trim() || null,
+      whatsapp_enabled: whatsappEnabled,
+      location: location.trim() || null,
+      service_area: serviceArea.trim() || null,
+      operating_hours: operatingHours.trim() || null,
+      delivery_mode: deliveryMode,
+      school: cleanSchool,
+      skill_category: skillCategory || null,
+      avatar_url: avatarUrl,
+      gallery_urls: galleryUrls,
+      updated_at: new Date().toISOString(),
+    };
+    const { error: firstSaveError } = await supabase
       .from("profiles")
-      .upsert(
-        {
-          id: userId,
-          email: userEmail,
-          role,
-          slug: cleanSlug || null,
-          storefront_theme: storefrontTheme,
-          storefront_published: isProviderRole(role) && storefrontPublished,
-          full_name: fullName.trim(),
-          company_name: cleanCompany,
-          bio: bio.trim() || null,
-          skills,
-          portfolio_url: portfolioUrl.trim() || null,
-          phone: phone.trim() || null,
-          whatsapp_number: whatsappNumber.trim() || null,
-          whatsapp_enabled: whatsappEnabled,
-          location: location.trim() || null,
-          service_area: serviceArea.trim() || null,
-          operating_hours: operatingHours.trim() || null,
-          delivery_mode: deliveryMode,
-          school: cleanSchool,
-          skill_category: skillCategory || null,
-          avatar_url: avatarUrl,
-          gallery_urls: galleryUrls,
-          discovery_image_url: discoveryImageUrl,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "id" }
-      );
+      .upsert({ ...profilePayload, discovery_image_url: discoveryImageUrl }, { onConflict: "id" });
+
+    // Keep the rest of the profile save working when a deployment is missing
+    // the migration that adds discovery_image_url. The migration below remains
+    // the durable fix, but a stale PostgREST schema cache should not block a save.
+    let error = firstSaveError;
+    let discoveryCoverSkipped = false;
+    const missingDiscoveryCoverColumn = Boolean(
+      firstSaveError &&
+      firstSaveError.message.includes("discovery_image_url") &&
+      /schema cache|column/i.test(firstSaveError.message)
+    );
+    if (missingDiscoveryCoverColumn) {
+      const retry = await supabase.from("profiles").upsert(profilePayload, { onConflict: "id" });
+      error = retry.error;
+      discoveryCoverSkipped = !retry.error;
+    }
 
     if (error) {
       setFeedback({ type: "error", message: error.code === "23505" ? "That storefront address was just taken. Choose another name." : `Failed to save profile: ${error.message}` });
@@ -510,8 +523,10 @@ function ProfileEditContent() {
     });
 
     setFeedback({
-      type: "success",
-      message: role === "business" ? "Business storefront saved successfully." : "Profile saved successfully.",
+      type: discoveryCoverSkipped ? "error" : "success",
+      message: discoveryCoverSkipped
+        ? "Your profile was saved, but its Discover cover image could not be saved yet. The database update is still needed."
+        : role === "business" ? "Business storefront saved successfully." : "Profile saved successfully.",
     });
     setSaving(false);
   };

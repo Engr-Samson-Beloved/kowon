@@ -16,6 +16,13 @@ export async function POST(request: Request) {
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
   const openaiKey = process.env.OPENAI_API_KEY?.trim();
 
+  if (!geminiKey && !openaiKey) {
+    return NextResponse.json(
+      { error: "AI suggestions are not configured on this server yet. You can still edit and save your description." },
+      { status: 503 }
+    );
+  }
+
   if (geminiKey) {
     try {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, {
