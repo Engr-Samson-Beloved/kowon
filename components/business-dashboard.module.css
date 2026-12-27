@@ -1,4 +1,4 @@
-.businessPage {
+.dashboardPage {
   padding-top: 1.15rem !important;
   padding-bottom: 2.5rem !important;
 }
@@ -105,11 +105,11 @@
 .quietActivity>a { display: inline-flex; align-items: center; gap: .35rem; color: #244831; font-weight: 700; }
 
 .catalogue { scroll-margin-top: 105px; }
-.businessPage #business-catalogue { padding-bottom: 5rem; }
+.dashboardPage #business-catalogue,.dashboardPage #provider-catalogue,.dashboardPage #client-projects { padding-bottom: 5rem; }
 .mobileNav { display: none; }
 
 @media (max-width: 760px) {
-  .businessPage { padding: .65rem .75rem 6.5rem !important; }
+  .dashboardPage { padding: .65rem .75rem 6.5rem !important; }
   .businessHome { gap: 1rem; }
   .welcome { align-items: center; flex-direction: row; gap: .35rem; padding: .1rem 0 .2rem; }
   .welcomeCopy { flex: 1; }
@@ -171,7 +171,7 @@
   .mobileNav>a[aria-current="page"] { color: #1c432d; font-weight: 750; }
   .mobileNavAdd { width: 52px; height: 52px; justify-self: center; border-radius: 50%; background: #17462b; color: #fff8e6 !important; box-shadow: 0 4px 12px #173b2b35; }
   .mobileNavAdd svg { stroke-width: 1.8; }
-  .businessPage .catalogue { padding-bottom: 1.5rem; }
+  .dashboardPage .catalogue { padding-bottom: 1.5rem; }
 }
 
 @media (max-width: 390px) {

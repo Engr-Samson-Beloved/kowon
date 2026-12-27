@@ -11,11 +11,9 @@ import {
   Sparkles,
   Plus,
 
-  Building2,
   Share2,
   Check,
   Edit3,
-  ExternalLink,
   MessageSquare,
   Archive,
   Eye,
@@ -564,153 +562,92 @@ export default function ArtisanDashboard() {
 
   const newEnquiriesCount = enquiries.filter((e) => e.status === "new").length;
   const pendingBookingsCount = bookings.filter((b) => b.status === "pending").length;
+  const newRequestsCount = newEnquiriesCount + pendingBookingsCount;
+  const completedOrdersCount = orders.filter((order) => order.order_status === "completed").length;
   const totalViews = analytics.reduce((sum, row) => sum + Number(row.view_count || 0), 0);
-  const totalLeads = enquiries.length + bookings.length + orders.length;
-  const conversionRate = totalViews > 0 ? Math.min(Math.round((totalLeads / totalViews) * 100), 100) : 0;
   const displayName = isBusiness
     ? userProfile?.company_name || userProfile?.full_name || "Business Storefront"
-    : userProfile?.full_name || "My Storefront";
+    : userProfile?.full_name || "Your profile";
 
   return (
     <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground flex flex-col font-sans`}>
       <Navbar />
 
-      <main className={`app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 ${brandStyles.artisanDashboard} ${isBusiness ? businessStyles.businessPage : ""}`}>
-        {isBusiness && <section className={businessStyles.businessHome}>
+      <main className={`app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 ${brandStyles.artisanDashboard} ${businessStyles.dashboardPage}`}>
+        <section className={businessStyles.businessHome}>
           <header className={businessStyles.welcome}>
             <div className={businessStyles.welcomeCopy}>
-              <span className={businessStyles.eyebrow}>Your Kowon business</span>
+              <span className={businessStyles.eyebrow}>{isBusiness ? "Your Kowon business" : "Your work on KÒ WÓN"}</span>
               <h1>Good day, {userProfile?.full_name?.split(" ")[0] || "there"} <span aria-hidden="true">👋</span></h1>
-              <p>Let’s help more people find {displayName}.</p>
+              <p>{isBusiness ? `Let’s help more people find ${displayName}.` : "Let’s help more people discover your skills and services."}</p>
             </div>
             <Link href={storefrontPath} className={businessStyles.profilePreview}>
-              <span className={businessStyles.profilePreviewLabel}>View your page <ArrowRight size={15}/></span>
+              <span className={businessStyles.profilePreviewLabel}>{isBusiness ? "View your page" : "View your profile"} <ArrowRight size={15}/></span>
               <span className={businessStyles.profileAvatar}>{userProfile?.avatar_url ? <Image src={userProfile.avatar_url} alt="" fill sizes="46px" unoptimized /> : displayName.substring(0, 1).toUpperCase()}</span>
             </Link>
           </header>
 
-          <section className={businessStyles.metrics} id="business-insights" aria-label="Business activity">
+          <section className={businessStyles.metrics} id={isBusiness ? "business-insights" : "provider-insights"} aria-label={isBusiness ? "Business activity" : "Work insights"}>
             <div><Eye size={19}/><strong>{compactNumber(totalViews)}</strong><span>Profile views</span></div>
-            <div><Package size={19}/><strong>{compactNumber(orders.length)}</strong><span>Orders</span></div>
-            <div><Wallet size={19}/><strong>{compactSales}</strong><span>Total sales</span></div>
-            <div><MessageSquare size={19}/><strong>{compactNumber(newEnquiriesCount)}</strong><span>New enquiries</span></div>
+            <div><Package size={19}/><strong>{compactNumber(isBusiness ? orders.length : completedOrdersCount)}</strong><span>{isBusiness ? "Orders" : "Completed jobs"}</span></div>
+            <div><Wallet size={19}/><strong>{compactSales}</strong><span>{isBusiness ? "Total sales" : "Earnings"}</span></div>
+            <div><MessageSquare size={19}/><strong>{compactNumber(isBusiness ? newEnquiriesCount : newRequestsCount)}</strong><span>{isBusiness ? "New enquiries" : "New requests"}</span></div>
           </section>
 
           <section className={businessStyles.nextStep}>
             <div className={businessStyles.nextStepMark}><Sparkles size={24}/></div>
             <div className={businessStyles.nextStepCopy}>
-              <span>Grow faster on KÒ WÓN</span>
-              <h2>{!userProfile?.storefront_published ? "Finish your storefront" : products.length === 0 ? "Add your first product" : "Keep your catalogue fresh"}</h2>
-              <p>{!userProfile?.storefront_published ? "Add your business details and photos, then publish when you’re ready." : products.length === 0 ? "Show what you sell with a photo, price and a short description." : "New photos and clear product details help customers know what you offer."}</p>
+              <span>{isBusiness ? "Grow your business on KÒ WÓN" : "Grow your work on KÒ WÓN"}</span>
+              <h2>{!userProfile?.storefront_published ? (isBusiness ? "Finish your storefront" : "Complete your public profile") : isBusiness && products.length === 0 ? "Add your first product" : !isBusiness && gigs.length === 0 ? "Add your first service" : isBusiness ? "Keep your catalogue fresh" : "Keep your work easy to find"}</h2>
+              <p>{!userProfile?.storefront_published ? (isBusiness ? "Add your business details and photos, then publish when you’re ready." : "Add your area, a short introduction and a clear profile photo.") : isBusiness && products.length === 0 ? "Show what you sell with a photo, price and a short description." : !isBusiness && gigs.length === 0 ? "Tell people what you can help with, how much it costs and when you’re available." : isBusiness ? "New photos and clear product details help customers know what you offer." : "Keep your services and portfolio up to date so customers know how to hire you."}</p>
             </div>
             <div className={businessStyles.nextStepChart} aria-hidden="true"><span/><span/><span/><span/><i/></div>
-            <Link href={!userProfile?.storefront_published ? "/profile/edit" : "#business-catalogue"} onClick={!userProfile?.storefront_published ? undefined : () => { setActiveSubTab("products"); setIsAddingProduct(true); }} className={businessStyles.nextStepButton}>{!userProfile?.storefront_published ? "Set up storefront" : "Add a product"}<ArrowRight size={16}/></Link>
+            <Link href={!userProfile?.storefront_published ? "/profile/edit" : isBusiness ? "#business-catalogue" : "#provider-catalogue"} onClick={!userProfile?.storefront_published ? undefined : () => { setActiveSubTab(isBusiness ? "products" : "showcase"); if (isBusiness) setIsAddingProduct(true); else setIsAddingGig(true); }} className={businessStyles.nextStepButton}>{!userProfile?.storefront_published ? (isBusiness ? "Set up storefront" : "Complete profile") : isBusiness ? "Add a product" : "Add a service"}<ArrowRight size={16}/></Link>
           </section>
 
-          <div className={businessStyles.sectionHeading}><h2>Your business</h2><Link href="/profile/edit">Manage everything <ArrowRight size={16}/></Link></div>
+          <div className={businessStyles.sectionHeading}><h2>{isBusiness ? "Your business" : "Your profile"}</h2><Link href="/profile/edit">Manage everything <ArrowRight size={16}/></Link></div>
           <section className={businessStyles.businessCard}>
             <div className={businessStyles.businessIdentity}>
-              <span className={businessStyles.businessLogo}>{userProfile?.avatar_url ? <Image src={userProfile.avatar_url} alt="" fill sizes="66px" unoptimized /> : <Store size={26}/>}</span>
-              <div><h2>{displayName}{userProfile?.business_verified && <span className={businessStyles.verifiedMark} title="Verified business"><CheckCircle2 size={17}/></span>}</h2><p>{userProfile?.skill_category || "Local business"}<span className={businessStyles.businessLocation}><MapPin size={14}/>{userProfile?.location || "Add your area in your profile"}</span></p></div>
+              <label className={`${businessStyles.businessLogo} cursor-pointer`} title="Choose a profile photo">
+                {isUploading ? <span className="inline-block h-5 w-5 border-2 border-current border-t-transparent rounded-full animate-spin" /> : userProfile?.avatar_url ? <Image src={userProfile.avatar_url} alt="" fill sizes="66px" unoptimized /> : <span>{isBusiness ? <Store size={26}/> : displayName.substring(0, 1).toUpperCase()}</span>}
+                <input aria-label="Upload a profile photo" type="file" accept="image/*" onChange={handleAvatarUpload} className="sr-only" disabled={isUploading} />
+              </label>
+              <div><h2>{displayName}{isBusiness && userProfile?.business_verified && <span className={businessStyles.verifiedMark} title="Verified business"><CheckCircle2 size={17}/></span>}</h2><p>{userProfile?.skill_category || (isBusiness ? "Local business" : "Independent talent")}<span className={businessStyles.businessLocation}><MapPin size={14}/>{userProfile?.location || "Add your area in your profile"}</span></p></div>
               <Link href="/profile/edit" className={businessStyles.editProfile}>Edit profile <ChevronRight size={16}/></Link>
             </div>
             <div className={businessStyles.quickActions}>
-              <button type="button" onClick={() => { setActiveSubTab("products"); setIsAddingProduct(true); document.getElementById("business-catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}><Package size={20}/><span>Add products</span></button>
-              <Link href="/profile/edit"><Store size={20}/><span>Update store</span></Link>
-              <button type="button" onClick={() => { setActiveSubTab("showcase"); setIsAddingGig(true); document.getElementById("business-catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}><Briefcase size={20}/><span>Add a service</span></button>
+              <button type="button" onClick={() => { setActiveSubTab(isBusiness ? "products" : "showcase"); if (isBusiness) setIsAddingProduct(true); else setIsAddingGig(true); document.getElementById(isBusiness ? "business-catalogue" : "provider-catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{isBusiness ? <Package size={20}/> : <Briefcase size={20}/>}<span>{isBusiness ? "Add products" : "Add a service"}</span></button>
+              {isBusiness ? <Link href="/profile/edit"><Store size={20}/><span>Update store</span></Link> : <button type="button" onClick={() => { setActiveSubTab("products"); setIsAddingProduct(true); document.getElementById("provider-catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}><Package size={20}/><span>Add products</span></button>}
+              {!isBusiness && <button type="button" onClick={handleCopyStorefront}>{copiedLink ? <Check size={20}/> : <Share2 size={20}/>}<span>{copiedLink ? "Link copied" : "Share profile"}</span></button>}
               <Link href="/dashboard/inbox"><MessageSquare size={20}/><span>Messages</span></Link>
             </div>
           </section>
 
           <section className={businessStyles.contentSection}>
-            <div className={businessStyles.sectionHeading}><h2>Your content</h2><button type="button" onClick={() => { setActiveSubTab("products"); document.getElementById("business-catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>See all <ArrowRight size={16}/></button></div>
+            <div className={businessStyles.sectionHeading}><h2>{isBusiness ? "Your content" : "Your work"}</h2><button type="button" onClick={() => { setActiveSubTab(isBusiness ? "products" : "showcase"); document.getElementById(isBusiness ? "business-catalogue" : "provider-catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>See all <ArrowRight size={16}/></button></div>
             <div className={businessStyles.contentGrid}>
               {[...products.map((item) => ({ type: "product" as const, id: item.id, title: item.title, category: item.category, image: item.image_url, price: `₦${item.price.toLocaleString("en-NG")}`, status: item.status || (item.is_active ? "published" : "draft"), item })), ...gigs.map((item) => ({ type: "service" as const, id: item.id, title: item.title, category: item.category, image: item.image_url, price: item.pricing_type === "quote" ? "Ask for a quote" : `From ₦${item.starting_price.toLocaleString("en-NG")}`, status: item.status || (item.is_active ? "published" : "draft"), item }))].slice(0, 3).map((entry) => <button type="button" key={`${entry.type}-${entry.id}`} className={businessStyles.contentCard} onClick={() => { if (entry.type === "product") { setActiveSubTab("products"); startEditProduct(entry.item); } else { setActiveSubTab("showcase"); startEditGig(entry.item); } document.getElementById("business-catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
                 <span className={businessStyles.contentPhoto}>{entry.image ? <Image src={entry.image} alt="" fill sizes="(max-width: 760px) 46vw, 28vw" unoptimized /> : <span>{entry.type === "product" ? <Package size={30}/> : <Briefcase size={30}/>}</span>}<small className={entry.status === "published" ? businessStyles.published : businessStyles.draft}>{entry.status === "published" ? "Published" : entry.status === "archived" ? "Archived" : "Draft"}</small></span>
                 <span className={businessStyles.contentDetails}><strong>{entry.title}</strong><small>{entry.category} · {entry.price}</small></span><span className={businessStyles.moreDots} aria-hidden="true">···</span>
               </button>)}
-              {products.length + gigs.length === 0 && <div className={businessStyles.emptyContent}><Package size={25}/><div><strong>Your storefront is ready for its first listing</strong><p>Add a product or service and it will appear here.</p></div><button type="button" onClick={() => { setActiveSubTab("products"); setIsAddingProduct(true); document.getElementById("business-catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>Add a product <ArrowRight size={15}/></button></div>}
+              {products.length + gigs.length === 0 && <div className={businessStyles.emptyContent}><Package size={25}/><div><strong>{isBusiness ? "Your storefront is ready for its first listing" : "Your profile is ready for your first service"}</strong><p>{isBusiness ? "Add a product or service and it will appear here." : "Describe your service and it will appear on your profile."}</p></div><button type="button" onClick={() => { setActiveSubTab(isBusiness ? "products" : "showcase"); if (isBusiness) setIsAddingProduct(true); else setIsAddingGig(true); document.getElementById(isBusiness ? "business-catalogue" : "provider-catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{isBusiness ? "Add a product" : "Add a service"} <ArrowRight size={15}/></button></div>}
             </div>
           </section>
 
           <section className={businessStyles.recentActivity}>
             <div className={businessStyles.sectionHeading}><h2>Recent activity</h2><Link href="/dashboard/inbox">See all <ArrowRight size={16}/></Link></div>
-            {orders[0] ? <div className={businessStyles.activityItem}><span className={businessStyles.activityIcon}><Package size={20}/></span><div><strong>{orders[0].title}</strong><p>{orders[0].order_status.replaceAll("_", " ")} · ₦{orders[0].amount.toLocaleString("en-NG")}</p></div><time dateTime={orders[0].created_at}>{new Date(orders[0].created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}</time></div> : newEnquiriesCount > 0 ? <div className={businessStyles.activityItem}><span className={businessStyles.activityIcon}><MessageSquare size={20}/></span><div><strong>{newEnquiriesCount} new customer {newEnquiriesCount === 1 ? "message" : "messages"}</strong><p>Reply to questions about your products and services.</p></div><Link href="/dashboard/inbox">Reply <ArrowRight size={15}/></Link></div> : <div className={businessStyles.quietActivity}><span>When a customer contacts you or places an order, you’ll see it here.</span><Link href="/discover">See what customers can discover <ArrowRight size={15}/></Link></div>}
+            {orders[0] ? <div className={businessStyles.activityItem}><span className={businessStyles.activityIcon}><Package size={20}/></span><div><strong>{orders[0].title}</strong><p>{orders[0].order_status.replaceAll("_", " ")} · ₦{orders[0].amount.toLocaleString("en-NG")}</p></div><time dateTime={orders[0].created_at}>{new Date(orders[0].created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}</time></div> : newRequestsCount > 0 ? <div className={businessStyles.activityItem}><span className={businessStyles.activityIcon}><MessageSquare size={20}/></span><div><strong>{newRequestsCount} new {isBusiness ? "customer" : "work"} {newRequestsCount === 1 ? "request" : "requests"}</strong><p>{isBusiness ? "Reply to questions about your products and services." : "Check your inbox and bookings to follow up."}</p></div><Link href="/dashboard/inbox">View messages <ArrowRight size={15}/></Link></div> : <div className={businessStyles.quietActivity}><span>When someone contacts you or places an order, you’ll see it here.</span><Link href="/discover">{isBusiness ? "See what customers can discover" : "Find new work opportunities"} <ArrowRight size={15}/></Link></div>}
           </section>
-        </section>}
-
-        {!isBusiness && <section className={`lg:col-span-12 ${brandStyles.artisanHero}`}>
-          <div className={brandStyles.artisanHeroCopy}>
-            <span className="eyebrow">{isBusiness ? "Your business on Kowon" : "Your work on Kowon"}</span>
-            <h1>{displayName}</h1>
-            <p>Your place to show what you make, meet customers, and keep work moving.</p>
-            <div className={brandStyles.artisanHeroActions}>
-              <Link href={storefrontPath} className="button-primary">View public storefront <ExternalLink className="h-4 w-4" /></Link>
-              <button type="button" onClick={handleCopyStorefront} className="button-secondary">
-                {copiedLink ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
-                {copiedLink ? "Link copied" : "Share your page"}
-              </button>
-            </div>
-          </div>
-          <div className={brandStyles.artisanHeroPortrait}>
-            {userProfile?.avatar_url ? <img src={userProfile.avatar_url} alt="" /> : <span>{displayName.substring(0, 2).toUpperCase()}</span>}
-            <small>{userProfile?.skill_category || (isBusiness ? "Local business" : "Independent talent")}</small>
-          </div>
-        </section>}
+        </section>
 
         {/* Left Columns */}
-        {!isBusiness && <div className="lg:col-span-4 space-y-6">
-          {/* Profile Overview */}
-          <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
-            <div className="flex items-center gap-4">
-              <label className="cursor-pointer block relative h-14 w-14 rounded-full overflow-hidden border border-border hover:border-primary transition-all duration-300 shrink-0">
-                {isUploading ? (
-                  <div className="h-full w-full bg-neutral-100 flex items-center justify-center">
-                    <span className="inline-block h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                  </div>
-                ) : userProfile?.avatar_url ? (
-                  <img src={userProfile.avatar_url} alt={displayName} className="h-full w-full object-cover" />
-                ) : (
-                  <div className="h-full w-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
-                    {displayName.substring(0, 2).toUpperCase()}
-                  </div>
-                )}
-                <input aria-label="Upload a photo" type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" disabled={isUploading} />
-              </label>
-              <div className="min-w-0">
-                <h3 className="text-sm font-bold text-foreground truncate">{displayName}</h3>
-                <p className="text-xs text-stone-600 truncate">
-                  {userProfile?.skill_category || userProfile?.school || "Independent Provider"}
-                </p>
-                <span className="bg-primary/20 text-primary border border-primary/30 text-xs font-bold px-2 py-0.5 mt-1 inline-flex items-center gap-1">
-                  {isBusiness && <Building2 className="h-3 w-3" />}
-                  {isBusiness ? "Business Owner" : "Independent Talent"}
-                </span>
-              </div>
-            </div>
-
-            <div className="pt-3 border-t border-border flex flex-wrap gap-2">
-              <Link
-                href="/profile/edit"
-                className="flex-1 text-center border border-border text-xs font-bold px-3 py-2 hover:border-primary transition-colors flex items-center justify-center gap-1.5"
-              >
-                Edit profile
-                <Edit3 className="h-3.5 w-3.5" />
-              </Link>
-              <Link
-                href="/dashboard/inbox"
-                className="flex-1 text-center bg-primary/10 text-primary border border-primary/20 text-xs font-bold px-3 py-2 hover:bg-primary hover:text-primary-foreground transition-colors flex items-center justify-center gap-1.5"
-              >
-                <MessageSquare className="h-3.5 w-3.5" />
-                Messages
-              </Link>
-            </div>
-          </div>
-
+        {!isBusiness && <details className="lg:col-span-4 rounded-2xl border border-border bg-card p-4">
+          <summary className="cursor-pointer text-sm font-bold text-foreground">More insights and payout details</summary>
+          <div className="mt-4 space-y-6">
           {/* Financial Status */}
           <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
-            <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
-              Financial Status
+              <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
+                Payout overview
             </span>
 
             <div className="grid grid-cols-2 gap-4">
@@ -740,7 +677,7 @@ export default function ArtisanDashboard() {
           <div className="bg-card rounded-2xl border border-border p-6 space-y-6">
             <div className="flex items-center justify-between">
               <span className="text-sm normal-case tracking-normal text-stone-600 font-bold">
-                Revenue Goal Tracker
+                Earnings goal
               </span>
               <button
                 onClick={() => setIsEditingGoal(!isEditingGoal)}
@@ -808,7 +745,7 @@ export default function ArtisanDashboard() {
           <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-sm normal-case tracking-normal text-stone-600 font-bold">
-                Profile Status
+                Your profile level
               </span>
               <span className="bg-orange-500/10 text-orange-600 border-orange-500/20 text-xs font-bold px-2 py-0.5 border">
                 {artisanRank}
@@ -835,30 +772,8 @@ export default function ArtisanDashboard() {
             )}
           </div>
 
-          {/* Business Analytics */}
-          <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm normal-case tracking-normal text-stone-600 font-bold flex items-center gap-1.5">
-                <BarChart3 className="h-4 w-4 text-primary" />
-                Storefront Insights
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-3 text-sm">
-              <div className="bg-background border border-border p-3">
-                <span className="text-xs text-stone-500 block">Profile & Listing Views</span>
-                <strong className="text-lg font-bold">{totalViews.toLocaleString()}</strong>
-              </div>
-              <div className="bg-background border border-border p-3">
-                <span className="text-xs text-stone-500 block">Enquiries & Bookings</span>
-                <strong className="text-lg font-bold">{enquiries.length + bookings.length}</strong>
-              </div>
-              <div className="bg-background border border-border p-3 col-span-2 flex items-center justify-between">
-                <span className="text-xs text-stone-500">Lead Conversion</span>
-                <strong className="text-sm font-bold text-primary">{conversionRate}%</strong>
-              </div>
-            </div>
           </div>
-        </div>}
+        </details>}
 
         {/* Right Columns */}
         <div className={`${isBusiness ? "lg:col-span-12" : "lg:col-span-8"} space-y-8`}>
@@ -948,7 +863,7 @@ export default function ArtisanDashboard() {
           </div>
 
           {/* Catalogue, Enquiries & Offers */}
-          <div id={isBusiness ? "business-catalogue" : undefined} className={`space-y-6 ${isBusiness ? businessStyles.catalogue : ""}`}>
+          <div id={isBusiness ? "business-catalogue" : "provider-catalogue"} className={`space-y-6 ${businessStyles.catalogue}`}>
             <div className="flex flex-wrap justify-between items-center gap-3 border-b border-border pb-2">
               <div className="flex flex-wrap gap-5 text-sm font-semibold">
                 <button
@@ -1341,11 +1256,9 @@ export default function ArtisanDashboard() {
                     </div>
                     {newProductImageUrl && (
                       <div className="pt-2 flex flex-wrap items-center gap-3">
-                        <img
-                          src={newProductImageUrl}
-                          alt="Product preview"
-                          className="h-14 w-14 object-cover border border-border"
-                        />
+                        <div className="relative h-14 w-14 shrink-0 overflow-hidden border border-border">
+                          <Image src={newProductImageUrl} alt="Product preview" fill sizes="56px" unoptimized className="object-cover" />
+                        </div>
                         <AiProductPhotoEnhancer
                           imageSource={newProductImageUrl}
                           onApply={async ({ file }) => {
@@ -1600,13 +1513,13 @@ export default function ArtisanDashboard() {
           </div>
         </div>
       </main>
-      {isBusiness && <nav className={businessStyles.mobileNav} aria-label="Business dashboard navigation">
+      <nav className={businessStyles.mobileNav} aria-label={isBusiness ? "Business dashboard navigation" : "Talent dashboard navigation"}>
         <Link href="/dashboard/artisan" aria-current="page"><Home size={20}/><span>Home</span></Link>
-        <a href="#business-insights"><BarChart3 size={20}/><span>Insights</span></a>
-        <button type="button" className={businessStyles.mobileNavAdd} aria-label="Add product" onClick={() => { setActiveSubTab("products"); setIsAddingProduct(true); document.getElementById("business-catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}><CirclePlus size={30}/></button>
-        <a href="#business-catalogue" onClick={() => setActiveSubTab("products")}><Package size={20}/><span>Content</span></a>
+        <a href={isBusiness ? "#business-insights" : "#provider-insights"}><BarChart3 size={20}/><span>Insights</span></a>
+        <button type="button" className={businessStyles.mobileNavAdd} aria-label={isBusiness ? "Add product" : "Add service"} onClick={() => { setActiveSubTab(isBusiness ? "products" : "showcase"); if (isBusiness) setIsAddingProduct(true); else setIsAddingGig(true); document.getElementById(isBusiness ? "business-catalogue" : "provider-catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}><CirclePlus size={30}/></button>
+        <a href={isBusiness ? "#business-catalogue" : "#provider-catalogue"} onClick={() => setActiveSubTab(isBusiness ? "products" : "showcase")}><Package size={20}/><span>{isBusiness ? "Content" : "Services"}</span></a>
         <Link href="/dashboard/inbox"><MessageSquare size={20}/><span>Messages</span></Link>
-      </nav>}
+      </nav>
       <ReceiptModal receipt={activeReceipt} onClose={() => setActiveReceipt(null)} />
     </div>
   );

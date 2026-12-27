@@ -3,6 +3,7 @@
 import CoinLoader from "@/components/coin-loader";
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   Wallet,
@@ -12,20 +13,22 @@ import {
   Clock,
   CheckCircle2,
   X,
-  Sparkles,
   MapPin,
-  Camera,
-  Loader2,
   Building2,
   Edit3,
   ExternalLink,
   Calendar,
   MessageSquare,
   Printer,
+  ArrowRight,
+  Home,
+  BarChart3,
+  CirclePlus,
 } from "lucide-react";
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
 import brandStyles from "@/components/brand.module.css";
+import dashboardStyles from "@/components/business-dashboard.module.css";
 import BusinessProducts from "@/components/business-products";
 import OrderReviewAction from "@/components/order-review-modal";
 import BookingsPanel from "@/components/bookings-panel";
@@ -179,9 +182,11 @@ export default function ClientDashboard() {
       setPageLoading(false);
     };
     init();
-  }, [fetchOrders, fetchBookings, fetchSentEnquiries, fetchProjects, fetchFinancials, fetchReviewsByUser]);
+  }, [router, fetchOrders, fetchBookings, fetchSentEnquiries, fetchProjects, fetchFinancials, fetchReviewsByUser]);
 
   const activeHiresCount = orders.filter(o => o.order_status !== "completed" && o.order_status !== "cancelled").length;
+  const clientDisplayName = profile?.company_name || profile?.full_name || "there";
+  const compactNumber = (value: number) => new Intl.NumberFormat("en-NG", { notation: "compact", maximumFractionDigits: 1 }).format(value);
 
   // Avatar upload
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -291,26 +296,32 @@ export default function ClientDashboard() {
     <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground flex flex-col font-sans`}>
       <Navbar />
 
-      <main className="app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <main className={`app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 ${dashboardStyles.dashboardPage}`}>
         <div className="lg:col-span-12 page-heading">
           <div>
-            <span className="eyebrow">My account</span>
-            <h1>{profile?.company_name || "My jobs"}</h1>
-            <p>Post what you need, manage your business profile, and keep track of your current jobs.</p>
+            <span className="eyebrow">Your Kowon workspace</span>
+            <h1>Good day, {clientDisplayName.split(" ")[0]} 👋</h1>
+            <p>Find the right people, manage your projects and keep your work moving.</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Link href="/profile/edit" className="button-secondary flex items-center gap-1.5">
-              <Edit3 className="h-4 w-4" />
-              {profile?.company_name ? "Edit business profile" : "Create business profile"}
-            </Link>
-            <Link href="/dashboard/inbox" className="button-secondary">Read my messages</Link>
+            <button type="button" onClick={() => { setIsPostingTender(true); document.getElementById("client-projects")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="button-primary flex items-center gap-1.5">
+              <Plus className="h-4 w-4" /> Post a project
+            </button>
+            <Link href="/discover" className="button-secondary flex items-center gap-1.5">Find a service <ArrowRight className="h-4 w-4" /></Link>
           </div>
         </div>
+
+        <section className={`${dashboardStyles.metrics} lg:col-span-12`} id="client-insights" aria-label="Your activity">
+          <div><Users size={19}/><strong>{compactNumber(activeHiresCount)}</strong><span>Active hires</span></div>
+          <div><FolderKanban size={19}/><strong>{compactNumber(projects.length)}</strong><span>Projects</span></div>
+          <div><Wallet size={19}/><strong>₦{compactNumber(financials.locked_escrow)}</strong><span>On hold</span></div>
+          <div><Wallet size={19}/><strong>₦{compactNumber(financials.total_spent)}</strong><span>Total spent</span></div>
+        </section>
 
         {(!profile?.bio || !profile?.location) && (
           <div className="lg:col-span-12 bg-card rounded-2xl border border-primary/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <Building2 className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                  <Building2 className="h-5 w-5 text-primary shrink-0 mt-0.5" />
               <div>
                 <h2 className="text-sm font-bold">
                   {profile?.role === "business" ? "Complete your business storefront" : "Complete your profile"}
@@ -341,7 +352,7 @@ export default function ClientDashboard() {
                     <span className="inline-block h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                   </div>
                 ) : profile?.avatar_url ? (
-                  <img src={profile.avatar_url} alt="Avatar" className="h-full w-full object-cover" />
+                  <Image src={profile.avatar_url} alt="Avatar" fill sizes="56px" unoptimized className="object-cover" />
                 ) : (
                   <div className="h-full w-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm normal-case">
                     {(profile?.company_name || profile?.full_name || "CL").substring(0, 2).toUpperCase()}
@@ -350,13 +361,13 @@ export default function ClientDashboard() {
                 <input aria-label="Upload a photo" type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" disabled={isUploading} />
               </label>
               <div className="min-w-0">
-                <h3 className="text-sm font-bold truncate">{profile?.company_name || profile?.full_name || "Business Owner"}</h3>
+                <h3 className="text-sm font-bold truncate">{profile?.company_name || profile?.full_name || "Your profile"}</h3>
                 {profile?.company_name && profile?.full_name && (
                   <p className="text-xs text-stone-600 truncate">{profile.full_name}</p>
                 )}
                 <p className="text-sm text-stone-600 truncate">{profile?.email}</p>
                 <span className="bg-primary/20 text-primary border border-primary/30 text-xs normal-case font-bold px-2 py-0.5 tracking-normal mt-1 inline-block">
-                  Business Profile
+                  {profile?.role === "business" ? "Business profile" : "Customer profile"}
                 </span>
               </div>
             </div>
@@ -559,7 +570,7 @@ export default function ClientDashboard() {
           )}
 
           {/* Projects / Tenders */}
-          <div className="space-y-4">
+          <div id="client-projects" className="space-y-4">
             <div className="flex justify-between items-center border-b border-border pb-2">
               <h2 className="font-sans text-2xl font-bold flex items-center gap-2">
                 <FolderKanban className="h-6 w-6 text-primary shrink-0" /> My Projects
@@ -643,6 +654,14 @@ export default function ClientDashboard() {
         </div>
         {userId && <BusinessProducts userId={userId} />}
       </main>
+
+      <nav className={dashboardStyles.mobileNav} aria-label="Customer dashboard navigation">
+        <Link href="/dashboard/client" aria-current="page"><Home size={20}/><span>Home</span></Link>
+        <a href="#client-insights"><BarChart3 size={20}/><span>Insights</span></a>
+        <button type="button" className={dashboardStyles.mobileNavAdd} aria-label="Post a project" onClick={() => { setIsPostingTender(true); document.getElementById("client-projects")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}><CirclePlus size={30}/></button>
+        <a href="#client-projects"><FolderKanban size={20}/><span>Projects</span></a>
+        <Link href="/dashboard/inbox"><MessageSquare size={20}/><span>Messages</span></Link>
+      </nav>
 
       {/* MODAL: Pitches Review */}
       {activeTenderForBids && selectedTender && (
