@@ -1,7 +1,11 @@
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
 import type { Profile, UserRole } from "@/lib/types";
 
-export const GOOGLE_OAUTH_REDIRECT_URL = "https://kowon.ng/auth/callback";
+export function getGoogleOAuthRedirectUrl(): string {
+  return typeof window !== "undefined"
+    ? `${window.location.origin}/auth/callback`
+    : "https://app.kowon.ng/auth/callback";
+}
 
 const POST_AUTH_REDIRECT_KEY = "kowon_post_auth_redirect";
 

@@ -8,6 +8,7 @@ import { supabase, syncAuthCookie } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
 import AiBusinessDescription from "@/components/ai-business-description";
 import brandStyles from "@/components/brand.module.css";
+import setupStyles from "./profile-edit.module.css";
 import {
   ensureUserProfile,
   getDashboardPath,
@@ -131,11 +132,10 @@ function ProfileEditContent() {
   const [locating, setLocating] = useState(false);
 
   useEffect(() => {
-    if (!userId || !slug) { setSlugStatus(""); return; }
-    if (!isStorefrontHandleAvailableFormat(slug)) { setSlugStatus("Choose a different name"); return; }
-    setSlugStatus("Checking address…");
+    if (!userId || !slug || !isStorefrontHandleAvailableFormat(slug)) return;
     let active = true;
     const timer = window.setTimeout(async () => {
+      setSlugStatus("Checking address…");
       const { data, error } = await supabase.rpc("storefront_handle_available", { candidate: slug });
       if (active) setSlugStatus(error ? "Availability check unavailable" : data ? "Address available" : "Address taken");
     }, 350);
@@ -569,6 +569,7 @@ function ProfileEditContent() {
   const isBusiness = role === "business";
   const isTalent = role === "talent" || role === "student";
   const isProvider = isProviderRole(role);
+  const currentSlugStatus = !userId || !slug ? "" : !isStorefrontHandleAvailableFormat(slug) ? "Choose a different name" : slugStatus;
   const publicPath = getStorefrontPath({ id: userId || "", slug: slug || null });
   const shareableStorefront = isProvider && savedSlug && storefrontPublished ? storefrontUrl(savedSlug) : null;
 
@@ -602,7 +603,7 @@ function ProfileEditContent() {
 
   if (loading) {
     return (
-      <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground`}>
+      <div className={`${brandStyles.market} ${brandStyles.workspace} ${setupStyles.setupPage} min-h-screen bg-background text-foreground`}>
         <Navbar />
         <div className="flex items-center justify-center h-[60vh]">
           <CoinLoader />
@@ -612,13 +613,13 @@ function ProfileEditContent() {
   }
 
   return (
-    <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground`}>
+    <div className={`${brandStyles.market} ${brandStyles.workspace} ${setupStyles.setupPage} min-h-screen bg-background text-foreground`}>
       <Navbar />
 
-      <main className="app-container w-full px-4 sm:px-6 lg:px-8 py-12">
-        <form onSubmit={handleSave} className="max-w-2xl mx-auto space-y-8">
+      <main className={`app-container w-full px-4 sm:px-6 lg:px-8 py-12 ${setupStyles.setupMain}`}>
+        <form onSubmit={handleSave} className={`max-w-2xl mx-auto space-y-8 ${setupStyles.setupForm}`}>
           {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 ${setupStyles.setupHeading}`}>
             <div>
               <h1 className="font-sans text-2xl font-bold">
                 {isBusiness
@@ -654,6 +655,12 @@ function ProfileEditContent() {
               </Link>
             </div>
           </div>
+
+          {isBusiness && <ol className={setupStyles.setupSteps} aria-label="Storefront setup steps">
+            <li><span>1</span><div><strong>Your business</strong><small>Name, category and area</small></div></li>
+            <li><span>2</span><div><strong>Photos & products</strong><small>Add products from your business home</small></div></li>
+            <li><span>3</span><div><strong>Publish & share</strong><small>Choose when your page goes live</small></div></li>
+          </ol>}
 
           {/* Account Type Switcher */}
           {role !== "admin" && (
@@ -769,8 +776,8 @@ function ProfileEditContent() {
                   />
                   <span className="text-xs text-stone-500 shrink-0">.kowon.ng</span>
                 </div>
-                {slugStatus && <p className="text-sm text-stone-600 mt-1" role="status">{slugStatus}</p>}
-                {slugStatus === "Address taken" && <p className="text-sm text-stone-600">Try: {storefrontSuggestions(slug).map((idea) => <button type="button" key={idea} onClick={() => { setSlug(idea); setSlugStatus(""); }} className="underline text-primary mr-2">{idea}</button>)}</p>}
+                {currentSlugStatus && <p className="text-sm text-stone-600 mt-1" role="status">{currentSlugStatus}</p>}
+                {currentSlugStatus === "Address taken" && <p className="text-sm text-stone-600">Try: {storefrontSuggestions(slug).map((idea) => <button type="button" key={idea} onClick={() => { setSlug(idea); setSlugStatus(""); }} className="underline text-primary mr-2">{idea}</button>)}</p>}
                 <button
                   type="button"
                   onClick={handleCopyLink}
@@ -1181,7 +1188,7 @@ function ProfileEditContent() {
           )}
 
           {/* Save Button */}
-          <div className="flex items-center justify-between pt-2">
+          <div className={`flex items-center justify-between pt-2 ${setupStyles.setupSave}`}>
             <button
               type="button"
               onClick={() => router.push(getDashboardPath(role))}

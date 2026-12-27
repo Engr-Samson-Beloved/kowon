@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BrandShell from "@/components/brand-shell";
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
-import { ensureUserProfile, getDashboardPath, GOOGLE_OAUTH_REDIRECT_URL } from "@/lib/auth-helpers";
+import { ensureUserProfile, getDashboardPath, getGoogleOAuthRedirectUrl } from "@/lib/auth-helpers";
 import { BUSINESS_CATEGORIES, NIGERIAN_UNIVERSITIES, SKILL_CATEGORIES } from "@/lib/types";
 import {
   User,
@@ -197,7 +197,7 @@ export default function SignupPage() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: GOOGLE_OAUTH_REDIRECT_URL,
+          redirectTo: getGoogleOAuthRedirectUrl(),
         },
       });
       if (error) {

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import CoinLoader from "@/components/coin-loader";
 import { useRouter } from "next/navigation";
 import {
@@ -23,10 +24,19 @@ import {
   Briefcase,
   BarChart3,
   Printer,
+  MapPin,
+  Store,
+  Package,
+  Home,
+  CirclePlus,
+  ChevronRight,
+  CheckCircle2,
+  ArrowRight,
 } from "lucide-react";
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
 import brandStyles from "@/components/brand.module.css";
+import businessStyles from "@/components/business-dashboard.module.css";
 import ReviewsSection, { type ReviewWithReviewer } from "@/components/reviews-section";
 import OrderReviewAction from "@/components/order-review-modal";
 import BookingsPanel from "@/components/bookings-panel";
@@ -159,13 +169,14 @@ export default function ArtisanDashboard() {
       .eq("artisan_id", uid)
       .order("created_at", { ascending: false });
     if (data) {
-      const clientIds = data.map((p: any) => p.project?.client_id).filter(Boolean);
+      const proposalRows = data as (Proposal & { project?: { title: string; budget: number; client_id: string } | null })[];
+      const clientIds = proposalRows.flatMap((proposal) => proposal.project?.client_id ? [proposal.project.client_id] : []);
       const profilesMap = await fetchPublicProfilesMap(clientIds);
       setPitches(
-        data.map((p: any) => ({
-          ...p,
-          project: p.project
-            ? { ...p.project, client: profilesMap[p.project.client_id] }
+        proposalRows.map((proposal) => ({
+          ...proposal,
+          project: proposal.project
+            ? { ...proposal.project, client: profilesMap[proposal.project.client_id] }
             : undefined,
         }))
       );
@@ -180,8 +191,9 @@ export default function ArtisanDashboard() {
       .neq("order_status", "cancelled")
       .order("created_at", { ascending: false });
     if (data) {
-      const profilesMap = await fetchPublicProfilesMap(data.map((o: any) => o.client_id));
-      setOrders(data.map((o: any) => ({ ...o, client: profilesMap[o.client_id] })) as Order[]);
+      const orderRows = data as Order[];
+      const profilesMap = await fetchPublicProfilesMap(orderRows.map((order) => order.client_id));
+      setOrders(orderRows.map((order) => ({ ...order, client: profilesMap[order.client_id] })));
     }
   }, []);
 
@@ -192,8 +204,9 @@ export default function ArtisanDashboard() {
       .eq("provider_id", uid)
       .order("created_at", { ascending: false });
     if (data) {
-      const profilesMap = await fetchPublicProfilesMap(data.map((b: any) => b.customer_id));
-      setBookings(data.map((b: any) => ({ ...b, customer: profilesMap[b.customer_id] })) as Booking[]);
+      const bookingRows = data as Booking[];
+      const profilesMap = await fetchPublicProfilesMap(bookingRows.map((booking) => booking.customer_id));
+      setBookings(bookingRows.map((booking) => ({ ...booking, customer: profilesMap[booking.customer_id] })));
     }
   }, []);
 
@@ -287,6 +300,10 @@ export default function ArtisanDashboard() {
   const storefrontPath = getStorefrontPath(userProfile, userId || undefined);
   const artisanRank = userProfile?.rank || "Bronze";
   const { available_earnings: availableEarnings, locked_escrow: lockedEscrow, total_completed_earnings: totalCompletedEarnings } = financials;
+  const compactNumber = (value: number) => new Intl.NumberFormat("en-NG", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+  const compactSales = totalCompletedEarnings >= 1000
+    ? new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", notation: "compact", maximumFractionDigits: 1 }).format(totalCompletedEarnings)
+    : `₦${totalCompletedEarnings.toLocaleString("en-NG")}`;
   const progressPercent = Math.min(
     Math.round(((availableEarnings + lockedEscrow + totalCompletedEarnings) / Math.max(parseFloat(goalTarget || "1"), 1)) * 100),
     100
@@ -317,14 +334,15 @@ export default function ArtisanDashboard() {
     }
     const ext = file.name.split(".").pop() || "png";
     const filePath = `${userId}/${folder}-${Date.now()}.${ext}`;
-    const { error } = await supabase.storage.from("avatars").upload(filePath, file, { upsert: true });
+    const bucket = folder.startsWith("product") ? "product-photos" : "avatars";
+    const { error } = await supabase.storage.from(bucket).upload(filePath, file, { upsert: true });
     if (error) {
       alert("Image upload failed: " + error.message);
       return null;
     }
     const {
       data: { publicUrl },
-    } = supabase.storage.from("avatars").getPublicUrl(filePath);
+    } = supabase.storage.from(bucket).getPublicUrl(filePath);
     return publicUrl;
   };
 
@@ -557,8 +575,71 @@ export default function ArtisanDashboard() {
     <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground flex flex-col font-sans`}>
       <Navbar />
 
-      <main className={`app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 ${brandStyles.artisanDashboard}`}>
-        <section className={`lg:col-span-12 ${brandStyles.artisanHero}`}>
+      <main className={`app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 ${brandStyles.artisanDashboard} ${isBusiness ? businessStyles.businessPage : ""}`}>
+        {isBusiness && <section className={businessStyles.businessHome}>
+          <header className={businessStyles.welcome}>
+            <div className={businessStyles.welcomeCopy}>
+              <span className={businessStyles.eyebrow}>Your Kowon business</span>
+              <h1>Good day, {userProfile?.full_name?.split(" ")[0] || "there"} <span aria-hidden="true">👋</span></h1>
+              <p>Let’s help more people find {displayName}.</p>
+            </div>
+            <Link href={storefrontPath} className={businessStyles.profilePreview}>
+              <span className={businessStyles.profilePreviewLabel}>View your page <ArrowRight size={15}/></span>
+              <span className={businessStyles.profileAvatar}>{userProfile?.avatar_url ? <Image src={userProfile.avatar_url} alt="" fill sizes="46px" unoptimized /> : displayName.substring(0, 1).toUpperCase()}</span>
+            </Link>
+          </header>
+
+          <section className={businessStyles.metrics} id="business-insights" aria-label="Business activity">
+            <div><Eye size={19}/><strong>{compactNumber(totalViews)}</strong><span>Profile views</span></div>
+            <div><Package size={19}/><strong>{compactNumber(orders.length)}</strong><span>Orders</span></div>
+            <div><Wallet size={19}/><strong>{compactSales}</strong><span>Total sales</span></div>
+            <div><MessageSquare size={19}/><strong>{compactNumber(newEnquiriesCount)}</strong><span>New enquiries</span></div>
+          </section>
+
+          <section className={businessStyles.nextStep}>
+            <div className={businessStyles.nextStepMark}><Sparkles size={24}/></div>
+            <div className={businessStyles.nextStepCopy}>
+              <span>Grow faster on KÒ WÓN</span>
+              <h2>{!userProfile?.storefront_published ? "Finish your storefront" : products.length === 0 ? "Add your first product" : "Keep your catalogue fresh"}</h2>
+              <p>{!userProfile?.storefront_published ? "Add your business details and photos, then publish when you’re ready." : products.length === 0 ? "Show what you sell with a photo, price and a short description." : "New photos and clear product details help customers know what you offer."}</p>
+            </div>
+            <div className={businessStyles.nextStepChart} aria-hidden="true"><span/><span/><span/><span/><i/></div>
+            <Link href={!userProfile?.storefront_published ? "/profile/edit" : "#business-catalogue"} onClick={!userProfile?.storefront_published ? undefined : () => { setActiveSubTab("products"); setIsAddingProduct(true); }} className={businessStyles.nextStepButton}>{!userProfile?.storefront_published ? "Set up storefront" : "Add a product"}<ArrowRight size={16}/></Link>
+          </section>
+
+          <div className={businessStyles.sectionHeading}><h2>Your business</h2><Link href="/profile/edit">Manage everything <ArrowRight size={16}/></Link></div>
+          <section className={businessStyles.businessCard}>
+            <div className={businessStyles.businessIdentity}>
+              <span className={businessStyles.businessLogo}>{userProfile?.avatar_url ? <Image src={userProfile.avatar_url} alt="" fill sizes="66px" unoptimized /> : <Store size={26}/>}</span>
+              <div><h2>{displayName}{userProfile?.business_verified && <span className={businessStyles.verifiedMark} title="Verified business"><CheckCircle2 size={17}/></span>}</h2><p>{userProfile?.skill_category || "Local business"}<span className={businessStyles.businessLocation}><MapPin size={14}/>{userProfile?.location || "Add your area in your profile"}</span></p></div>
+              <Link href="/profile/edit" className={businessStyles.editProfile}>Edit profile <ChevronRight size={16}/></Link>
+            </div>
+            <div className={businessStyles.quickActions}>
+              <button type="button" onClick={() => { setActiveSubTab("products"); setIsAddingProduct(true); document.getElementById("business-catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}><Package size={20}/><span>Add products</span></button>
+              <Link href="/profile/edit"><Store size={20}/><span>Update store</span></Link>
+              <button type="button" onClick={() => { setActiveSubTab("showcase"); setIsAddingGig(true); document.getElementById("business-catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}><Briefcase size={20}/><span>Add a service</span></button>
+              <Link href="/dashboard/inbox"><MessageSquare size={20}/><span>Messages</span></Link>
+            </div>
+          </section>
+
+          <section className={businessStyles.contentSection}>
+            <div className={businessStyles.sectionHeading}><h2>Your content</h2><button type="button" onClick={() => { setActiveSubTab("products"); document.getElementById("business-catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>See all <ArrowRight size={16}/></button></div>
+            <div className={businessStyles.contentGrid}>
+              {[...products.map((item) => ({ type: "product" as const, id: item.id, title: item.title, category: item.category, image: item.image_url, price: `₦${item.price.toLocaleString("en-NG")}`, status: item.status || (item.is_active ? "published" : "draft"), item })), ...gigs.map((item) => ({ type: "service" as const, id: item.id, title: item.title, category: item.category, image: item.image_url, price: item.pricing_type === "quote" ? "Ask for a quote" : `From ₦${item.starting_price.toLocaleString("en-NG")}`, status: item.status || (item.is_active ? "published" : "draft"), item }))].slice(0, 3).map((entry) => <button type="button" key={`${entry.type}-${entry.id}`} className={businessStyles.contentCard} onClick={() => { if (entry.type === "product") { setActiveSubTab("products"); startEditProduct(entry.item); } else { setActiveSubTab("showcase"); startEditGig(entry.item); } document.getElementById("business-catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+                <span className={businessStyles.contentPhoto}>{entry.image ? <Image src={entry.image} alt="" fill sizes="(max-width: 760px) 46vw, 28vw" unoptimized /> : <span>{entry.type === "product" ? <Package size={30}/> : <Briefcase size={30}/>}</span>}<small className={entry.status === "published" ? businessStyles.published : businessStyles.draft}>{entry.status === "published" ? "Published" : entry.status === "archived" ? "Archived" : "Draft"}</small></span>
+                <span className={businessStyles.contentDetails}><strong>{entry.title}</strong><small>{entry.category} · {entry.price}</small></span><span className={businessStyles.moreDots} aria-hidden="true">···</span>
+              </button>)}
+              {products.length + gigs.length === 0 && <div className={businessStyles.emptyContent}><Package size={25}/><div><strong>Your storefront is ready for its first listing</strong><p>Add a product or service and it will appear here.</p></div><button type="button" onClick={() => { setActiveSubTab("products"); setIsAddingProduct(true); document.getElementById("business-catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>Add a product <ArrowRight size={15}/></button></div>}
+            </div>
+          </section>
+
+          <section className={businessStyles.recentActivity}>
+            <div className={businessStyles.sectionHeading}><h2>Recent activity</h2><Link href="/dashboard/inbox">See all <ArrowRight size={16}/></Link></div>
+            {orders[0] ? <div className={businessStyles.activityItem}><span className={businessStyles.activityIcon}><Package size={20}/></span><div><strong>{orders[0].title}</strong><p>{orders[0].order_status.replaceAll("_", " ")} · ₦{orders[0].amount.toLocaleString("en-NG")}</p></div><time dateTime={orders[0].created_at}>{new Date(orders[0].created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}</time></div> : newEnquiriesCount > 0 ? <div className={businessStyles.activityItem}><span className={businessStyles.activityIcon}><MessageSquare size={20}/></span><div><strong>{newEnquiriesCount} new customer {newEnquiriesCount === 1 ? "message" : "messages"}</strong><p>Reply to questions about your products and services.</p></div><Link href="/dashboard/inbox">Reply <ArrowRight size={15}/></Link></div> : <div className={businessStyles.quietActivity}><span>When a customer contacts you or places an order, you’ll see it here.</span><Link href="/discover">See what customers can discover <ArrowRight size={15}/></Link></div>}
+          </section>
+        </section>}
+
+        {!isBusiness && <section className={`lg:col-span-12 ${brandStyles.artisanHero}`}>
           <div className={brandStyles.artisanHeroCopy}>
             <span className="eyebrow">{isBusiness ? "Your business on Kowon" : "Your work on Kowon"}</span>
             <h1>{displayName}</h1>
@@ -575,10 +656,10 @@ export default function ArtisanDashboard() {
             {userProfile?.avatar_url ? <img src={userProfile.avatar_url} alt="" /> : <span>{displayName.substring(0, 2).toUpperCase()}</span>}
             <small>{userProfile?.skill_category || (isBusiness ? "Local business" : "Independent talent")}</small>
           </div>
-        </section>
+        </section>}
 
         {/* Left Columns */}
-        <div className="lg:col-span-4 space-y-6">
+        {!isBusiness && <div className="lg:col-span-4 space-y-6">
           {/* Profile Overview */}
           <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
             <div className="flex items-center gap-4">
@@ -777,10 +858,10 @@ export default function ArtisanDashboard() {
               </div>
             </div>
           </div>
-        </div>
+        </div>}
 
         {/* Right Columns */}
-        <div className="lg:col-span-8 space-y-8">
+        <div className={`${isBusiness ? "lg:col-span-12" : "lg:col-span-8"} space-y-8`}>
           {/* Active Orders */}
           <div className="space-y-4">
             <h2 className="font-sans text-2xl font-bold flex items-center gap-2">
@@ -867,7 +948,7 @@ export default function ArtisanDashboard() {
           </div>
 
           {/* Catalogue, Enquiries & Offers */}
-          <div className="space-y-6">
+          <div id={isBusiness ? "business-catalogue" : undefined} className={`space-y-6 ${isBusiness ? businessStyles.catalogue : ""}`}>
             <div className="flex flex-wrap justify-between items-center gap-3 border-b border-border pb-2">
               <div className="flex flex-wrap gap-5 text-sm font-semibold">
                 <button
@@ -1519,6 +1600,13 @@ export default function ArtisanDashboard() {
           </div>
         </div>
       </main>
+      {isBusiness && <nav className={businessStyles.mobileNav} aria-label="Business dashboard navigation">
+        <Link href="/dashboard/artisan" aria-current="page"><Home size={20}/><span>Home</span></Link>
+        <a href="#business-insights"><BarChart3 size={20}/><span>Insights</span></a>
+        <button type="button" className={businessStyles.mobileNavAdd} aria-label="Add product" onClick={() => { setActiveSubTab("products"); setIsAddingProduct(true); document.getElementById("business-catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}><CirclePlus size={30}/></button>
+        <a href="#business-catalogue" onClick={() => setActiveSubTab("products")}><Package size={20}/><span>Content</span></a>
+        <Link href="/dashboard/inbox"><MessageSquare size={20}/><span>Messages</span></Link>
+      </nav>}
       <ReceiptModal receipt={activeReceipt} onClose={() => setActiveReceipt(null)} />
     </div>
   );

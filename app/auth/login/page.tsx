@@ -9,7 +9,7 @@ import {
   ensureUserProfile,
   getDashboardPath,
   getSafeRedirect,
-  GOOGLE_OAUTH_REDIRECT_URL,
+  getGoogleOAuthRedirectUrl,
   savePostAuthRedirect,
 } from "@/lib/auth-helpers";
 import {
@@ -87,7 +87,7 @@ function LoginFormContent() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: GOOGLE_OAUTH_REDIRECT_URL,
+          redirectTo: getGoogleOAuthRedirectUrl(),
         },
       });
       if (error) {

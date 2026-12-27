@@ -11,7 +11,19 @@ const PROTECTED_ROUTES = [
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const handle = storefrontHandleFromHost(request.headers.get("host") || "");
+  const requestHost = (request.headers.get("x-forwarded-host") || request.headers.get("host") || "")
+    .split(",")[0]
+    .trim()
+    .toLowerCase();
+  const hostname = requestHost.split(":")[0];
+
+  if (hostname === "app.kowon.ng" && pathname === "/") {
+    const target = request.nextUrl.clone();
+    target.pathname = "/discover";
+    return NextResponse.redirect(target);
+  }
+
+  const handle = storefrontHandleFromHost(requestHost);
   if (handle) {
     if (pathname === "/") {
       const target = request.nextUrl.clone();
