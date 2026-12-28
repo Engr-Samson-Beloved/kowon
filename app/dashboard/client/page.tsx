@@ -14,13 +14,11 @@ import {
   CheckCircle2,
   X,
   MapPin,
-  Building2,
   Edit3,
   ExternalLink,
   Calendar,
   MessageSquare,
   Printer,
-  ArrowRight,
 } from "lucide-react";
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
 import brandStyles from "@/components/brand.module.css";
@@ -196,7 +194,6 @@ export default function ClientDashboard() {
   }, []);
 
   const activeHiresCount = orders.filter(o => o.order_status !== "completed" && o.order_status !== "cancelled").length;
-  const clientDisplayName = profile?.company_name || profile?.full_name || "there";
   const compactNumber = (value: number) => new Intl.NumberFormat("en-NG", { notation: "compact", maximumFractionDigits: 1 }).format(value);
 
   useEffect(() => {
@@ -317,19 +314,7 @@ export default function ClientDashboard() {
   return (
     <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground flex flex-col font-sans`}>
       <main className={`app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 ${dashboardStyles.dashboardPage}`}>
-        <div className="lg:col-span-12 page-heading">
-          <div>
-            <span className="eyebrow">Your Kowon workspace</span>
-            <h1>Good day, {clientDisplayName.split(" ")[0]} 👋</h1>
-            <p>Find the right people, manage your projects and keep your work moving.</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="button" onClick={() => { setIsPostingTender(true); document.getElementById("client-projects")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="button-primary flex items-center gap-1.5">
-              <Plus className="h-4 w-4" /> Post a project
-            </button>
-            <Link href="/discover" className="button-secondary flex items-center gap-1.5">Find a service <ArrowRight className="h-4 w-4" /></Link>
-          </div>
-        </div>
+        <h1 className="sr-only">Client dashboard</h1>
 
         <section className={`${dashboardStyles.metrics} lg:col-span-12`} id="client-insights" aria-label="Your activity">
           <div><Users size={19}/><strong>{compactNumber(activeHiresCount)}</strong><span>Active hires</span></div>
@@ -338,29 +323,6 @@ export default function ClientDashboard() {
           <div><Wallet size={19}/><strong>₦{compactNumber(financials.total_spent)}</strong><span>Total spent</span></div>
         </section>
 
-        {(!profile?.bio || !profile?.location) && (
-          <div className="lg:col-span-12 bg-card rounded-2xl border border-primary/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3">
-                  <Building2 className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-              <div>
-                <h2 className="text-sm font-bold">
-                  {profile?.role === "business" ? "Complete your business storefront" : "Complete your profile"}
-                </h2>
-                <p className="text-sm text-stone-600 mt-0.5">
-                  Add your location and details so businesses and talent know who they’re working with.
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/profile/edit?onboarding=1"
-              className="bg-primary text-primary-foreground text-sm font-bold px-4 py-2.5 hover:bg-foreground hover:text-background transition-colors shrink-0 text-center"
-            >
-              Update profile
-            </Link>
-          </div>
-        )}
-
-        {userId && <BusinessProducts userId={userId} />}
         {/* Left: Summary */}
         <div className="lg:col-span-4 space-y-6">
           {/* Profile */}
@@ -401,6 +363,11 @@ export default function ClientDashboard() {
                 {profile.location}
               </p>
             )}
+            {(!profile?.bio || !profile?.location) && (
+              <p className="text-sm leading-relaxed text-stone-600">
+                Add a short introduction and your area to help people understand who they’re working with.
+              </p>
+            )}
 
             <div className="pt-3 border-t border-border flex flex-wrap gap-2">
               <Link
@@ -422,34 +389,6 @@ export default function ClientDashboard() {
             </div>
           </div>
 
-          {/* Financials */}
-          <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
-            <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
-              Payment overview
-            </span>
-            <div className="space-y-4">
-              <div>
-                <span className="text-sm text-stone-600 normal-case tracking-normal font-semibold">Order amount on hold</span>
-                <p className="text-3xl font-bold text-primary font-sans">₦{financials.locked_escrow.toLocaleString()}</p>
-              </div>
-              <div className="border-t border-border pt-4">
-                <span className="text-sm text-stone-600 normal-case tracking-normal font-semibold">Total Spent</span>
-                <p className="text-xl font-bold text-foreground font-sans">₦{financials.total_spent.toLocaleString()}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Active Hires */}
-          <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
-            <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">Active Hires</span>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Users className="h-5 w-5 text-primary" />
-                <span className="text-sm font-semibold">Orders</span>
-              </div>
-              <span className="text-sm font-bold bg-card rounded-2xl border border-border px-2 py-0.5">{activeHiresCount}</span>
-            </div>
-          </div>
         </div>
 
         {/* Right: Operations */}

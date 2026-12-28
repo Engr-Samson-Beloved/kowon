@@ -229,13 +229,6 @@ export default function InboxPage() {
   return (
     <div className="min-h-screen pb-24 lg:pb-0 lg:h-dvh bg-background text-foreground flex flex-col font-sans lg:overflow-hidden">
 
-      {/* Role info bar */}
-      <div className="bg-card rounded-2xl border border-border px-6 py-3 border-b flex items-center gap-3 shrink-0">
-        <span className="text-sm normal-case tracking-normal text-stone-600 font-bold">Messages</span>
-        <span className="text-neutral-600">•</span>
-        <span className="text-sm text-primary normal-case font-bold">{conversations.length} Orders</span>
-      </div>
-
       {/* Three-panel layout */}
       <div className="flex-1 flex flex-col lg:flex-row lg:overflow-hidden w-full min-h-0">
 

@@ -67,6 +67,8 @@ CREATE TABLE IF NOT EXISTS public.gigs (
   delivery_mode TEXT DEFAULT 'both' CHECK (delivery_mode IN ('online', 'in_person', 'home_service', 'both')),
   home_service BOOLEAN DEFAULT FALSE,
   image_url TEXT,
+  image_urls TEXT[] NOT NULL DEFAULT '{}',
+  video_url TEXT,
   status TEXT DEFAULT 'published' CHECK (status IN ('draft', 'published', 'archived')),
   is_active BOOLEAN DEFAULT TRUE,
   avg_rating NUMERIC(2,1) DEFAULT 0.0,
@@ -87,6 +89,8 @@ CREATE TABLE IF NOT EXISTS public.products (
   category TEXT NOT NULL,
   price NUMERIC NOT NULL DEFAULT 0,
   image_url TEXT,
+  image_urls TEXT[] NOT NULL DEFAULT '{}',
+  video_url TEXT,
   in_stock INTEGER DEFAULT 1,
   variants TEXT[] DEFAULT '{}',
   delivery_mode TEXT DEFAULT 'both' CHECK (delivery_mode IN ('pickup', 'delivery', 'both')),
@@ -332,10 +336,14 @@ ALTER TABLE public.gigs ADD COLUMN IF NOT EXISTS duration_label TEXT;
 ALTER TABLE public.gigs ADD COLUMN IF NOT EXISTS delivery_mode TEXT DEFAULT 'both';
 ALTER TABLE public.gigs ADD COLUMN IF NOT EXISTS home_service BOOLEAN DEFAULT FALSE;
 ALTER TABLE public.gigs ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'published';
+ALTER TABLE public.gigs ADD COLUMN IF NOT EXISTS image_urls TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE public.gigs ADD COLUMN IF NOT EXISTS video_url TEXT;
 
 ALTER TABLE public.products ADD COLUMN IF NOT EXISTS variants TEXT[] DEFAULT '{}';
 ALTER TABLE public.products ADD COLUMN IF NOT EXISTS delivery_mode TEXT DEFAULT 'both';
 ALTER TABLE public.products ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'published';
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS image_urls TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS video_url TEXT;
 
 ALTER TABLE public.verification_requests ADD COLUMN IF NOT EXISTS verification_type TEXT DEFAULT 'identity';
 ALTER TABLE public.verification_requests ADD COLUMN IF NOT EXISTS notes TEXT;

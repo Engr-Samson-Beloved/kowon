@@ -19,6 +19,8 @@ import Navbar from "@/components/navbar";
 import StorefrontHeader, { isStorefrontOwner } from "@/components/storefront-header";
 import { storefrontHandleFromHost } from "@/lib/storefront-domain";
 import EnquiryActions from "@/components/enquiry-actions";
+import ListingMediaGallery from "@/components/listing-media-gallery";
+import ShareListingButton from "@/components/share-listing-button";
 import ReportButton from "@/components/report-button";
 import ReviewsSection, { type ReviewWithReviewer } from "@/components/reviews-section";
 import brandStyles from "@/components/brand.module.css";
@@ -127,8 +129,8 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
       <main className="app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8">
         <BackToDiscover />
         <div className={publicStyles.productHero}>
-          <div className={publicStyles.productImage}>{product.image_url ? <img src={product.image_url} alt={product.title}/> : <div className={publicStyles.imageFallback}><ShoppingBag size={42}/><span>Product image unavailable</span></div>}</div>
-          <div className={publicStyles.productIntro}><p className={publicStyles.eyebrow}>{product.category}</p><h1>{product.title}</h1><Link className={publicStyles.productSeller} href={getStorefrontPath(seller)}>By {seller.company_name || seller.full_name} <ChevronRight size={15}/></Link><p className={publicStyles.productPrice}>₦{product.price.toLocaleString("en-NG")}</p><p className={publicStyles.productStock}>{product.in_stock > 0 ? "In stock" : "Out of stock"}</p>{product.description && <p className={publicStyles.introText}>{product.description}</p>}<a className={publicStyles.primaryAction} href="#product-order">View purchase options <ChevronRight size={17}/></a></div>
+          <ListingMediaGallery title={product.title} images={product.image_urls} primaryImage={product.image_url} videoUrl={product.video_url} emptyLabel="Product image unavailable" />
+          <div className={publicStyles.productIntro}><p className={publicStyles.eyebrow}>{product.category}</p><h1>{product.title}</h1><Link className={publicStyles.productSeller} href={getStorefrontPath(seller)}>By {seller.company_name || seller.full_name} <ChevronRight size={15}/></Link><p className={publicStyles.productPrice}>₦{product.price.toLocaleString("en-NG")}</p><p className={publicStyles.productStock}>{product.in_stock > 0 ? "In stock" : "Out of stock"}</p><ShareListingButton href={`/product/${product.id}`} title={product.title} label="Share product" className="inline-flex min-h-10 items-center gap-2 border border-border px-3 text-sm font-semibold text-primary hover:border-primary" />{product.description && <p className={publicStyles.introText}>{product.description}</p>}<a className={publicStyles.primaryAction} href="#product-order">View purchase options <ChevronRight size={17}/></a></div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">

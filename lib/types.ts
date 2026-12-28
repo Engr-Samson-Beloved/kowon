@@ -61,6 +61,8 @@ export interface Gig {
   delivery_mode: DeliveryMode;
   home_service: boolean;
   image_url: string | null;
+  image_urls?: string[];
+  video_url?: string | null;
   status: ListingStatus;
   is_active: boolean;
   avg_rating: number;
@@ -80,6 +82,8 @@ export interface Product {
   category: string;
   price: number;
   image_url: string | null;
+  image_urls?: string[];
+  video_url?: string | null;
   in_stock: number;
   variants: string[];
   delivery_mode: ProductDeliveryMode;

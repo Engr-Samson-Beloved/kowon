@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import CoinLoader from "@/components/coin-loader";
@@ -18,15 +18,12 @@ import {
   Archive,
   Eye,
   EyeOff,
-  ImagePlus,
-  Briefcase,
   Printer,
   MapPin,
   Store,
   Package,
   ChevronRight,
   CheckCircle2,
-  ArrowRight,
 } from "lucide-react";
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
 import brandStyles from "@/components/brand.module.css";
@@ -37,6 +34,8 @@ import BookingsPanel from "@/components/bookings-panel";
 import ReceiptModal, { type ReceiptData } from "@/components/receipt-modal";
 import AiDescriptionGenerator from "@/components/ai-description-generator";
 import AiProductPhotoEnhancer from "@/components/ai-product-photo-enhancer";
+import ListingMediaPicker, { MAX_LISTING_PHOTOS, MAX_LISTING_VIDEO_BYTES } from "@/components/listing-media-picker";
+import ShareListingButton from "@/components/share-listing-button";
 import { ensureUserProfile, fetchPublicProfilesMap, getStorefrontPath } from "@/lib/auth-helpers";
 import { storefrontUrl } from "@/lib/storefront-domain";
 import {
@@ -48,7 +47,6 @@ import type {
   DeliveryMode,
   Enquiry,
   Gig,
-  ListingAnalytic,
   ListingStatus,
   Order,
   Product,
@@ -68,8 +66,6 @@ interface ArtisanFinancials {
 export default function ArtisanDashboard() {
   const router = useRouter();
   const [activeSubTab, setActiveSubTab] = useState<"showcase" | "products" | "bookings" | "enquiries" | "pitches" | "reviews">("showcase");
-  const gigPhotoRef = useRef<HTMLInputElement>(null);
-  const productPhotoRef = useRef<HTMLInputElement>(null);
 
   const [userId, setUserId] = useState<string | null>(null);
   const [userProfile, setUserProfile] = useState<Profile | null>(null);
@@ -82,7 +78,6 @@ export default function ArtisanDashboard() {
   const [pitches, setPitches] = useState<(Proposal & { project?: { title: string; budget: number; client?: { full_name: string } } })[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
-  const [analytics, setAnalytics] = useState<ListingAnalytic[]>([]);
   const [activeReceipt, setActiveReceipt] = useState<ReceiptData | null>(null);
   const [receivedReviews, setReceivedReviews] = useState<ReviewWithReviewer[]>([]);
   const [submittedReviewsByOrder, setSubmittedReviewsByOrder] = useState<Record<string, Review>>({});
@@ -111,7 +106,10 @@ export default function ArtisanDashboard() {
   const [newGigDeliveryDays, setNewGigDeliveryDays] = useState("3");
   const [newGigDuration, setNewGigDuration] = useState("");
   const [newGigDeliveryMode, setNewGigDeliveryMode] = useState<DeliveryMode>("both");
-  const [newGigImageUrl, setNewGigImageUrl] = useState("");
+  const [newGigImageUrls, setNewGigImageUrls] = useState<string[]>([]);
+  const [newGigVideoUrl, setNewGigVideoUrl] = useState("");
+  const [uploadingGigPhotos, setUploadingGigPhotos] = useState(false);
+  const [uploadingGigVideo, setUploadingGigVideo] = useState(false);
   const [newGigStatus, setNewGigStatus] = useState<ListingStatus>("published");
   const [isAddingGig, setIsAddingGig] = useState(false);
   const [isSavingGig, setIsSavingGig] = useState(false);
@@ -125,7 +123,10 @@ export default function ArtisanDashboard() {
   const [newProductCategory, setNewProductCategory] = useState<string>("Fashion & Crafts");
   const [newProductVariants, setNewProductVariants] = useState("");
   const [newProductDeliveryMode, setNewProductDeliveryMode] = useState<ProductDeliveryMode>("both");
-  const [newProductImageUrl, setNewProductImageUrl] = useState("");
+  const [newProductImageUrls, setNewProductImageUrls] = useState<string[]>([]);
+  const [newProductVideoUrl, setNewProductVideoUrl] = useState("");
+  const [uploadingProductPhotos, setUploadingProductPhotos] = useState(false);
+  const [uploadingProductVideo, setUploadingProductVideo] = useState(false);
   const [newProductStatus, setNewProductStatus] = useState<ListingStatus>("published");
   const [isAddingProduct, setIsAddingProduct] = useState(false);
   const [isSavingProduct, setIsSavingProduct] = useState(false);
@@ -205,14 +206,6 @@ export default function ArtisanDashboard() {
     }
   }, []);
 
-  const fetchAnalytics = useCallback(async (uid: string) => {
-    const { data } = await supabase
-      .from("listing_analytics")
-      .select("*")
-      .eq("owner_id", uid);
-    if (data) setAnalytics(data as ListingAnalytic[]);
-  }, []);
-
   const fetchReviews = useCallback(async (uid: string) => {
     const [{ data: received }, { data: authored }] = await Promise.all([
       supabase
@@ -278,7 +271,6 @@ export default function ArtisanDashboard() {
         fetchProducts(user.id),
         fetchEnquiries(user.id),
         fetchBookings(user.id),
-        fetchAnalytics(user.id),
         fetchPitches(user.id),
         fetchOrders(user.id),
         fetchReviews(user.id),
@@ -289,7 +281,7 @@ export default function ArtisanDashboard() {
     };
 
     void init();
-  }, [router, fetchGigs, fetchProducts, fetchEnquiries, fetchBookings, fetchAnalytics, fetchPitches, fetchOrders, fetchReviews, fetchFinancials]);
+  }, [router, fetchGigs, fetchProducts, fetchEnquiries, fetchBookings, fetchPitches, fetchOrders, fetchReviews, fetchFinancials]);
 
   useEffect(() => {
     const handleDashboardCreate = (event: Event) => {
@@ -367,7 +359,7 @@ export default function ArtisanDashboard() {
       return null;
     }
     const ext = file.name.split(".").pop() || "png";
-    const filePath = `${userId}/${folder}-${Date.now()}.${ext}`;
+    const filePath = `${userId}/${folder}-${crypto.randomUUID()}.${ext}`;
     const bucket = folder.startsWith("product") ? "product-photos" : "avatars";
     const { error } = await supabase.storage.from(bucket).upload(filePath, file, { upsert: true });
     if (error) {
@@ -378,6 +370,62 @@ export default function ArtisanDashboard() {
       data: { publicUrl },
     } = supabase.storage.from(bucket).getPublicUrl(filePath);
     return publicUrl;
+  };
+
+  const uploadListingVideo = async (file: File, folder: string): Promise<string | null> => {
+    if (!userId) return null;
+    if (!["video/mp4", "video/webm", "video/quicktime"].includes(file.type)) {
+      alert("Please upload an MP4, WebM, or MOV video.");
+      return null;
+    }
+    if (file.size > MAX_LISTING_VIDEO_BYTES) {
+      alert("Video must be 25 MB or smaller.");
+      return null;
+    }
+
+    const extension = file.type === "video/webm" ? "webm" : file.type === "video/quicktime" ? "mov" : "mp4";
+    const filePath = `${userId}/${folder}-${crypto.randomUUID()}.${extension}`;
+    const { error } = await supabase.storage.from("listing-videos").upload(filePath, file, { contentType: file.type });
+    if (error) {
+      alert(error.message.toLowerCase().includes("bucket not found")
+        ? "Run the listing-media migration before uploading a video."
+        : "Video upload failed: " + error.message);
+      return null;
+    }
+    return supabase.storage.from("listing-videos").getPublicUrl(filePath).data.publicUrl;
+  };
+
+  const addListingPhotos = async (
+    files: File[],
+    folder: string,
+    currentImages: string[],
+    setImages: React.Dispatch<React.SetStateAction<string[]>>,
+    setUploading: React.Dispatch<React.SetStateAction<boolean>>,
+  ) => {
+    const availableSlots = Math.max(0, MAX_LISTING_PHOTOS - currentImages.length);
+    if (availableSlots === 0) {
+      alert(`You can add up to ${MAX_LISTING_PHOTOS} photos per listing.`);
+      return;
+    }
+
+    const selectedFiles = files.slice(0, availableSlots);
+    if (files.length > availableSlots) alert(`You can add up to ${MAX_LISTING_PHOTOS} photos per listing. The first ${availableSlots} selected photo${availableSlots === 1 ? "" : "s"} will be added.`);
+    if (selectedFiles.some((file) => !["image/jpeg", "image/png", "image/webp"].includes(file.type))) {
+      alert("Please choose JPG, PNG, or WebP photos only.");
+      return;
+    }
+    if (selectedFiles.some((file) => file.size > 2 * 1024 * 1024)) {
+      alert("Each photo must be 2 MB or smaller.");
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const uploaded = await Promise.all(selectedFiles.map((file) => uploadListingImage(file, folder)));
+      setImages((current) => Array.from(new Set([...current, ...uploaded.filter((url): url is string => Boolean(url))])).slice(0, MAX_LISTING_PHOTOS));
+    } finally {
+      setUploading(false);
+    }
   };
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -411,7 +459,8 @@ export default function ArtisanDashboard() {
     setNewGigDeliveryDays("3");
     setNewGigDuration("");
     setNewGigDeliveryMode("both");
-    setNewGigImageUrl("");
+    setNewGigImageUrls([]);
+    setNewGigVideoUrl("");
     setNewGigStatus("published");
     setIsAddingGig(false);
   };
@@ -426,7 +475,8 @@ export default function ArtisanDashboard() {
     setNewGigDeliveryDays(String(gig.delivery_days ?? 3));
     setNewGigDuration(gig.duration_label || "");
     setNewGigDeliveryMode(gig.delivery_mode || "both");
-    setNewGigImageUrl(gig.image_url || "");
+    setNewGigImageUrls(gig.image_urls?.length ? [...gig.image_urls] : gig.image_url ? [gig.image_url] : []);
+    setNewGigVideoUrl(gig.video_url || "");
     setNewGigStatus(gig.status || (gig.is_active ? "published" : "draft"));
     setIsAddingGig(true);
   };
@@ -448,7 +498,9 @@ export default function ArtisanDashboard() {
       duration_label: newGigDuration.trim() || null,
       delivery_mode: newGigDeliveryMode,
       home_service: newGigDeliveryMode === "home_service",
-      image_url: newGigImageUrl.trim() || null,
+      image_url: newGigImageUrls[0]?.trim() || null,
+      image_urls: newGigImageUrls.map((url) => url.trim()).filter(Boolean).slice(0, MAX_LISTING_PHOTOS),
+      video_url: newGigVideoUrl.trim() || null,
       status: newGigStatus,
       is_active: newGigStatus === "published",
       updated_at: new Date().toISOString(),
@@ -459,7 +511,9 @@ export default function ArtisanDashboard() {
       : await supabase.from("gigs").insert({ ...payload, skills: [] });
 
     if (error) {
-      alert("Failed to save service: " + error.message);
+      alert(error.message.includes("image_urls") || error.message.includes("video_url")
+        ? "Run the listing-media migration before saving multiple photos or a video."
+        : "Failed to save service: " + error.message);
       setIsSavingGig(false);
       return;
     }
@@ -488,7 +542,8 @@ export default function ArtisanDashboard() {
     setNewProductCategory("Fashion & Crafts");
     setNewProductVariants("");
     setNewProductDeliveryMode("both");
-    setNewProductImageUrl("");
+    setNewProductImageUrls([]);
+    setNewProductVideoUrl("");
     setNewProductStatus("published");
     setIsAddingProduct(false);
   };
@@ -502,7 +557,8 @@ export default function ArtisanDashboard() {
     setNewProductCategory(prod.category);
     setNewProductVariants((prod.variants || []).join(", "));
     setNewProductDeliveryMode(prod.delivery_mode || "both");
-    setNewProductImageUrl(prod.image_url || "");
+    setNewProductImageUrls(prod.image_urls?.length ? [...prod.image_urls] : prod.image_url ? [prod.image_url] : []);
+    setNewProductVideoUrl(prod.video_url || "");
     setNewProductStatus(prod.status || (prod.is_active ? "published" : "draft"));
     setIsAddingProduct(true);
   };
@@ -526,7 +582,9 @@ export default function ArtisanDashboard() {
       in_stock: Math.max(parseInt(newProductStock || "0", 10), 0),
       variants,
       delivery_mode: newProductDeliveryMode,
-      image_url: newProductImageUrl.trim() || null,
+      image_url: newProductImageUrls[0]?.trim() || null,
+      image_urls: newProductImageUrls.map((url) => url.trim()).filter(Boolean).slice(0, MAX_LISTING_PHOTOS),
+      video_url: newProductVideoUrl.trim() || null,
       status: newProductStatus,
       is_active: newProductStatus === "published",
       updated_at: new Date().toISOString(),
@@ -537,7 +595,9 @@ export default function ArtisanDashboard() {
       : await supabase.from("products").insert(payload);
 
     if (error) {
-      alert("Failed to save product: " + error.message);
+      alert(error.message.includes("image_urls") || error.message.includes("video_url")
+        ? "Run the listing-media migration before saving multiple photos or a video."
+        : "Failed to save product: " + error.message);
       setIsSavingProduct(false);
       return;
     }
@@ -599,7 +659,7 @@ export default function ArtisanDashboard() {
   const pendingBookingsCount = bookings.filter((b) => b.status === "pending").length;
   const newRequestsCount = newEnquiriesCount + pendingBookingsCount;
   const completedOrdersCount = orders.filter((order) => order.order_status === "completed").length;
-  const totalViews = analytics.reduce((sum, row) => sum + Number(row.view_count || 0), 0);
+  const activeHiresCount = orders.filter((order) => order.order_status !== "completed" && order.order_status !== "cancelled").length;
   const displayName = isBusiness
     ? userProfile?.company_name || userProfile?.full_name || "Business Storefront"
     : userProfile?.full_name || "Your profile";
@@ -608,37 +668,13 @@ export default function ArtisanDashboard() {
     <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground flex flex-col font-sans`}>
       <main className={`app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 ${brandStyles.artisanDashboard} ${businessStyles.dashboardPage}`}>
         <section className={businessStyles.businessHome}>
-          <header className={businessStyles.welcome}>
-            <div className={businessStyles.welcomeCopy}>
-              <span className={businessStyles.eyebrow}>{isBusiness ? "Your Kowon business" : "Your work on KÒ WÓN"}</span>
-              <h1>Good day, {userProfile?.full_name?.split(" ")[0] || "there"} <span aria-hidden="true">👋</span></h1>
-              <p>{isBusiness ? `Let’s help more people find ${displayName}.` : "Let’s help more people discover your skills and services."}</p>
-            </div>
-            <Link href={storefrontPath} className={businessStyles.profilePreview}>
-              <span className={businessStyles.profilePreviewLabel}>{isBusiness ? "View your page" : "View your profile"} <ArrowRight size={15}/></span>
-              <span className={businessStyles.profileAvatar}>{userProfile?.avatar_url ? <Image src={userProfile.avatar_url} alt="" fill sizes="46px" unoptimized /> : displayName.substring(0, 1).toUpperCase()}</span>
-            </Link>
-          </header>
-
           <section className={businessStyles.metrics} id={isBusiness ? "business-insights" : "provider-insights"} aria-label={isBusiness ? "Business activity" : "Work insights"}>
-            <div><Eye size={19}/><strong>{compactNumber(totalViews)}</strong><span>Profile views</span></div>
-            <div><Package size={19}/><strong>{compactNumber(isBusiness ? orders.length : completedOrdersCount)}</strong><span>{isBusiness ? "Orders" : "Completed jobs"}</span></div>
-            <div><Wallet size={19}/><strong>{compactSales}</strong><span>{isBusiness ? "Total sales" : "Earnings"}</span></div>
+            <div><Layers size={19}/><strong>{compactNumber(activeHiresCount)}</strong><span>{isBusiness ? "Active orders" : "Active hires"}</span></div>
             <div><MessageSquare size={19}/><strong>{compactNumber(isBusiness ? newEnquiriesCount : newRequestsCount)}</strong><span>{isBusiness ? "New enquiries" : "New requests"}</span></div>
+            <div><Package size={19}/><strong>{compactNumber(isBusiness ? products.length : completedOrdersCount)}</strong><span>{isBusiness ? "Products" : "Completed jobs"}</span></div>
+            <div><Wallet size={19}/><strong>{compactSales}</strong><span>{isBusiness ? "Total sales" : "Earnings"}</span></div>
           </section>
 
-          <section className={businessStyles.nextStep}>
-            <div className={businessStyles.nextStepMark}><Sparkles size={24}/></div>
-            <div className={businessStyles.nextStepCopy}>
-              <span>{isBusiness ? "Grow your business on KÒ WÓN" : "Grow your work on KÒ WÓN"}</span>
-              <h2>{!userProfile?.storefront_published ? (isBusiness ? "Finish your storefront" : "Complete your public profile") : isBusiness && products.length === 0 ? "Add your first product" : !isBusiness && gigs.length === 0 ? "Add your first service" : isBusiness ? "Keep your catalogue fresh" : "Keep your work easy to find"}</h2>
-              <p>{!userProfile?.storefront_published ? (isBusiness ? "Add your business details and photos, then publish when you’re ready." : "Add your area, a short introduction and a clear profile photo.") : isBusiness && products.length === 0 ? "Show what you sell with a photo, price and a short description." : !isBusiness && gigs.length === 0 ? "Tell people what you can help with, how much it costs and when you’re available." : isBusiness ? "New photos and clear product details help customers know what you offer." : "Keep your services and portfolio up to date so customers know how to hire you."}</p>
-            </div>
-            <div className={businessStyles.nextStepChart} aria-hidden="true"><span/><span/><span/><span/><i/></div>
-            <Link href={!userProfile?.storefront_published ? "/profile/edit" : isBusiness ? "#business-catalogue" : "#provider-catalogue"} onClick={!userProfile?.storefront_published ? undefined : () => { setActiveSubTab(isBusiness ? "products" : "showcase"); if (isBusiness) setIsAddingProduct(true); else setIsAddingGig(true); }} className={businessStyles.nextStepButton}>{!userProfile?.storefront_published ? (isBusiness ? "Set up storefront" : "Complete profile") : isBusiness ? "Add a product" : "Add a service"}<ArrowRight size={16}/></Link>
-          </section>
-
-          <div className={businessStyles.sectionHeading}><h2>{isBusiness ? "Your business" : "Your profile"}</h2><Link href="/profile/edit">Manage everything <ArrowRight size={16}/></Link></div>
           <section className={businessStyles.businessCard}>
             <div className={businessStyles.businessIdentity}>
               <label className={`${businessStyles.businessLogo} cursor-pointer`} title="Choose a profile photo">
@@ -646,30 +682,13 @@ export default function ArtisanDashboard() {
                 <input aria-label="Upload a profile photo" type="file" accept="image/*" onChange={handleAvatarUpload} className="sr-only" disabled={isUploading} />
               </label>
               <div><h2>{displayName}{isBusiness && userProfile?.business_verified && <span className={businessStyles.verifiedMark} title="Verified business"><CheckCircle2 size={17}/></span>}</h2><p>{userProfile?.skill_category || (isBusiness ? "Local business" : "Independent talent")}<span className={businessStyles.businessLocation}><MapPin size={14}/>{userProfile?.location || "Add your area in your profile"}</span></p></div>
-              <Link href="/profile/edit" className={businessStyles.editProfile}>Edit profile <ChevronRight size={16}/></Link>
             </div>
-            <div className={businessStyles.quickActions}>
-              <button type="button" onClick={() => { setActiveSubTab(isBusiness ? "products" : "showcase"); if (isBusiness) setIsAddingProduct(true); else setIsAddingGig(true); document.getElementById(isBusiness ? "business-catalogue" : "provider-catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{isBusiness ? <Package size={20}/> : <Briefcase size={20}/>}<span>{isBusiness ? "Add products" : "Add a service"}</span></button>
-              {isBusiness ? <Link href="/profile/edit"><Store size={20}/><span>Update store</span></Link> : <button type="button" onClick={() => { setActiveSubTab("products"); setIsAddingProduct(true); document.getElementById("provider-catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}><Package size={20}/><span>Add products</span></button>}
-              {!isBusiness && <button type="button" onClick={handleCopyStorefront}>{copiedLink ? <Check size={20}/> : <Share2 size={20}/>}<span>{copiedLink ? "Link copied" : "Share profile"}</span></button>}
-              <Link href="/dashboard/inbox"><MessageSquare size={20}/><span>Messages</span></Link>
+            <div className={businessStyles.businessIdentityActions}>
+                <Link href="/profile/edit" className={businessStyles.editProfile}>Edit profile <ChevronRight size={16}/></Link>
+                <button type="button" onClick={handleCopyStorefront} className={businessStyles.sharePublicPage} aria-label={copiedLink ? "Public page link copied" : `Share ${isBusiness ? "storefront" : "profile"}`}>
+                  {copiedLink ? <Check size={16}/> : <Share2 size={16}/>}<span>{copiedLink ? "Link copied" : isBusiness ? "Share store" : "Share profile"}</span>
+                </button>
             </div>
-          </section>
-
-          <section className={businessStyles.contentSection}>
-            <div className={businessStyles.sectionHeading}><h2>{isBusiness ? "Your content" : "Your work"}</h2><button type="button" onClick={() => { setActiveSubTab(isBusiness ? "products" : "showcase"); document.getElementById(isBusiness ? "business-catalogue" : "provider-catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>See all <ArrowRight size={16}/></button></div>
-            <div className={businessStyles.contentGrid}>
-              {[...products.map((item) => ({ type: "product" as const, id: item.id, title: item.title, category: item.category, image: item.image_url, price: `₦${item.price.toLocaleString("en-NG")}`, status: item.status || (item.is_active ? "published" : "draft"), item })), ...gigs.map((item) => ({ type: "service" as const, id: item.id, title: item.title, category: item.category, image: item.image_url, price: item.pricing_type === "quote" ? "Ask for a quote" : `From ₦${item.starting_price.toLocaleString("en-NG")}`, status: item.status || (item.is_active ? "published" : "draft"), item }))].slice(0, 3).map((entry) => <button type="button" key={`${entry.type}-${entry.id}`} className={businessStyles.contentCard} onClick={() => { if (entry.type === "product") { setActiveSubTab("products"); startEditProduct(entry.item); } else { setActiveSubTab("showcase"); startEditGig(entry.item); } document.getElementById("business-catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
-                <span className={businessStyles.contentPhoto}>{entry.image ? <Image src={entry.image} alt="" fill sizes="(max-width: 760px) 46vw, 28vw" unoptimized /> : <span>{entry.type === "product" ? <Package size={30}/> : <Briefcase size={30}/>}</span>}<small className={entry.status === "published" ? businessStyles.published : businessStyles.draft}>{entry.status === "published" ? "Published" : entry.status === "archived" ? "Archived" : "Draft"}</small></span>
-                <span className={businessStyles.contentDetails}><strong>{entry.title}</strong><small>{entry.category} · {entry.price}</small></span><span className={businessStyles.moreDots} aria-hidden="true">···</span>
-              </button>)}
-              {products.length + gigs.length === 0 && <div className={businessStyles.emptyContent}><Package size={25}/><div><strong>{isBusiness ? "Your storefront is ready for its first listing" : "Your profile is ready for your first service"}</strong><p>{isBusiness ? "Add a product or service and it will appear here." : "Describe your service and it will appear on your profile."}</p></div><button type="button" onClick={() => { setActiveSubTab(isBusiness ? "products" : "showcase"); if (isBusiness) setIsAddingProduct(true); else setIsAddingGig(true); document.getElementById(isBusiness ? "business-catalogue" : "provider-catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{isBusiness ? "Add a product" : "Add a service"} <ArrowRight size={15}/></button></div>}
-            </div>
-          </section>
-
-          <section className={businessStyles.recentActivity}>
-            <div className={businessStyles.sectionHeading}><h2>Recent activity</h2><Link href="/dashboard/inbox">See all <ArrowRight size={16}/></Link></div>
-            {orders[0] ? <div className={businessStyles.activityItem}><span className={businessStyles.activityIcon}><Package size={20}/></span><div><strong>{orders[0].title}</strong><p>{orders[0].order_status.replaceAll("_", " ")} · ₦{orders[0].amount.toLocaleString("en-NG")}</p></div><time dateTime={orders[0].created_at}>{new Date(orders[0].created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}</time></div> : newRequestsCount > 0 ? <div className={businessStyles.activityItem}><span className={businessStyles.activityIcon}><MessageSquare size={20}/></span><div><strong>{newRequestsCount} new {isBusiness ? "customer" : "work"} {newRequestsCount === 1 ? "request" : "requests"}</strong><p>{isBusiness ? "Reply to questions about your products and services." : "Check your inbox and bookings to follow up."}</p></div><Link href="/dashboard/inbox">View messages <ArrowRight size={15}/></Link></div> : <div className={businessStyles.quietActivity}><span>When someone contacts you or places an order, you’ll see it here.</span><Link href="/discover">{isBusiness ? "See what customers can discover" : "Find new work opportunities"} <ArrowRight size={15}/></Link></div>}
           </section>
         </section>
 
@@ -1091,39 +1110,6 @@ export default function ArtisanDashboard() {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-stone-600 block">Listing Photo</label>
-                    <div className="flex gap-2">
-                      <input
-                        aria-label="Service Photo URL"
-                        type="text"
-                        placeholder="Upload or paste URL"
-                        value={newGigImageUrl}
-                        onChange={(e) => setNewGigImageUrl(e.target.value)}
-                        className="flex-1 bg-background border border-border text-sm p-2.5"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => gigPhotoRef.current?.click()}
-                        className="border border-border px-3 text-xs font-semibold hover:border-primary"
-                      >
-                        <ImagePlus className="h-4 w-4" />
-                      </button>
-                      <input
-                        ref={gigPhotoRef}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        className="hidden"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          const url = await uploadListingImage(file, "gig");
-                          if (url) setNewGigImageUrl(url);
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
                     <label className="text-xs font-bold text-stone-600 block">Status</label>
                     <select
                       aria-label="Listing Status"
@@ -1137,9 +1123,31 @@ export default function ArtisanDashboard() {
                   </div>
                 </div>
 
+                <ListingMediaPicker
+                  listingType="service"
+                  images={newGigImageUrls}
+                  videoUrl={newGigVideoUrl}
+                  uploadingPhotos={uploadingGigPhotos}
+                  uploadingVideo={uploadingGigVideo}
+                  onAddPhotos={(files) => void addListingPhotos(files, "gig", newGigImageUrls, setNewGigImageUrls, setUploadingGigPhotos)}
+                  onRemovePhoto={(index) => setNewGigImageUrls((current) => current.filter((_, photoIndex) => photoIndex !== index))}
+                  onSetPrimaryPhoto={(url) => setNewGigImageUrls((current) => url ? [url, ...current.filter((photo, index) => index > 0 && photo !== url)].slice(0, MAX_LISTING_PHOTOS) : current.slice(1))}
+                  onUploadVideo={async (file) => {
+                    setUploadingGigVideo(true);
+                    try {
+                      const url = await uploadListingVideo(file, "service");
+                      if (url) setNewGigVideoUrl(url);
+                    } finally {
+                      setUploadingGigVideo(false);
+                    }
+                  }}
+                  onRemoveVideo={() => setNewGigVideoUrl("")}
+                  onSetVideoUrl={setNewGigVideoUrl}
+                />
+
                 <button
                   type="submit"
-                  disabled={isSavingGig}
+                  disabled={isSavingGig || uploadingGigPhotos || uploadingGigVideo}
                   className="bg-primary text-primary-foreground text-sm font-bold px-6 py-2.5 hover:bg-foreground hover:text-background transition-colors disabled:opacity-50 flex items-center gap-2"
                 >
                   {isSavingGig && <CoinLoader size={14} label="Working" />}
@@ -1190,7 +1198,7 @@ export default function ArtisanDashboard() {
                     category={newProductCategory}
                     variants={newProductVariants}
                     deliveryMode={newProductDeliveryMode}
-                    imageSource={newProductImageUrl || null}
+                    imageSource={newProductImageUrls[0] || null}
                     currentDescription={newProductDesc}
                     onApplyDescription={setNewProductDesc}
                   />
@@ -1257,53 +1265,6 @@ export default function ArtisanDashboard() {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-stone-600 block">Product Photo</label>
-                    <div className="flex gap-2">
-                      <input
-                        aria-label="Product Photo URL"
-                        type="text"
-                        placeholder="Upload or paste URL"
-                        value={newProductImageUrl}
-                        onChange={(e) => setNewProductImageUrl(e.target.value)}
-                        className="flex-1 bg-background border border-border text-sm p-2.5"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => productPhotoRef.current?.click()}
-                        className="border border-border px-3 text-xs font-semibold hover:border-primary"
-                      >
-                        <ImagePlus className="h-4 w-4" />
-                      </button>
-                      <input
-                        ref={productPhotoRef}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        className="hidden"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          const url = await uploadListingImage(file, "product");
-                          if (url) setNewProductImageUrl(url);
-                        }}
-                      />
-                    </div>
-                    {newProductImageUrl && (
-                      <div className="pt-2 flex flex-wrap items-center gap-3">
-                        <div className="relative h-14 w-14 shrink-0 overflow-hidden border border-border">
-                          <Image src={newProductImageUrl} alt="Product preview" fill sizes="56px" unoptimized className="object-cover" />
-                        </div>
-                        <AiProductPhotoEnhancer
-                          imageSource={newProductImageUrl}
-                          onApply={async ({ file }) => {
-                            const url = await uploadListingImage(file, "product-enhanced");
-                            if (url) setNewProductImageUrl(url);
-                          }}
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="space-y-1">
                     <label className="text-xs font-bold text-stone-600 block">Status</label>
                     <select
                       aria-label="Product Status"
@@ -1317,9 +1278,40 @@ export default function ArtisanDashboard() {
                   </div>
                 </div>
 
+                <ListingMediaPicker
+                  listingType="product"
+                  images={newProductImageUrls}
+                  videoUrl={newProductVideoUrl}
+                  uploadingPhotos={uploadingProductPhotos}
+                  uploadingVideo={uploadingProductVideo}
+                  onAddPhotos={(files) => void addListingPhotos(files, "product", newProductImageUrls, setNewProductImageUrls, setUploadingProductPhotos)}
+                  onRemovePhoto={(index) => setNewProductImageUrls((current) => current.filter((_, photoIndex) => photoIndex !== index))}
+                  onSetPrimaryPhoto={(url) => setNewProductImageUrls((current) => url ? [url, ...current.filter((photo, index) => index > 0 && photo !== url)].slice(0, MAX_LISTING_PHOTOS) : current.slice(1))}
+                  onUploadVideo={async (file) => {
+                    setUploadingProductVideo(true);
+                    try {
+                      const url = await uploadListingVideo(file, "product");
+                      if (url) setNewProductVideoUrl(url);
+                    } finally {
+                      setUploadingProductVideo(false);
+                    }
+                  }}
+                  onRemoveVideo={() => setNewProductVideoUrl("")}
+                  onSetVideoUrl={setNewProductVideoUrl}
+                />
+                {newProductImageUrls[0] && (
+                  <AiProductPhotoEnhancer
+                    imageSource={newProductImageUrls[0]}
+                    onApply={async ({ file }) => {
+                      const url = await uploadListingImage(file, "product-enhanced");
+                      if (url) setNewProductImageUrls((current) => [url, ...current.slice(1)]);
+                    }}
+                  />
+                )}
+
                 <button
                   type="submit"
-                  disabled={isSavingProduct}
+                  disabled={isSavingProduct || uploadingProductPhotos || uploadingProductVideo}
                   className="bg-primary text-primary-foreground text-sm font-bold px-6 py-2.5 hover:bg-foreground hover:text-background transition-colors disabled:opacity-50 flex items-center gap-2"
                 >
                   {isSavingProduct && <CoinLoader size={14} label="Working" />}
@@ -1366,6 +1358,7 @@ export default function ArtisanDashboard() {
                             <button type="button" onClick={() => startEditGig(gig)} className="text-stone-700 hover:text-primary font-semibold flex items-center gap-1">
                               <Edit3 className="h-3.5 w-3.5" /> Edit
                             </button>
+                            {status === "published" && <ShareListingButton href={`/gig/${gig.id}`} title={gig.title} label="Share" className="text-stone-700 hover:text-primary font-semibold flex items-center gap-1" />}
                             {status === "published" ? (
                               <button type="button" onClick={() => handleGigStatusChange(gig.id, "draft")} className="text-stone-700 hover:text-primary font-semibold flex items-center gap-1">
                                 <EyeOff className="h-3.5 w-3.5" /> Unpublish
@@ -1427,6 +1420,7 @@ export default function ArtisanDashboard() {
                             <button type="button" onClick={() => startEditProduct(prod)} className="text-stone-700 hover:text-primary font-semibold flex items-center gap-1">
                               <Edit3 className="h-3.5 w-3.5" /> Edit
                             </button>
+                            {status === "published" && <ShareListingButton href={`/product/${prod.id}`} title={prod.title} label="Share" className="text-stone-700 hover:text-primary font-semibold flex items-center gap-1" />}
                             {status === "published" ? (
                               <button type="button" onClick={() => handleProductStatusChange(prod.id, "draft")} className="text-stone-700 hover:text-primary font-semibold flex items-center gap-1">
                                 <EyeOff className="h-3.5 w-3.5" /> Unpublish

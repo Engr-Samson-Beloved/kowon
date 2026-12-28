@@ -5,21 +5,20 @@ import CoinLoader from "@/components/coin-loader";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import type { User } from "@supabase/supabase-js";
 import {
   Star,
   Clock,
   MapPin,
-  CheckCircle,
-  Sparkles,
-  ArrowLeft,
   ShieldCheck,
-  Loader2
 } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
 import StorefrontHeader, { isStorefrontOwner } from "@/components/storefront-header";
 import { storefrontHandleFromHost } from "@/lib/storefront-domain";
 import EnquiryActions from "@/components/enquiry-actions";
+import ListingMediaGallery from "@/components/listing-media-gallery";
+import ShareListingButton from "@/components/share-listing-button";
 import ReportButton from "@/components/report-button";
 import ReviewsSection from "@/components/reviews-section";
 import brandStyles from "@/components/brand.module.css";
@@ -32,8 +31,7 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
   const router = useRouter();
   const [gig, setGig] = useState<(Gig & { artisan: Profile }) | null>(null);
   const [reviews, setReviews] = useState<(Review & { reviewer: Pick<Profile, "full_name" | "avatar_url"> })[]>([]);
-  const [currentUser, setCurrentUser] = useState<any>(null);
-  const [currentProfile, setCurrentProfile] = useState<Profile | null>(null);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [hiring, setHiring] = useState(false);
 
@@ -62,10 +60,11 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
         ]);
 
         const artisan = profilesMap[gigData.artisan_id];
-        if (artisan && isStorefrontOwner(artisan)) setGig({ ...(gigData as Gig), artisan } as any);
-        setReviews(
-          rawReviews.map((r) => ({ ...r, reviewer: profilesMap[r.reviewer_id] })) as any
-        );
+        if (artisan && isStorefrontOwner(artisan)) setGig({ ...(gigData as Gig), artisan });
+        setReviews(rawReviews.flatMap((review) => {
+          const reviewer = profilesMap[review.reviewer_id];
+          return reviewer ? [{ ...review, reviewer }] : [];
+        }));
         void supabase.rpc("record_public_view", {
           p_target_type: "gig",
           p_target_id: gigData.id,
@@ -76,12 +75,6 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
         setCurrentUser(user);
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", user.id)
-          .single();
-        if (profile) setCurrentProfile(profile as Profile);
       }
 
       setLoading(false);
@@ -175,9 +168,12 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
                 <span>•</span>
                 <span>{gig.total_orders} orders completed</span>
               </div>
+              <ShareListingButton href={`/gig/${gig.id}`} title={gig.title} label="Share service" className="inline-flex min-h-10 items-center gap-2 border border-border px-3 text-sm font-semibold text-primary hover:border-primary" />
             </div>
 
-            {gig.image_url && <img className="detail-image" src={gig.image_url} alt={gig.title} />}
+            {(gig.image_url || gig.image_urls?.length || gig.video_url) && (
+              <ListingMediaGallery title={gig.title} images={gig.image_urls} primaryImage={gig.image_url} videoUrl={gig.video_url} />
+            )}
 
             {/* Description */}
             <div className="bg-card rounded-2xl border border-border p-6 space-y-3">
