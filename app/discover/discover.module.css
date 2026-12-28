@@ -31,7 +31,7 @@
 .searchIntro{text-align:center;padding:clamp(32px,5vw,60px) 12px 0}
 .searchIntro span{display:block;color:#8c4d35;font-size:14px;font-weight:700;letter-spacing:.055em}
 .searchIntro h1{font-family:Georgia,serif;font-size:clamp(32px,4vw,55px);font-weight:400;line-height:1.12;letter-spacing:-.045em;margin:10px 0 0}
-.searchDock{top:88px;padding:10px 0 4px;background:#fbf9f3e8;backdrop-filter:blur(12px)}
+.searchDock{top:88px;padding:30px 0 4px;background:#fbf9f3e8;backdrop-filter:blur(12px)}
 .searchDock .stickySearch{display:flex;width:min(100%,920px);min-height:64px;margin:0 auto;padding:7px 8px 7px 18px;gap:0;border-radius:18px;box-shadow:0 12px 30px #18382b17}
 .searchTerm,.searchPlace{display:flex;align-items:center;gap:10px;min-width:0}
 .searchTerm{flex:1.7}
@@ -332,3 +332,9 @@
   .categoryName{font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){.quickLinkPhoto,.categoryImage,.categoryTile{transition:none}}
+
+/* Keep the listings close to the search while preserving a little breathing room. */
+.grid{margin-top:clamp(14px,2vw,24px)}
+@media(max-width:760px){
+  .grid{margin-top:14px}
+}

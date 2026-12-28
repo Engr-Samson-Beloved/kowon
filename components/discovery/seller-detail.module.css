@@ -1,0 +1,58 @@
+.page{min-height:100vh;background:#fbf9f3;color:#253e32}
+.main{max-width:1560px;margin:0 auto;padding:16px 24px 54px}
+.seller{overflow:hidden;border:1px solid #e1ddcf;border-radius:18px;background:#fffdf7;box-shadow:0 12px 38px #2038230b}
+.cover{position:relative;height:clamp(190px,25vw,340px);overflow:visible;background:#dfe5d9}
+.cover:after{position:absolute;inset:0;content:"";pointer-events:none;background:linear-gradient(180deg,#132b1600 35%,#132b1640 100%)}
+.cover>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.coverFallback{background:radial-gradient(ellipse at 82% 15%,#d6bb6b80,transparent 32%),linear-gradient(135deg,#d7e2d4,#e9e3d1 56%,#e5c9b6)}
+.type{position:absolute;z-index:2;right:16px;top:16px;display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 12px;border:1px solid #fff8;border-radius:999px;background:#fffdf2e8;color:#294637;font-size:13px;font-weight:700;box-shadow:0 4px 14px #00000012}
+.avatar{position:absolute;z-index:3;left:22px;bottom:-42px;width:88px;height:88px;display:grid;place-items:center;overflow:hidden;border:4px solid #fffdf7;border-radius:50%;background:#e8e4d7;color:#36543b;box-shadow:0 3px 13px #0002}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.businessAvatar{border-radius:18px}
+.businessAvatar img{object-fit:contain;background:#fffdf7}
+.sellerBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,310px);gap:26px;padding:56px 22px 24px}
+.sellerIntro{min-width:0}
+.nameRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.nameRow h1{margin:0;color:#1d382b;font-family:Georgia,serif;font-size:clamp(30px,4vw,48px);font-weight:500;line-height:1.12;letter-spacing:-.035em;overflow-wrap:anywhere}
+.verified{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid #c8ddcc;border-radius:999px;background:#edf4ec;color:#2c6a42;font-size:12px;font-weight:700}
+.category{margin-top:7px;color:#945035;font-size:15px;font-weight:650}
+.location{display:flex;align-items:center;gap:6px;margin-top:12px;color:#69745e;font-size:15px;line-height:1.4}
+.location svg{flex:0 0 auto}
+.bio{max-width:780px;margin-top:13px;color:#525f53;font-size:16px;line-height:1.65;white-space:pre-line}
+.rating{margin-top:12px;color:#70552b;font-size:14px;font-weight:700}
+.contact{align-self:start;padding:16px;border:1px solid #e4e1d5;border-radius:14px;background:#fbf9f3}
+.contact>p{margin:0 0 11px;color:#294637;font-size:15px;font-weight:750}
+.listings{margin-top:35px}
+.sectionHeading{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:14px}
+.sectionHeading>div>span{color:#8c4d35;font-size:13px;font-weight:700}
+.sectionHeading h2{margin:3px 0 0;color:#1d382b;font-family:Georgia,serif;font-size:clamp(25px,3vw,36px);font-weight:500;line-height:1.12}
+.sectionHeading>span{color:#69745e;font-size:14px}
+.listingGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:21px;grid-auto-flow:row dense;align-items:stretch;gap:14px}
+.noListings{margin-top:34px;padding:25px;border:1px dashed #d7d1c0;border-radius:14px;background:#fffdf7}
+.noListings>span{color:#8c4d35;font-size:13px;font-weight:700}
+.noListings h2{margin:5px 0;color:#1d382b;font-family:Georgia,serif;font-size:27px;font-weight:500}
+.noListings p{color:#69745e;font-size:15px;line-height:1.5}
+@media(max-width:760px){
+ .main{padding:8px 15px 36px}
+ .seller{border-radius:14px}
+ .cover{height:clamp(150px,44vw,205px)}
+ .type{right:10px;top:10px;min-height:33px;padding:0 9px;font-size:12px}
+ .avatar{left:13px;bottom:-34px;width:72px;height:72px;border-width:3px}
+ .businessAvatar{border-radius:15px}
+ .sellerBody{grid-template-columns:minmax(0,1fr);gap:17px;padding:46px 13px 14px}
+ .nameRow{align-items:flex-start;gap:7px}
+ .nameRow h1{font-size:32px;line-height:1.16}
+ .verified{font-size:11px}
+ .category{font-size:14px}
+ .location{margin-top:9px;font-size:14px}
+ .bio{margin-top:10px;font-size:15px;line-height:1.55}
+ .contact{padding:12px;border-radius:12px}
+ .contact>p{font-size:14px}
+ .listings{margin-top:28px}
+ .sectionHeading{align-items:center;margin-bottom:11px}
+ .sectionHeading>div>span,.sectionHeading>span{font-size:12px}
+ .sectionHeading h2{font-size:27px}
+ .listingGrid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:19px;gap:10px}
+ .noListings{margin-top:26px;padding:18px}
+}
+@media(max-width:370px){.main{padding-inline:11px}.nameRow h1{font-size:29px}}
