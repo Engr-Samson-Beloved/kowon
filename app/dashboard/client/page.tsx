@@ -21,12 +21,8 @@ import {
   MessageSquare,
   Printer,
   ArrowRight,
-  Home,
-  BarChart3,
-  CirclePlus,
 } from "lucide-react";
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
-import Navbar from "@/components/navbar";
 import brandStyles from "@/components/brand.module.css";
 import dashboardStyles from "@/components/business-dashboard.module.css";
 import BusinessProducts from "@/components/business-products";
@@ -184,9 +180,36 @@ export default function ClientDashboard() {
     init();
   }, [router, fetchOrders, fetchBookings, fetchSentEnquiries, fetchProjects, fetchFinancials, fetchReviewsByUser]);
 
+  useEffect(() => {
+    const handleDashboardCreate = (event: Event) => {
+      const kind = (event as CustomEvent<{ kind?: string }>).detail?.kind;
+      if (kind === "project") setIsPostingTender(true);
+    };
+    window.addEventListener("kowon:dashboard-create", handleDashboardCreate);
+    return () => window.removeEventListener("kowon:dashboard-create", handleDashboardCreate);
+  }, []);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("quickAction") !== "create-project") return;
+    window.dispatchEvent(new CustomEvent("kowon:dashboard-create", { detail: { kind: "project" } }));
+    window.history.replaceState(null, "", "/dashboard/client");
+  }, []);
+
   const activeHiresCount = orders.filter(o => o.order_status !== "completed" && o.order_status !== "cancelled").length;
   const clientDisplayName = profile?.company_name || profile?.full_name || "there";
   const compactNumber = (value: number) => new Intl.NumberFormat("en-NG", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+
+  useEffect(() => {
+    if (pageLoading || !isPostingTender) return;
+    window.requestAnimationFrame(() => {
+      const projectsSection = document.getElementById("client-projects");
+      if (!projectsSection) return;
+      projectsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+      projectsSection.querySelector<HTMLFormElement>("form")
+        ?.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input:not([type='hidden']), select, textarea")
+        ?.focus({ preventScroll: true });
+    });
+  }, [pageLoading, isPostingTender]);
 
   // Avatar upload
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -284,7 +307,6 @@ export default function ClientDashboard() {
   if (pageLoading) {
     return (
       <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground flex flex-col font-sans`}>
-        <Navbar />
         <div className="flex-1 flex items-center justify-center">
           <CoinLoader />
         </div>
@@ -294,8 +316,6 @@ export default function ClientDashboard() {
 
   return (
     <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground flex flex-col font-sans`}>
-      <Navbar />
-
       <main className={`app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 ${dashboardStyles.dashboardPage}`}>
         <div className="lg:col-span-12 page-heading">
           <div>
@@ -655,13 +675,6 @@ export default function ClientDashboard() {
         {userId && <BusinessProducts userId={userId} />}
       </main>
 
-      <nav className={dashboardStyles.mobileNav} aria-label="Customer dashboard navigation">
-        <Link href="/dashboard/client" aria-current="page"><Home size={20}/><span>Home</span></Link>
-        <a href="#client-insights"><BarChart3 size={20}/><span>Insights</span></a>
-        <button type="button" className={dashboardStyles.mobileNavAdd} aria-label="Post a project" onClick={() => { setIsPostingTender(true); document.getElementById("client-projects")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}><CirclePlus size={30}/></button>
-        <a href="#client-projects"><FolderKanban size={20}/><span>Projects</span></a>
-        <Link href="/dashboard/inbox"><MessageSquare size={20}/><span>Messages</span></Link>
-      </nav>
 
       {/* MODAL: Pitches Review */}
       {activeTenderForBids && selectedTender && (

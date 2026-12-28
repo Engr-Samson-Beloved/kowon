@@ -20,19 +20,15 @@ import {
   EyeOff,
   ImagePlus,
   Briefcase,
-  BarChart3,
   Printer,
   MapPin,
   Store,
   Package,
-  Home,
-  CirclePlus,
   ChevronRight,
   CheckCircle2,
   ArrowRight,
 } from "lucide-react";
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
-import Navbar from "@/components/navbar";
 import brandStyles from "@/components/brand.module.css";
 import businessStyles from "@/components/business-dashboard.module.css";
 import ReviewsSection, { type ReviewWithReviewer } from "@/components/reviews-section";
@@ -96,6 +92,7 @@ export default function ArtisanDashboard() {
     locked_escrow: 0,
     total_completed_earnings: 0,
   });
+  const isBusiness = userProfile?.role === "business";
 
   const [isUploading, setIsUploading] = useState(false);
 
@@ -294,7 +291,46 @@ export default function ArtisanDashboard() {
     void init();
   }, [router, fetchGigs, fetchProducts, fetchEnquiries, fetchBookings, fetchAnalytics, fetchPitches, fetchOrders, fetchReviews, fetchFinancials]);
 
-  const isBusiness = userProfile?.role === "business";
+  useEffect(() => {
+    const handleDashboardCreate = (event: Event) => {
+      const kind = (event as CustomEvent<{ kind?: "product" | "service" | "project" }>).detail?.kind;
+      if (kind === "product") {
+        setActiveSubTab("products");
+        setIsAddingProduct(true);
+      } else if (kind === "service") {
+        setActiveSubTab("showcase");
+        setIsAddingGig(true);
+      }
+    };
+    window.addEventListener("kowon:dashboard-create", handleDashboardCreate);
+    return () => window.removeEventListener("kowon:dashboard-create", handleDashboardCreate);
+  }, []);
+
+  useEffect(() => {
+    if (pageLoading) return;
+    const quickAction = new URLSearchParams(window.location.search).get("quickAction");
+    if (quickAction === "add-product") {
+      window.dispatchEvent(new CustomEvent("kowon:dashboard-create", { detail: { kind: "product" } }));
+      window.history.replaceState(null, "", "/dashboard/artisan");
+    } else if (quickAction === "add-service") {
+      window.dispatchEvent(new CustomEvent("kowon:dashboard-create", { detail: { kind: "service" } }));
+      window.history.replaceState(null, "", "/dashboard/artisan");
+    }
+  }, [pageLoading]);
+
+  useEffect(() => {
+    if (pageLoading || (!isAddingGig && !isAddingProduct)) return;
+    const targetId = isBusiness ? "business-catalogue" : "provider-catalogue";
+    window.requestAnimationFrame(() => {
+      const catalogue = document.getElementById(targetId);
+      if (!catalogue) return;
+      catalogue.scrollIntoView({ behavior: "smooth", block: "start" });
+      catalogue.querySelector<HTMLFormElement>("form")
+        ?.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input:not([type='hidden']), select, textarea")
+        ?.focus({ preventScroll: true });
+    });
+  }, [pageLoading, isAddingGig, isAddingProduct, isBusiness]);
+
   const storefrontPath = getStorefrontPath(userProfile, userId || undefined);
   const artisanRank = userProfile?.rank || "Bronze";
   const { available_earnings: availableEarnings, locked_escrow: lockedEscrow, total_completed_earnings: totalCompletedEarnings } = financials;
@@ -549,7 +585,6 @@ export default function ArtisanDashboard() {
   if (pageLoading) {
     return (
       <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground flex flex-col font-sans`}>
-        <Navbar />
         <div className="flex-1 flex items-center justify-center">
           <div className="flex flex-col items-center gap-3">
             <CoinLoader label="Loading your storefront" size={64} />
@@ -571,8 +606,6 @@ export default function ArtisanDashboard() {
 
   return (
     <div className={`${brandStyles.market} ${brandStyles.workspace} min-h-screen bg-background text-foreground flex flex-col font-sans`}>
-      <Navbar />
-
       <main className={`app-container flex-1 w-full px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 ${brandStyles.artisanDashboard} ${businessStyles.dashboardPage}`}>
         <section className={businessStyles.businessHome}>
           <header className={businessStyles.welcome}>
@@ -1513,13 +1546,6 @@ export default function ArtisanDashboard() {
           </div>
         </div>
       </main>
-      <nav className={businessStyles.mobileNav} aria-label={isBusiness ? "Business dashboard navigation" : "Talent dashboard navigation"}>
-        <Link href="/dashboard/artisan" aria-current="page"><Home size={20}/><span>Home</span></Link>
-        <a href={isBusiness ? "#business-insights" : "#provider-insights"}><BarChart3 size={20}/><span>Insights</span></a>
-        <button type="button" className={businessStyles.mobileNavAdd} aria-label={isBusiness ? "Add product" : "Add service"} onClick={() => { setActiveSubTab(isBusiness ? "products" : "showcase"); if (isBusiness) setIsAddingProduct(true); else setIsAddingGig(true); document.getElementById(isBusiness ? "business-catalogue" : "provider-catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}><CirclePlus size={30}/></button>
-        <a href={isBusiness ? "#business-catalogue" : "#provider-catalogue"} onClick={() => setActiveSubTab(isBusiness ? "products" : "showcase")}><Package size={20}/><span>{isBusiness ? "Content" : "Services"}</span></a>
-        <Link href="/dashboard/inbox"><MessageSquare size={20}/><span>Messages</span></Link>
-      </nav>
       <ReceiptModal receipt={activeReceipt} onClose={() => setActiveReceipt(null)} />
     </div>
   );

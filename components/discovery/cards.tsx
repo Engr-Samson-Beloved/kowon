@@ -46,13 +46,15 @@ function GenericCard({ item, saved, onSave }: CardProps) {
 }
 export function TalentCard({ item, saved, onSave }: CardProps) {
   return <article className={`${styles.card} ${styles.talentCard}`}>
-    <div className={styles.talentBannerWrap}><ImageArea item={item} className={styles.talentBanner}/><div className={styles.talentPortrait}>{item.avatar ? <img src={item.avatar} alt={`${item.title} profile`} loading="lazy" decoding="async"/> : <UserRound size={30}/>}</div></div>
-    <div className={styles.talentCaption}>
-      <div className={styles.cardHeading}><h2>{item.title}</h2><Verified item={item}/></div>
-      {item.category && <p className={styles.talentCategory}>{item.category}</p>}
-      <Details item={item}/><ShortDescription item={item}/>
-      <div className={styles.talentActions}><Link href={item.href} scroll={false} className={styles.talentDetails}>View details <ArrowUpRight size={16}/></Link><button type="button" className={`${styles.talentSave} ${saved ? styles.isSaved : ""}`} aria-label={`${saved ? "Unsave" : "Save"} ${item.title}`} aria-pressed={saved} onClick={() => onSave(item.id)}><Bookmark size={19} fill={saved ? "currentColor" : "none"}/></button></div>
-    </div>
+    <Link href={item.href} scroll={false} className={styles.talentCardLink} aria-label={`View ${item.title}`}>
+      <div className={styles.talentBannerWrap}><ImageArea item={item} className={styles.talentBanner}/><div className={styles.talentPortrait}>{item.avatar ? <img src={item.avatar} alt={`${item.title} profile`} loading="lazy" decoding="async"/> : <UserRound size={30}/>}</div></div>
+      <div className={styles.talentCaption}>
+        <div className={styles.cardHeading}><h2>{item.title}</h2><Verified item={item}/></div>
+        {item.category && <p className={styles.talentCategory}>{item.category}</p>}
+        <Details item={item}/><ShortDescription item={item}/>
+      </div>
+    </Link>
+    <div className={styles.talentActions}><Link href={item.href} scroll={false} className={styles.talentDetails}>View details <ArrowUpRight size={16}/></Link><button type="button" className={`${styles.talentSave} ${saved ? styles.isSaved : ""}`} aria-label={`${saved ? "Unsave" : "Save"} ${item.title}`} aria-pressed={saved} onClick={() => onSave(item.id)}><Bookmark size={19} fill={saved ? "currentColor" : "none"}/></button></div>
   </article>;
 }
 export function BusinessCard({ item, saved, onSave }: CardProps) {

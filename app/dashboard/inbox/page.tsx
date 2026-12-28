@@ -17,7 +17,6 @@ import {
   Code
 } from "lucide-react";
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
-import Navbar from "@/components/navbar";
 import { ensureUserProfile, fetchPublicProfilesMap } from "@/lib/auth-helpers";
 import type { Profile, Order, Message } from "@/lib/types";
 
@@ -60,49 +59,59 @@ export default function InboxPage() {
       .neq("order_status", "cancelled")
       .order("updated_at", { ascending: false });
 
-    if (!orders) return;
+    if (!orders) {
+      setConversations([]);
+      return;
+    }
 
     const otherIds = orders.map((o: any) => (o.client_id === uid ? o.artisan_id : o.client_id));
     const profilesMap = await fetchPublicProfilesMap(otherIds);
 
-    // Get latest message for each order
-    const convs: Conversation[] = [];
-    for (const order of orders) {
+    const convs: Conversation[] = orders.map((order) => {
       const isClient = order.client_id === uid;
       const otherPerson = profilesMap[isClient ? order.artisan_id : order.client_id] || {
         id: isClient ? order.artisan_id : order.client_id,
         full_name: "KÒ WÓN Member",
       };
-
-      // Fetch latest message
-      const { data: latestMsg } = await supabase
-        .from("messages")
-        .select("content, created_at")
-        .eq("order_id", order.id)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      convs.push({
+      return {
         orderId: order.id,
         otherPerson: otherPerson as Profile,
         projectTitle: order.title,
-        lastMessage: latestMsg?.content || "No messages yet",
-        lastTimestamp: latestMsg?.created_at
-          ? new Date(latestMsg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-          : "",
+        lastMessage: "Loading latest message…",
+        lastTimestamp: "",
         amount: order.amount,
         escrowStatus: order.escrow_status,
         orderStatus: order.order_status,
         myRole: isClient ? "client" : "artisan",
-      });
-    }
+      } satisfies Conversation;
+    });
 
     setConversations(convs);
-    if (convs.length > 0 && !activeOrderId) {
-      setActiveOrderId(convs[0].orderId);
-    }
-  }, [activeOrderId]);
+    setActiveOrderId((current) => current ?? convs[0]?.orderId ?? null);
+
+    void Promise.all(convs.map(async (conversation) => {
+      const { data: latestMsg } = await supabase
+        .from("messages")
+        .select("content, created_at")
+        .eq("order_id", conversation.orderId)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      return { orderId: conversation.orderId, latestMsg };
+    })).then((previews) => {
+      const previewByOrder = new Map(previews.map(({ orderId, latestMsg }) => [orderId, latestMsg]));
+      setConversations((current) => current.map((conversation) => {
+        const latestMsg = previewByOrder.get(conversation.orderId);
+        return {
+          ...conversation,
+          lastMessage: latestMsg?.content || "No messages yet",
+          lastTimestamp: latestMsg?.created_at
+            ? new Date(latestMsg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+            : "",
+        };
+      }));
+    });
+  }, []);
 
   // Fetch messages for an order
   const fetchMessages = useCallback(async (orderId: string) => {
@@ -209,8 +218,7 @@ export default function InboxPage() {
 
   if (pageLoading) {
     return (
-      <div className="h-screen bg-background text-foreground flex flex-col font-sans">
-        <Navbar />
+      <div className="h-screen pb-24 lg:pb-0 bg-background text-foreground flex flex-col font-sans">
         <div className="flex-1 flex items-center justify-center">
           <CoinLoader />
         </div>
@@ -219,8 +227,7 @@ export default function InboxPage() {
   }
 
   return (
-    <div className="min-h-screen lg:h-dvh bg-background text-foreground flex flex-col font-sans lg:overflow-hidden">
-      <Navbar />
+    <div className="min-h-screen pb-24 lg:pb-0 lg:h-dvh bg-background text-foreground flex flex-col font-sans lg:overflow-hidden">
 
       {/* Role info bar */}
       <div className="bg-card rounded-2xl border border-border px-6 py-3 border-b flex items-center gap-3 shrink-0">

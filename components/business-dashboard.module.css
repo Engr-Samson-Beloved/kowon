@@ -171,6 +171,7 @@
   .mobileNav>a[aria-current="page"] { color: #1c432d; font-weight: 750; }
   .mobileNavAdd { width: 52px; height: 52px; justify-self: center; border-radius: 50%; background: #17462b; color: #fff8e6 !important; box-shadow: 0 4px 12px #173b2b35; }
   .mobileNavAdd svg { stroke-width: 1.8; }
+  .mobileNavAdd { transition: transform .18s ease; }
   .dashboardPage .catalogue { padding-bottom: 1.5rem; }
 }
 
@@ -191,4 +192,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .profilePreview,.quickActions>a,.quickActions>button,.contentCard,.nextStepButton { transition: none; }
+  .mobileNavAdd { transition: none; }
 }

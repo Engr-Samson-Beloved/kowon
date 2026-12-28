@@ -1,17 +1,15 @@
 "use client";
 /* Seller imagery is served from public storefront storage URLs. */
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useState } from "react";
 import { MapPin, ShieldCheck, Store, UserRound } from "lucide-react";
 import Navbar from "@/components/navbar";
 import BackToDiscover from "@/components/discovery/back-to-discover";
 import { DiscoveryCard } from "@/components/discovery/cards";
+import { useDiscoveryBookmarks } from "@/components/discovery/use-discovery-bookmarks";
 import EnquiryActions from "@/components/enquiry-actions";
 import type { Gig, Product, Profile } from "@/lib/types";
 import type { DiscoveryDocument } from "@/lib/discovery-search";
 import styles from "./seller-detail.module.css";
-
-const BOOKMARKS_KEY = "kowon-discovery-bookmarks-v1";
 
 function makeDocuments(profile: Profile, gigs: Gig[], products: Product[]): DiscoveryDocument[] {
   const owner = profile.company_name || profile.full_name;
@@ -35,29 +33,12 @@ function makeDocuments(profile: Profile, gigs: Gig[], products: Product[]): Disc
 }
 
 export default function SellerDetail({ profile, gigs, products }: { profile: Profile; gigs: Gig[]; products: Product[] }) {
-  const [saved, setSaved] = useState<string[]>([]);
+  const { saved, toggleSave } = useDiscoveryBookmarks();
   const isBusiness = profile.role === "business" || profile.role === "client";
   const name = profile.company_name || profile.full_name || "Kowon seller";
   const items = makeDocuments(profile, gigs, products);
   const cover = profile.discovery_image_url || profile.gallery_urls?.[0] || products[0]?.image_url || gigs[0]?.image_url || null;
   const verified = profile.business_verified ? "Business verified" : profile.identity_verified ? "Identity verified" : profile.is_verified ? "Verified profile" : null;
-
-  useEffect(() => {
-    void Promise.resolve().then(() => {
-      try {
-        const stored: unknown = JSON.parse(localStorage.getItem(BOOKMARKS_KEY) || "[]");
-        if (Array.isArray(stored)) setSaved(stored.filter((item): item is string => typeof item === "string"));
-      } catch {
-        // Bookmarks can still be changed for this visit when storage is unavailable.
-      }
-    });
-  }, []);
-
-  const toggleSave = (id: string) => {
-    const next = saved.includes(id) ? saved.filter(item => item !== id) : [...saved, id];
-    setSaved(next);
-    try { localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(next)); } catch { /* Keep the current session's saved state. */ }
-  };
 
   return <div className={styles.page}>
     <Navbar/>

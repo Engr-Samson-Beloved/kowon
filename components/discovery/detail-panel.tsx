@@ -2,15 +2,16 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Bookmark, CirclePlus, House, ShoppingBag, Wrench } from "lucide-react";
+import { House, ShoppingBag, Wrench } from "lucide-react";
 import { DiscoveryCard } from "@/components/discovery/cards";
+import QuickCreateButton from "@/components/quick-create-button";
+import SavedBookmarkIcon from "@/components/discovery/saved-bookmark-icon";
+import { useDiscoveryBookmarks } from "@/components/discovery/use-discovery-bookmarks";
 import discoveryStyles from "@/app/discover/discover.module.css";
 import { loadDiscoveryPage } from "@/lib/discovery-data";
 import type { DiscoveryDocument } from "@/lib/discovery-search";
 import { DiscoveryDetailContext } from "./detail-context";
 import styles from "./detail-panel.module.css";
-
-const BOOKMARKS_KEY = "kowon-discovery-bookmarks-v1";
 
 function preferredKinds(pathname: string): DiscoveryDocument["kind"][] {
   if (pathname.startsWith("/product/")) return ["Products", "Businesses", "Talent", "Services"];
@@ -21,20 +22,9 @@ function preferredKinds(pathname: string): DiscoveryDocument["kind"][] {
 
 function RelatedDiscoveries({ pathname }: { pathname: string }) {
   const [result, setResult] = useState<{ pathname: string; items: DiscoveryDocument[] } | null>(null);
-  const [saved, setSaved] = useState<string[]>([]);
+  const { saved, toggleSave } = useDiscoveryBookmarks();
   const loading = result?.pathname !== pathname;
   const items = loading ? [] : result.items;
-
-  useEffect(() => {
-    void Promise.resolve().then(() => {
-      try {
-        const stored: unknown = JSON.parse(localStorage.getItem(BOOKMARKS_KEY) || "[]");
-        if (Array.isArray(stored)) setSaved(stored.filter((item): item is string => typeof item === "string"));
-      } catch {
-        // Saved cards remain usable for this visit if browser storage is unavailable.
-      }
-    });
-  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -50,12 +40,6 @@ function RelatedDiscoveries({ pathname }: { pathname: string }) {
     return () => controller.abort();
   }, [pathname]);
 
-  const toggleSave = (id: string) => {
-    const next = saved.includes(id) ? saved.filter(item => item !== id) : [...saved, id];
-    setSaved(next);
-    try { localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(next)); } catch { /* Keep this visit's state when storage is blocked. */ }
-  };
-
   if (!loading && items.length === 0) return null;
   return <section className={styles.related} aria-labelledby="related-discoveries-title">
     <div className={styles.relatedHeading}>
@@ -70,19 +54,20 @@ function RelatedDiscoveries({ pathname }: { pathname: string }) {
   </section>;
 }
 
-function MarketplaceMobileNav() {
+function MarketplaceMobileNav({ savedCount, savedPulse }: { savedCount: number; savedPulse: boolean }) {
   return <nav className={`${discoveryStyles.mobileBottomNav} ${styles.mobileNav}`} aria-label="Marketplace navigation">
     <Link href="/discover"><House size={21}/><span>Home</span></Link>
     <Link href="/discover?view=Services"><Wrench size={20}/><span>Services</span></Link>
-    <Link className={discoveryStyles.addNav} href="/auth/signup?redirect=%2Fprofile%2Fedit%3Fonboarding%3D1" aria-label="Create a storefront"><CirclePlus size={28}/></Link>
+    <QuickCreateButton className={discoveryStyles.addNav} iconSize={28}/>
     <Link href="/discover?view=Products"><ShoppingBag size={20}/><span>Products</span></Link>
-    <Link href="/discover?saved=1"><Bookmark size={20}/><span>Saved</span></Link>
+    <Link href="/discover?saved=1" aria-label={`Saved items${savedCount ? `, ${savedCount}` : ""}`}><SavedBookmarkIcon count={savedCount} pulse={savedPulse} size={20}/><span>Saved</span></Link>
   </nav>;
 }
 
 export default function DetailPanel({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
+  const { saved, justSaved } = useDiscoveryBookmarks();
   useEffect(() => {
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -93,6 +78,6 @@ export default function DetailPanel({ children }: { children: ReactNode }) {
   return <div className={styles.page}>
     <div className={styles.content}><DiscoveryDetailContext.Provider value>{children}</DiscoveryDetailContext.Provider></div>
     <RelatedDiscoveries pathname={pathname}/>
-    <MarketplaceMobileNav/>
+    <MarketplaceMobileNav savedCount={saved.length} savedPulse={justSaved}/>
   </div>;
 }
