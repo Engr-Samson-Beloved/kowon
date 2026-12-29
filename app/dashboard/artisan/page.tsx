@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import ResponsiveImage from "@/components/responsive-image";
 import CoinLoader from "@/components/coin-loader";
 import { useRouter } from "next/navigation";
 import {
@@ -38,6 +38,7 @@ import ListingMediaPicker, { MAX_LISTING_PHOTOS, MAX_LISTING_VIDEO_BYTES } from 
 import ShareListingButton from "@/components/share-listing-button";
 import { ensureUserProfile, fetchPublicProfilesMap, getStorefrontPath } from "@/lib/auth-helpers";
 import { storefrontUrl } from "@/lib/storefront-domain";
+import { mapWithConcurrency, preparePhotoForUpload } from "@/lib/image-optimization";
 import {
   DELIVERY_MODE_LABELS,
   GIG_CATEGORIES,
@@ -354,14 +355,17 @@ export default function ArtisanDashboard() {
       alert("Please upload a JPG, PNG, or WebP image.");
       return null;
     }
-    if (file.size > 2 * 1024 * 1024) {
-      alert("Image must be 2MB or smaller.");
+    let optimizedFile: File;
+    try {
+      optimizedFile = await preparePhotoForUpload(file, { maxDimension: folder.startsWith("avatar") ? 640 : 1600 });
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "This photo could not be prepared.");
       return null;
     }
-    const ext = file.name.split(".").pop() || "png";
+    const ext = "webp";
     const filePath = `${userId}/${folder}-${crypto.randomUUID()}.${ext}`;
     const bucket = folder.startsWith("product") ? "product-photos" : "avatars";
-    const { error } = await supabase.storage.from(bucket).upload(filePath, file, { upsert: true });
+    const { error } = await supabase.storage.from(bucket).upload(filePath, optimizedFile, { contentType: optimizedFile.type, upsert: true });
     if (error) {
       alert("Image upload failed: " + error.message);
       return null;
@@ -414,14 +418,14 @@ export default function ArtisanDashboard() {
       alert("Please choose JPG, PNG, or WebP photos only.");
       return;
     }
-    if (selectedFiles.some((file) => file.size > 2 * 1024 * 1024)) {
-      alert("Each photo must be 2 MB or smaller.");
+    if (selectedFiles.some((file) => file.size > 15 * 1024 * 1024)) {
+      alert("Each photo must be smaller than 15 MB.");
       return;
     }
 
     setUploading(true);
     try {
-      const uploaded = await Promise.all(selectedFiles.map((file) => uploadListingImage(file, folder)));
+      const uploaded = await mapWithConcurrency(selectedFiles, 2, (file) => uploadListingImage(file, folder));
       setImages((current) => Array.from(new Set([...current, ...uploaded.filter((url): url is string => Boolean(url))])).slice(0, MAX_LISTING_PHOTOS));
     } finally {
       setUploading(false);
@@ -678,7 +682,7 @@ export default function ArtisanDashboard() {
           <section className={businessStyles.businessCard}>
             <div className={businessStyles.businessIdentity}>
               <label className={`${businessStyles.businessLogo} cursor-pointer`} title="Choose a profile photo">
-                {isUploading ? <span className="inline-block h-5 w-5 border-2 border-current border-t-transparent rounded-full animate-spin" /> : userProfile?.avatar_url ? <Image src={userProfile.avatar_url} alt="" fill sizes="66px" unoptimized /> : <span>{isBusiness ? <Store size={26}/> : displayName.substring(0, 1).toUpperCase()}</span>}
+                {isUploading ? <span className="inline-block h-5 w-5 border-2 border-current border-t-transparent rounded-full animate-spin" /> : userProfile?.avatar_url ? <ResponsiveImage src={userProfile.avatar_url} alt="" fill sizes="66px" /> : <span>{isBusiness ? <Store size={26}/> : displayName.substring(0, 1).toUpperCase()}</span>}
                 <input aria-label="Upload a profile photo" type="file" accept="image/*" onChange={handleAvatarUpload} className="sr-only" disabled={isUploading} />
               </label>
               <div><h2>{displayName}{isBusiness && userProfile?.business_verified && <span className={businessStyles.verifiedMark} title="Verified business"><CheckCircle2 size={17}/></span>}</h2><p>{userProfile?.skill_category || (isBusiness ? "Local business" : "Independent talent")}<span className={businessStyles.businessLocation}><MapPin size={14}/>{userProfile?.location || "Add your area in your profile"}</span></p></div>

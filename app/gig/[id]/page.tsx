@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
+import ResponsiveImage from "@/components/responsive-image";
 import StorefrontHeader, { isStorefrontOwner } from "@/components/storefront-header";
 import { storefrontHandleFromHost } from "@/lib/storefront-domain";
 import EnquiryActions from "@/components/enquiry-actions";
@@ -296,7 +297,7 @@ export default function GigDetailPage(props: { params: Promise<{ id: string }> }
 
                 <div className="flex items-center gap-3">
                   {artisan.avatar_url ? (
-                    <img src={artisan.avatar_url} alt={artisan.company_name || artisan.full_name} className="h-12 w-12 rounded-full object-cover border border-border" />
+                    <ResponsiveImage src={artisan.avatar_url} alt={artisan.company_name || artisan.full_name} width={96} height={96} sizes="48px" className="h-12 w-12 rounded-full object-cover border border-border" />
                   ) : (
                     <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm normal-case">
                       {(artisan.company_name || artisan.full_name)?.substring(0, 2)}

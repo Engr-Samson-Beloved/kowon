@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
+import ResponsiveImage from "@/components/responsive-image";
 import StorefrontHeader, { isStorefrontOwner } from "@/components/storefront-header";
 import { storefrontHandleFromHost } from "@/lib/storefront-domain";
 import EnquiryActions from "@/components/enquiry-actions";
@@ -249,7 +250,7 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
                 <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">Seller</span>
                 <div className="flex items-center gap-3">
                   {seller.avatar_url ? (
-                    <img src={seller.avatar_url} alt={seller.company_name || seller.full_name} className="h-12 w-12 rounded-full object-cover border border-border" />
+                    <ResponsiveImage src={seller.avatar_url} alt={seller.company_name || seller.full_name} width={96} height={96} sizes="48px" className="h-12 w-12 rounded-full object-cover border border-border" />
                   ) : (
                     <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm normal-case">
                       {(seller.company_name || seller.full_name)?.substring(0, 2)}

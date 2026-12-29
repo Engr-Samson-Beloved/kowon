@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
+import ResponsiveImage from "@/components/responsive-image";
 import ReportButton from "@/components/report-button";
 import brandStyles from "@/components/brand.module.css";
 import { fetchPublicProfilesMap, getStorefrontPath, isProviderRole } from "@/lib/auth-helpers";
@@ -202,7 +203,7 @@ export default function ProjectDetailPage(props: { params: Promise<{ id: string 
                   </span>
                   <div className="flex items-center gap-3">
                     {client.avatar_url ? (
-                      <img src={client.avatar_url} alt={client.full_name} className="h-12 w-12 rounded-full object-cover border border-border" />
+                      <ResponsiveImage src={client.avatar_url} alt={client.full_name} width={96} height={96} sizes="48px" className="h-12 w-12 rounded-full object-cover border border-border" />
                     ) : (
                       <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm normal-case">
                         {(client.company_name || client.full_name)?.substring(0, 2)}

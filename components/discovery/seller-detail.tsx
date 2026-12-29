@@ -1,11 +1,11 @@
 "use client";
 /* Seller imagery is served from public storefront storage URLs. */
-/* eslint-disable @next/next/no-img-element */
 import { MapPin, ShieldCheck, Store, UserRound } from "lucide-react";
 import Navbar from "@/components/navbar";
 import BackToDiscover from "@/components/discovery/back-to-discover";
 import { DiscoveryCard } from "@/components/discovery/cards";
 import { useDiscoveryBookmarks } from "@/components/discovery/use-discovery-bookmarks";
+import ResponsiveImage from "@/components/responsive-image";
 import EnquiryActions from "@/components/enquiry-actions";
 import type { Gig, Product, Profile } from "@/lib/types";
 import type { DiscoveryDocument } from "@/lib/discovery-search";
@@ -46,10 +46,10 @@ export default function SellerDetail({ profile, gigs, products }: { profile: Pro
       <BackToDiscover/>
       <section className={styles.seller} aria-labelledby="seller-title">
         <div className={`${styles.cover} ${cover ? "" : styles.coverFallback}`}>
-          {cover && <img src={cover} alt={`${name} cover`} loading="eager"/>}
+          {cover && <ResponsiveImage src={cover} alt={`${name} cover`} fill sizes="(max-width: 760px) 100vw, min(1560px, 100vw)" loading="eager" fetchPriority="high"/>}
           <span className={styles.type}>{isBusiness ? <Store size={15}/> : <UserRound size={15}/>} {isBusiness ? "Local business" : "Independent provider"}</span>
           <div className={`${styles.avatar} ${isBusiness ? styles.businessAvatar : ""}`}>
-            {profile.avatar_url ? <img src={profile.avatar_url} alt={`${name} profile`}/> : isBusiness ? <Store size={26}/> : <UserRound size={26}/>}
+            {profile.avatar_url ? <ResponsiveImage src={profile.avatar_url} alt={`${name} profile`} fill sizes="88px"/> : isBusiness ? <Store size={26}/> : <UserRound size={26}/>}
           </div>
         </div>
         <div className={styles.sellerBody}>

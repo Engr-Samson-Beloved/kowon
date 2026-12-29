@@ -5,6 +5,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { supabase } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
+import ResponsiveImage from "@/components/responsive-image";
 import CoinLoader from "@/components/coin-loader";
 import EnquiryActions from "@/components/enquiry-actions";
 import ReportButton from "@/components/report-button";
@@ -27,7 +28,6 @@ import {
   MessageSquare,
   Edit3,
   Award,
-  Loader2,
   AlertCircle,
   Phone,
   Globe,
@@ -300,11 +300,11 @@ export default function PublicProfileView({
         {isOwn && !profile.storefront_published && <div role="status" className="mb-6 border border-amber-300 bg-amber-50 p-4 text-sm"><strong>Your storefront is a private preview.</strong><p>Publish it to appear in Discover and let everyone visit your storefront.</p><Link href="/profile/edit" className="underline font-semibold">Edit and publish storefront ↗</Link></div>}
         {isBusiness ? <header className={publicStyles.businessHero}>
           <div className={publicStyles.businessIntro}><p className={publicStyles.eyebrow}>{profile.skill_category || "Independent business"}</p><h1>{displayName}</h1>{profile.location && <p className={publicStyles.location}><MapPin size={16}/>{profile.location}</p>}{profile.bio && <p className={publicStyles.introText}>{profile.bio}</p>}<a href="#published-work" className={publicStyles.primaryAction} onClick={() => setActiveTab(products.length ? "products" : gigs.length ? "gigs" : "overview")}>{products.length ? "Explore products" : gigs.length ? "Explore services" : "Explore our business"} <ChevronRight size={17}/></a></div>
-          <div className={publicStyles.businessImages}>{(gallery.length > 0 || products.some(p => p.image_url)) ? Array.from(new Set([...gallery, ...products.map(p => p.image_url).filter((u): u is string => Boolean(u))])).slice(0,3).map((url,index) => <img key={url} src={url} alt={`${displayName}: work and products, photo ${index + 1}`} loading="lazy"/>) : <div className={publicStyles.imageFallback}>{profile.avatar_url ? <img src={profile.avatar_url} alt={`${displayName} logo`}/> : <Building2 size={42}/>}</div>}{profile.avatar_url && <div className={publicStyles.businessMark}><img src={profile.avatar_url} alt={`${displayName} logo`}/></div>}</div>
+          <div className={publicStyles.businessImages}>{(gallery.length > 0 || products.some(p => p.image_url)) ? Array.from(new Set([...gallery, ...products.map(p => p.image_url).filter((u): u is string => Boolean(u))])).slice(0,3).map((url,index) => <ResponsiveImage key={url} src={url} alt={`${displayName}: work and products, photo ${index + 1}`} width={1400} height={1000} sizes="(max-width: 760px) 100vw, 66vw" loading={index === 0 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : "auto"}/>) : <div className={publicStyles.imageFallback}>{profile.avatar_url ? <ResponsiveImage src={profile.avatar_url} alt={`${displayName} logo`} width={320} height={320} sizes="160px"/> : <Building2 size={42}/>}</div>}{profile.avatar_url && <div className={publicStyles.businessMark}><ResponsiveImage src={profile.avatar_url} alt={`${displayName} logo`} width={160} height={160} sizes="56px"/></div>}</div>
         </header> : <header className={publicStyles.portfolioHero}>
           <div className={publicStyles.portfolioCopy}><p className={publicStyles.eyebrow}>Portfolio {profile.skill_category && ` · ${profile.skill_category}`}</p><h1>{displayName}</h1>{profile.location && <p className={publicStyles.location}><MapPin size={16}/>{profile.location}</p>}{profile.bio && <p className={publicStyles.introText}>{profile.bio}</p>}<a href="#published-work" className={publicStyles.portfolioAction} onClick={() => setActiveTab(gallery.length ? "gallery" : gigs.length ? "gigs" : products.length ? "products" : "gigs")}>Explore my work <ChevronRight size={17}/></a></div>
-          <div className={publicStyles.portfolioPortrait}>{profile.avatar_url ? <img src={profile.avatar_url} alt={displayName}/> : <div className={publicStyles.portraitFallback}>{displayName.substring(0,2).toUpperCase()}</div>}</div>
-          {gallery[0] && <div className={publicStyles.portfolioWork}><img src={gallery[0]} alt={`Work by ${displayName}`} loading="lazy"/><span>Selected work</span></div>}
+          <div className={publicStyles.portfolioPortrait}>{profile.avatar_url ? <ResponsiveImage src={profile.avatar_url} alt={displayName} width={400} height={400} sizes="(max-width: 760px) 88px, 200px"/> : <div className={publicStyles.portraitFallback}>{displayName.substring(0,2).toUpperCase()}</div>}</div>
+          {gallery[0] && <div className={publicStyles.portfolioWork}><ResponsiveImage src={gallery[0]} alt={`Work by ${displayName}`} width={1400} height={700} sizes="(max-width: 760px) 100vw, 100vw"/><span>Selected work</span></div>}
         </header>}
 
         <div className={brandStyles.storefrontIntro}><span>{standalone ? displayName : "THE KÒ WÓN COMMUNITY"}</span><span>Good work starts with people. ✳</span></div>
@@ -315,9 +315,12 @@ export default function PublicProfileView({
               <div className="flex flex-col items-center text-center">
                 <div className="h-24 w-24 rounded-full bg-stone-100 border-2 border-border overflow-hidden mb-4">
                   {profile.avatar_url ? (
-                    <img
+                    <ResponsiveImage
                       src={profile.avatar_url}
                       alt={displayName}
+                      width={192}
+                      height={192}
+                      sizes="96px"
                       className="h-full w-full object-cover"
                     />
                   ) : (
@@ -626,9 +629,12 @@ export default function PublicProfileView({
                       >
                         {gig.image_url && (
                           <div className={brandStyles.productPhoto}>
-                            <img
+                            <ResponsiveImage
                               src={gig.image_url}
                               alt={gig.title}
+                              width={900}
+                              height={700}
+                              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                             />
                           </div>
@@ -677,9 +683,12 @@ export default function PublicProfileView({
                       >
                         {product.image_url && (
                           <div className={brandStyles.productPhoto}>
-                            <img
+                            <ResponsiveImage
                               src={product.image_url}
                               alt={product.title}
+                              width={900}
+                              height={900}
+                              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                             />
                           </div>
@@ -711,7 +720,7 @@ export default function PublicProfileView({
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                 {gallery.map((url, idx) => (
                   <div key={`${url}-${idx}`} className="bg-card rounded-2xl border border-border overflow-hidden aspect-square">
-                    <img src={url} alt={`${displayName} work sample ${idx + 1}`} className="w-full h-full object-cover" />
+                    <ResponsiveImage src={url} alt={`${displayName} work sample ${idx + 1}`} width={900} height={900} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="w-full h-full object-cover" />
                   </div>
                 ))}
               </div>

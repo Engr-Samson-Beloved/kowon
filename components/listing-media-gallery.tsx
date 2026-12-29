@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import ResponsiveImage from "@/components/responsive-image";
 import { ImageOff, Video } from "lucide-react";
 import styles from "./listing-media-gallery.module.css";
 
@@ -26,7 +26,7 @@ export default function ListingMediaGallery({ title, images = [], primaryImage, 
     <div className={styles.gallery}>
       <div className={styles.stage}>
         {active?.kind === "image" ? (
-          <Image src={active.url} alt={`${title}, photo ${activeIndex + 1}`} fill sizes="(max-width: 760px) 100vw, 60vw" unoptimized className={styles.stageImage} priority={activeIndex === 0} />
+          <ResponsiveImage src={active.url} alt={`${title}, photo ${activeIndex + 1}`} fill sizes="(max-width: 760px) 100vw, 60vw" className={styles.stageImage} loading={activeIndex === 0 ? "eager" : "lazy"} fetchPriority={activeIndex === 0 ? "high" : "auto"} />
         ) : active?.kind === "video" ? (
           <video src={active.url} controls playsInline preload="metadata" className={styles.stageVideo} aria-label={`${title} video`} />
         ) : (
@@ -45,7 +45,7 @@ export default function ListingMediaGallery({ title, images = [], primaryImage, 
               aria-pressed={index === activeIndex}
             >
               {item.kind === "image" ? (
-                <Image src={item.url} alt="" fill sizes="72px" unoptimized className={styles.thumbImage} />
+                <ResponsiveImage src={item.url} alt="" fill sizes="72px" className={styles.thumbImage} />
               ) : (
                 <span className={styles.videoThumb}><Video size={22} /><small>Video</small></span>
               )}

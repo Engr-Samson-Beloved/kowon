@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase, syncAuthCookie } from "@/components/supabase-client";
 import Navbar from "@/components/navbar";
+import ResponsiveImage from "@/components/responsive-image";
+import { preparePhotoForUpload } from "@/lib/image-optimization";
 import AiBusinessDescription from "@/components/ai-business-description";
 import brandStyles from "@/components/brand.module.css";
 import setupStyles from "./profile-edit.module.css";
@@ -53,7 +55,7 @@ import {
 } from "lucide-react";
 
 const BIO_MAX = 500;
-const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 const ALLOWED_MIME = ["image/jpeg", "image/png", "image/webp"];
 
 function computeCompletion(p: Partial<Profile> & { role?: UserRole }): number {
@@ -241,7 +243,7 @@ function ProfileEditContent() {
       return "Please upload a JPG, PNG, or WebP image.";
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      return "Image must be 2MB or smaller.";
+      return "Image must be smaller than 15 MB.";
     }
     return null;
   };
@@ -259,12 +261,12 @@ function ProfileEditContent() {
     setFeedback(null);
 
     try {
-      const ext = file.name.split(".").pop() || "png";
-      const filePath = `${userId}/avatar-${Date.now()}.${ext}`;
+      const optimizedFile = await preparePhotoForUpload(file, { maxDimension: 640 });
+      const filePath = `${userId}/avatar-${Date.now()}.webp`;
 
       const { error: uploadError } = await supabase.storage
         .from("avatars")
-        .upload(filePath, file, { upsert: true });
+        .upload(filePath, optimizedFile, { contentType: optimizedFile.type, upsert: true });
 
       if (uploadError) {
         setFeedback({ type: "error", message: `Failed to upload image: ${uploadError.message}` });
@@ -293,8 +295,8 @@ function ProfileEditContent() {
         );
 
       setFeedback({ type: "success", message: role === "business" ? "Business logo updated." : "Photo updated." });
-    } catch {
-      setFeedback({ type: "error", message: "Failed to upload image." });
+    } catch (error) {
+      setFeedback({ type: "error", message: error instanceof Error ? error.message : "Failed to upload image." });
     } finally {
       setUploading(false);
     }
@@ -317,11 +319,11 @@ function ProfileEditContent() {
     setFeedback(null);
 
     try {
-      const ext = file.name.split(".").pop() || "png";
-      const filePath = `${userId}/gallery-${Date.now()}.${ext}`;
+      const optimizedFile = await preparePhotoForUpload(file);
+      const filePath = `${userId}/gallery-${Date.now()}.webp`;
       const { error: uploadError } = await supabase.storage
         .from("avatars")
-        .upload(filePath, file, { upsert: true });
+        .upload(filePath, optimizedFile, { contentType: optimizedFile.type, upsert: true });
 
       if (uploadError) {
         setFeedback({ type: "error", message: `Upload failed: ${uploadError.message}` });
@@ -340,8 +342,8 @@ function ProfileEditContent() {
         .update({ gallery_urls: nextGallery, updated_at: new Date().toISOString() })
         .eq("id", userId);
       setFeedback({ type: "success", message: "Work sample photo added." });
-    } catch {
-      setFeedback({ type: "error", message: "Could not upload gallery photo." });
+    } catch (error) {
+      setFeedback({ type: "error", message: error instanceof Error ? error.message : "Could not upload gallery photo." });
     } finally {
       setUploadingGallery(false);
     }
@@ -793,7 +795,19 @@ function ProfileEditContent() {
                 <div className="flex flex-wrap gap-2" role="group" aria-label="Storefront colours">
                   {([['clay', 'Warm clay', '#a63e26'], ['indigo', 'Indigo', '#454d89'], ['forest', 'Forest', '#44765c']] as const).map(([value, label, colour]) => <button type="button" key={value} aria-pressed={storefrontTheme === value} onClick={() => setStorefrontTheme(value)} className={`px-4 py-2 border text-sm inline-flex items-center gap-2 ${storefrontTheme === value ? 'border-primary bg-primary/10 font-bold' : 'border-border'}`}><span className="w-5 h-5 rounded-full border border-black/10" style={{ background: colour }} />{label}</button>)}
                 </div>
-                <div className="space-y-3 border-t border-border pt-4"><p className="text-sm font-bold">How you appear in Discover</p><p className="text-xs text-stone-600">Choose a work photo for your card. Your logo or profile photo appears over it.</p><div className="flex flex-wrap gap-3" role="radiogroup" aria-label="Discover cover photo"><button type="button" role="radio" aria-checked={!discoveryImageUrl} onClick={() => setDiscoveryImageUrl(null)} className="border border-border rounded-lg p-2 text-xs min-w-24">Automatic</button>{galleryUrls.map((url, index) => <button type="button" role="radio" aria-checked={discoveryImageUrl === url} onClick={() => setDiscoveryImageUrl(url)} key={url} className="border border-border rounded-lg p-1"><img src={url} alt={`Work photo ${index + 1}`} className="h-20 w-20 object-cover rounded" /></button>)}</div><div className="relative max-w-64 overflow-hidden rounded-xl border border-border bg-stone-100">{(discoveryImageUrl || galleryUrls[0] || avatarUrl) ? <img src={discoveryImageUrl || galleryUrls[0] || avatarUrl || ""} alt="Discover card preview" className="h-40 w-full object-cover" /> : <div className="h-40 flex items-center justify-center text-sm">Your work photo</div>}{avatarUrl && <img src={avatarUrl} alt="" className="absolute bottom-3 left-3 h-11 w-11 rounded-full border-2 border-white object-cover" />}</div><p className="text-sm font-semibold">{companyName || fullName || "Your name"}</p></div>
+                <div className="space-y-3 border-t border-border pt-4">
+                  <p className="text-sm font-bold">How you appear in Discover</p>
+                  <p className="text-xs text-stone-600">Choose a work photo for your card. Your logo or profile photo appears over it.</p>
+                  <div className="flex flex-wrap gap-3" role="radiogroup" aria-label="Discover cover photo">
+                    <button type="button" role="radio" aria-checked={!discoveryImageUrl} onClick={() => setDiscoveryImageUrl(null)} className="border border-border rounded-lg p-2 text-xs min-w-24">Automatic</button>
+                    {galleryUrls.map((url, index) => <button type="button" role="radio" aria-checked={discoveryImageUrl === url} onClick={() => setDiscoveryImageUrl(url)} key={url} className="border border-border rounded-lg p-1"><ResponsiveImage src={url} alt={`Work photo ${index + 1}`} width={160} height={160} sizes="80px" className="h-20 w-20 object-cover rounded" /></button>)}
+                  </div>
+                  <div className="relative max-w-64 overflow-hidden rounded-xl border border-border bg-stone-100">
+                    {(discoveryImageUrl || galleryUrls[0] || avatarUrl) ? <ResponsiveImage src={discoveryImageUrl || galleryUrls[0] || avatarUrl || ""} alt="Discover card preview" width={512} height={320} sizes="256px" className="h-40 w-full object-cover" /> : <div className="h-40 flex items-center justify-center text-sm">Your work photo</div>}
+                    {avatarUrl && <ResponsiveImage src={avatarUrl} alt="" width={88} height={88} sizes="44px" className="absolute bottom-3 left-3 h-11 w-11 rounded-full border-2 border-white object-cover" />}
+                  </div>
+                  <p className="text-sm font-semibold">{companyName || fullName || "Your name"}</p>
+                </div>
                 <label className="flex items-center gap-3 text-sm font-semibold"><input type="checkbox" checked={storefrontPublished} onChange={(event) => setStorefrontPublished(event.target.checked)} /> Publish my storefront for everyone to see</label>
                 <p className="text-sm text-stone-600">Save your changes to update your public page. Your products and photos appear there automatically.</p>
               </div>
@@ -813,7 +827,7 @@ function ProfileEditContent() {
                 className="relative h-24 w-24 rounded-full bg-stone-100 border-2 border-dashed border-border hover:border-primary flex items-center justify-center overflow-hidden group cursor-pointer transition-colors"
               >
                 {avatarUrl ? (
-                  <img src={avatarUrl} alt="Profile" className="h-full w-full object-cover" />
+                  <ResponsiveImage src={avatarUrl} alt="Profile" width={192} height={192} sizes="96px" className="h-full w-full object-cover" />
                 ) : isBusiness ? (
                   <Building2 className="h-8 w-8 text-stone-600" />
                 ) : (
@@ -1147,7 +1161,7 @@ function ProfileEditContent() {
                   <span className="text-sm normal-case tracking-normal text-stone-600 font-bold block">
                     Work Samples & Storefront Photos
                   </span>
-                  <p className="text-xs text-stone-500 mt-0.5">Show up to 6 photos of your work or shop (max 2MB each).</p>
+                  <p className="text-xs text-stone-500 mt-0.5">Show up to 6 photos of your work or shop. Photos are resized for quicker loading.</p>
                 </div>
                 <button
                   type="button"
@@ -1171,7 +1185,7 @@ function ProfileEditContent() {
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {galleryUrls.map((url, idx) => (
                     <div key={`${url}-${idx}`} className="relative aspect-square border border-border rounded-xl overflow-hidden group">
-                      <img src={url} alt={`Sample ${idx + 1}`} className="w-full h-full object-cover" />
+                      <ResponsiveImage src={url} alt={`Sample ${idx + 1}`} width={640} height={640} sizes="(max-width: 640px) 50vw, 33vw" className="w-full h-full object-cover" />
                       <button
                         type="button"
                         aria-label="Remove sample photo"

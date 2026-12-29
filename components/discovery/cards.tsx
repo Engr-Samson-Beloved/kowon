@@ -1,8 +1,8 @@
 "use client";
 /* Marketplace images come from seller storage, so native lazy loading is intentional. */
-/* eslint-disable @next/next/no-img-element */
 import { useState } from "react";
 import Link from "next/link";
+import ResponsiveImage from "@/components/responsive-image";
 import { ArrowUpRight, Bookmark, Check, BriefcaseBusiness, MapPin, ShieldCheck, Store, UserRound, Package, Wrench, Images } from "lucide-react";
 import type { DiscoveryDocument } from "@/lib/discovery-search";
 import styles from "@/app/discover/discover.module.css";
@@ -14,7 +14,7 @@ function ImageArea({ item, className = "" }: { item: DiscoveryDocument; classNam
   const [failed, setFailed] = useState(false);
   const Icon = icons[item.kind];
   return <div className={`${styles.image} ${className} ${loaded ? styles.loaded : ""}`}>
-    {item.image && !failed ? <img src={item.image} alt={`${item.title} showcase`} loading="lazy" decoding="async" onLoad={() => setLoaded(true)} onError={() => setFailed(true)}/> : <div className={styles.placeholder}><Icon size={32}/><strong>{item.kind === "Jobs" ? item.title : item.category || item.title}</strong>{item.kind === "Jobs" && <p>{item.description.slice(0, 150)}{item.description.length > 150 ? "…" : ""}</p>}<span>{item.kind === "Jobs" ? "Your next chapter starts here." : "Good work, waiting to be discovered."}</span></div>}
+    {item.image && !failed ? <ResponsiveImage src={item.image} alt={`${item.title} showcase`} fill sizes="(max-width: 760px) 50vw, (max-width: 1100px) 33vw, (max-width: 1699px) 25vw, 20vw" onLoad={() => setLoaded(true)} onError={() => setFailed(true)}/> : <div className={styles.placeholder}><Icon size={32}/><strong>{item.kind === "Jobs" ? item.title : item.category || item.title}</strong>{item.kind === "Jobs" && <p>{item.description.slice(0, 150)}{item.description.length > 150 ? "…" : ""}</p>}<span>{item.kind === "Jobs" ? "Your next chapter starts here." : "Good work, waiting to be discovered."}</span></div>}
   </div>;
 }
 function SaveButton({ item, saved, onSave }: CardProps) {
@@ -47,7 +47,7 @@ function GenericCard({ item, saved, onSave }: CardProps) {
 export function TalentCard({ item, saved, onSave }: CardProps) {
   return <article className={`${styles.card} ${styles.talentCard}`}>
     <Link href={item.href} scroll={false} className={styles.talentCardLink} aria-label={`View ${item.title}`}>
-      <div className={styles.talentBannerWrap}><ImageArea item={item} className={styles.talentBanner}/><div className={styles.talentPortrait}>{item.avatar ? <img src={item.avatar} alt={`${item.title} profile`} loading="lazy" decoding="async"/> : <UserRound size={30}/>}</div></div>
+      <div className={styles.talentBannerWrap}><ImageArea item={item} className={styles.talentBanner}/><div className={styles.talentPortrait}>{item.avatar ? <ResponsiveImage src={item.avatar} alt={`${item.title} profile`} fill sizes="58px"/> : <UserRound size={30}/>}</div></div>
       <div className={styles.talentCaption}>
         <div className={styles.cardHeading}><h2>{item.title}</h2><Verified item={item}/></div>
         {item.category && <p className={styles.talentCategory}>{item.category}</p>}
@@ -60,7 +60,7 @@ export function TalentCard({ item, saved, onSave }: CardProps) {
 export function BusinessCard({ item, saved, onSave }: CardProps) {
   return <article className={`${styles.card} ${styles.businessCard}`}>
     <Link href={item.href} scroll={false} className={styles.cardLink}>
-      <div className={styles.businessVisual}><ImageArea item={item}/><KindBadge item={item}/><span className={styles.open}><ArrowUpRight size={17}/></span>{item.avatar && <span className={styles.businessLogo}><img src={item.avatar} alt={`${item.title} logo`} loading="lazy" decoding="async"/></span>}</div>
+      <div className={styles.businessVisual}><ImageArea item={item}/><KindBadge item={item}/><span className={styles.open}><ArrowUpRight size={17}/></span>{item.avatar && <span className={styles.businessLogo}><ResponsiveImage src={item.avatar} alt={`${item.title} logo`} fill sizes="58px"/></span>}</div>
       <div className={styles.businessCaption}><div className={styles.cardHeading}><h2>{item.title}</h2><Verified item={item}/></div><p>{item.category || "Local business"}</p><ShortDescription item={item}/><Details item={item}/></div>
     </Link><SaveButton item={item} saved={saved} onSave={onSave}/>
   </article>;

@@ -3,7 +3,7 @@
 import CoinLoader from "@/components/coin-loader";
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import ResponsiveImage from "@/components/responsive-image";
 import { useRouter } from "next/navigation";
 import {
   Wallet,
@@ -334,7 +334,7 @@ export default function ClientDashboard() {
                     <span className="inline-block h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                   </div>
                 ) : profile?.avatar_url ? (
-                  <Image src={profile.avatar_url} alt="Avatar" fill sizes="56px" unoptimized className="object-cover" />
+                  <ResponsiveImage src={profile.avatar_url} alt="Avatar" fill sizes="56px" />
                 ) : (
                   <div className="h-full w-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm normal-case">
                     {(profile?.company_name || profile?.full_name || "CL").substring(0, 2).toUpperCase()}

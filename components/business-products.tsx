@@ -1,9 +1,10 @@
 "use client";
 /* Product photos are seller uploads served from Supabase Storage. */
-/* eslint-disable @next/next/no-img-element */
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/components/supabase-client";
+import ResponsiveImage from "@/components/responsive-image";
+import { allSettledWithConcurrency, preparePhotoForUpload } from "@/lib/image-optimization";
 import AiDescriptionGenerator from "@/components/ai-description-generator";
 import AiProductPhotoEnhancer from "@/components/ai-product-photo-enhancer";
 import ListingMediaPicker, { MAX_LISTING_PHOTOS, MAX_LISTING_VIDEO_BYTES } from "@/components/listing-media-picker";
@@ -81,12 +82,13 @@ export default function BusinessProducts({ userId }: { userId: string }) {
   }
 
   async function uploadPhoto(file: File) {
-    if (!supportedPhotoTypes.includes(file.type) || file.size > 2 * 1024 * 1024) {
-      throw new Error("Choose a JPG, PNG or WebP photo no larger than 2 MB.");
+    if (!supportedPhotoTypes.includes(file.type)) {
+      throw new Error("Choose a JPG, PNG, or WebP photo.");
     }
-    const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const optimizedFile = await preparePhotoForUpload(file);
+    const extension = "webp";
     const path = `${userId}/product-${crypto.randomUUID()}.${extension}`;
-    const { error: uploadError } = await supabase.storage.from("product-photos").upload(path, file, { contentType: file.type });
+    const { error: uploadError } = await supabase.storage.from("product-photos").upload(path, optimizedFile, { contentType: optimizedFile.type });
     if (uploadError) throw uploadError;
     return supabase.storage.from("product-photos").getPublicUrl(path).data.publicUrl;
   }
@@ -99,15 +101,15 @@ export default function BusinessProducts({ userId }: { userId: string }) {
     }
     const selectedFiles = files.slice(0, availableSlots);
     const overflowMessage = files.length > availableSlots ? `Only ${availableSlots} more photo${availableSlots === 1 ? "" : "s"} can be added to this product.` : "";
-    if (selectedFiles.some((file) => !supportedPhotoTypes.includes(file.type) || file.size > 2 * 1024 * 1024)) {
-      setError("Choose JPG, PNG, or WebP photos no larger than 2 MB each.");
+    if (selectedFiles.some((file) => !supportedPhotoTypes.includes(file.type) || file.size > 15 * 1024 * 1024)) {
+      setError("Choose JPG, PNG, or WebP photos smaller than 15 MB each.");
       return;
     }
 
     setUploadingPhotos(true);
     setError(overflowMessage);
     try {
-      const results = await Promise.allSettled(selectedFiles.map(uploadPhoto));
+      const results = await allSettledWithConcurrency(selectedFiles, 2, uploadPhoto);
       const uploaded = results.flatMap((result) => result.status === "fulfilled" ? [result.value] : []);
       if (uploaded.length) setImageUrls((current) => Array.from(new Set([...current, ...uploaded])).slice(0, MAX_LISTING_PHOTOS));
       if (results.some((result) => result.status === "rejected")) setError("Some photos could not upload. You can try adding them again.");
@@ -241,7 +243,7 @@ export default function BusinessProducts({ userId }: { userId: string }) {
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {items.map((item) => (
             <article key={item.id} className="border border-border p-4 space-y-2">
-              {(item.image_urls?.[0] || item.image_url) && <img src={item.image_urls?.[0] || item.image_url || ""} alt="" className="w-full h-40 object-cover" />}
+              {(item.image_urls?.[0] || item.image_url) && <ResponsiveImage src={item.image_urls?.[0] || item.image_url} alt="" width={800} height={500} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="w-full h-40 object-cover" />}
               <h3 className="font-semibold">{item.title}</h3>
               <p className="text-sm text-stone-600">{item.category} · ₦{Number(item.price).toLocaleString()} · {item.in_stock} available · {item.status === "draft" ? "Draft" : "Published"}</p>
               <div className="flex flex-wrap items-center gap-4">

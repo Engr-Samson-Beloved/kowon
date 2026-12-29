@@ -248,7 +248,10 @@
 .communityBanner>div:nth-child(2)>span{color:#e8d99f;font-size:12px;font-weight:750;letter-spacing:.05em;text-transform:uppercase}
 .communityBanner h2{max-width:580px;margin:4px 0;color:#fff7e2;font-family:Georgia,serif;font-size:clamp(22px,3vw,34px);font-weight:500;line-height:1.15}
 .communityBanner p{margin:0;color:#dae3d7;font-size:14px}
-.communityBanner>a{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 16px;border-radius:999px;background:#f5f0d9;color:#244530;font-size:14px;font-weight:750;white-space:nowrap}
+.communityActions{position:relative;z-index:1;display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.storefrontCta,.serviceCta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 16px;border:1px solid transparent;border-radius:999px;font-size:14px;font-weight:750;white-space:nowrap}
+.storefrontCta{background:#f5f0d9;color:#244530}
+.serviceCta{border-color:#ffffff70;background:#ffffff12;color:#fff7e2}
 .bannerCollage{position:relative;height:107px}
 .bannerCollage span{position:absolute;top:0;left:4px;width:82px;height:93px;overflow:hidden;border:3px solid #f5f0d9;border-radius:48% 48% 12px 12px;background-position:center;background-size:cover;transform:rotate(-8deg)}
 .bannerCollage span:nth-child(2){left:55px;top:9px;width:76px;height:80px;transform:rotate(7deg)}
@@ -310,7 +313,8 @@
   .communityBanner>div:nth-child(2)>span{font-size:10px}
   .communityBanner h2{margin:3px 0;font-size:21px}
   .communityBanner p{font-size:12px;line-height:1.4}
-  .communityBanner>a{grid-column:2;justify-self:start;min-height:40px;padding:0 13px;font-size:12px}
+  .communityActions{grid-column:2;align-items:flex-start;flex-direction:row;flex-wrap:wrap}
+  .storefrontCta,.serviceCta{min-height:42px;padding:0 13px;font-size:12px}
   .mobileBottomNav{position:fixed;z-index:90;right:max(10px,env(safe-area-inset-right));bottom:max(9px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;gap:2px;min-height:68px;padding:5px 7px;border:1px solid #e4e3d7;border-radius:999px;background:#fffdf7ed;box-shadow:0 10px 35px #172e201c;backdrop-filter:blur(18px)}
   .mobileBottomNav>a,.mobileBottomNav>button{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#3c4d40;font-size:10px;line-height:1.1}
   .mobileBottomNav>a[aria-current="page"]{color:#19472d;font-weight:750}

@@ -2,19 +2,21 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowRight, Briefcase, CirclePlus, Package, Wrench, X } from "lucide-react";
+import { ArrowRight, Briefcase, CirclePlus, Package, Store, Wrench, X } from "lucide-react";
 import { supabase } from "@/components/supabase-client";
 import styles from "./quick-create-button.module.css";
 
-type CreateKind = "service" | "product" | "project";
+type CreateKind = "storefront" | "service" | "product" | "project";
 
 const createActions = [
+  { kind: "storefront", title: "Create a storefront", description: "Show your business and products on Kowon.", icon: Store },
   { kind: "service", title: "Add a service", description: "List the work people can book or request.", icon: Wrench },
   { kind: "product", title: "Add a product", description: "Add an item to your Kowon shop.", icon: Package },
   { kind: "project", title: "Post a project", description: "Describe the work you need help with.", icon: Briefcase },
 ] as const;
 
 function targetFor(kind: CreateKind) {
+  if (kind === "storefront") return "/profile/edit?onboarding=1";
   return kind === "project"
     ? "/dashboard/client?quickAction=create-project"
     : `/dashboard/artisan?quickAction=add-${kind}`;
